@@ -84,3 +84,28 @@ export function shownValue(
   if (own !== undefined) return { value: own, own: true }
   return { value: prefillFor(entry, sets, index, key) ?? floor, own: false }
 }
+
+/** One set as zen's strip shows it: its reps (seconds for a timed lift), its weight, and whether both are its own. */
+export interface SetSummary {
+  count: number
+  weight?: number
+  own: boolean
+}
+
+/**
+ * Every set of a lift as zen's strip shows it, each as the pad would, and whether the weight differs between the
+ * sets (a ramp or a back-off), the only time the strip spells the weight out.
+ */
+export function setSummaries(
+  entry: Pick<WorkoutEntry, 'loadType' | 'repMin'> & Prefilled,
+  sets: LoggedSet[],
+): { sets: SetSummary[]; weightVaries: boolean } {
+  const key = entry.loadType === 'time' ? 'seconds' : 'reps'
+  const summaries = sets.map((_, i): SetSummary => {
+    const count = shownValue(entry, sets, i, key, entry.repMin)
+    if (entry.loadType !== 'weight') return { count: count.value, own: count.own }
+    const weight = shownValue(entry, sets, i, 'weight', 0)
+    return { count: count.value, weight: weight.value, own: count.own && weight.own }
+  })
+  return { sets: summaries, weightVaries: new Set(summaries.map((s) => s.weight)).size > 1 }
+}

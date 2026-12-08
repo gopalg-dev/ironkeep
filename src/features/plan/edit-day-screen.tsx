@@ -1,14 +1,15 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Check } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
-import { TextInput, View } from 'react-native'
-import { useResolveClassNames } from 'uniwind'
+import { View } from 'react-native'
 
 import { BTN, BTN_TEXT } from '@/components/button-styles'
-import { SheetBody } from '@/components/sheet'
-import { CAPTION, H2 } from '@/components/typography'
+import { INPUT } from '@/components/input-styles'
+import { SheetBody, SheetHeader } from '@/components/sheet'
+import { CAPTION } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
+import { Input } from '@/components/ui/input'
 import { Text } from '@/components/ui/text'
 import * as repo from '@/db/repo'
 import type { DayType, PlanDay } from '@/lib/types'
@@ -22,7 +23,6 @@ export function EditDayScreen() {
   const [name, setName] = useState('')
   const [type, setType] = useState<DayType>('full')
   const [busy, setBusy] = useState(false)
-  const placeholder = useResolveClassNames('text-muted-foreground')
   useEffect(() => {
     let live = true
     repo.getPlan().then((p) => {
@@ -49,32 +49,32 @@ export function EditDayScreen() {
     }
   }
 
+  const unsaved = day !== null && !busy && (name !== day.name || type !== day.type)
+
   return (
-    <SheetBody>
-      <Text accessibilityRole="header" className={H2}>
-        {day?.name ?? ''}
-      </Text>
-      <TextInput
+    <SheetBody
+      unsaved={unsaved}
+      footer={
+        <View className="gap-2">
+          <Button className={BTN} disabled={busy || !day || !name.trim()} onPress={save}>
+            <Icon as={Check} className="size-4.5 text-primary-foreground" />
+            <Text className={BTN_TEXT}>Save</Text>
+          </Button>
+        </View>
+      }
+    >
+      <SheetHeader title={day?.name ?? ''} />
+      <Input
         value={name}
         onChangeText={setName}
         placeholder="Name"
-        placeholderTextColor={typeof placeholder.color === 'string' ? placeholder.color : undefined}
         accessibilityLabel="Day name"
         maxLength={40}
-        className="h-14 rounded-xl bg-background px-4 text-lg font-medium text-foreground"
+        className={`${INPUT} font-medium`}
       />
       <View className="gap-2">
         <Text className={CAPTION}>Kind</Text>
         <KindGrid value={type} onPick={setType} />
-      </View>
-      <View className="gap-2">
-        <Button className={BTN} disabled={busy || !day || !name.trim()} onPress={save}>
-          <Icon as={Check} className="size-4.5 text-primary-foreground" />
-          <Text className={BTN_TEXT}>Save</Text>
-        </Button>
-        <Button variant="ghost" className="h-12" onPress={() => router.back()}>
-          <Text className="text-lg font-semibold text-foreground">Cancel</Text>
-        </Button>
       </View>
     </SheetBody>
   )

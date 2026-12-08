@@ -1,0 +1,19 @@
+appId: app.ironkeep.debug
+name: Workout actions fit narrow screens
+---
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Bench Press, 1 of 3 sets done"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Swap Bench Press"
+    direction: DOWN
+    visibilityPercentage: 100
+- assertVisible: "Add a set"
+- assertVisible: "Remove set 3"
+- takeScreenshot: "${OUT}-actions"
+- tapOn: "Swap Bench Press"
+- assertVisible: "Search the library"
+- takeScreenshot: "${OUT}-swap-open"
+- back

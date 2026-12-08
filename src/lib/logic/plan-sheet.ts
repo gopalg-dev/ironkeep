@@ -72,6 +72,7 @@ export const TEMPLATE_HEADERS = [
   'Muscle',
   'Note',
   'Alternates',
+  'Training goal',
 ] as const
 
 export const GUIDE_LINES: string[][] = [
@@ -86,6 +87,7 @@ export const GUIDE_LINES: string[][] = [
   ['Load: weight, bodyweight or time. Blank is fine, it is guessed from the name.'],
   [`Muscle: one of ${MUSCLES.join(', ')}. Blank is fine, it is guessed from the name.`],
   ['Note: a short cue. Alternates: other exercises for the same slot, separated by commas.'],
+  ['Training goal: progress or maintain. Blank means progress. Use the same choice for matching lifts across days.'],
   ['Upload the file on the Bring your own plan page. Nothing is stored until you confirm.'],
 ]
 
@@ -132,6 +134,8 @@ const HEADER_ALIASES: Record<string, string> = {
   alternatives: 'alternates',
   swaps: 'alternates',
   swap: 'alternates',
+  traininggoal: 'intent',
+  intent: 'intent',
 }
 
 function canonicalKey(header: string): string | undefined {
@@ -359,6 +363,10 @@ export function parseRows(rows: SheetRow[]): ParsedPlan {
     const loadType = parseLoad(text(r.load)) ?? guessLoad(exerciseName, repsText)
     const muscle = parseMuscle(text(r.muscle)) ?? guessMuscle(exerciseName, current.type)
     const note = text(r.note).slice(0, 200)
+    const intent = text(r.intent).toLowerCase()
+    if (intent && intent !== 'progress' && intent !== 'maintain') {
+      warnings.push({ row: rowNo, message: `Unknown training goal for ${exerciseName}, used progress.` })
+    }
     const alternates = text(r.alternates)
       .split(/[,;|]/)
       .map((s) => s.trim())
@@ -373,6 +381,7 @@ export function parseRows(rows: SheetRow[]): ParsedPlan {
       repMax: range.max,
       muscle,
       loadType,
+      ...(intent === 'progress' || intent === 'maintain' ? { intent } : {}),
       ...(note ? { note } : {}),
       ...(alternates.length ? { alternates } : {}),
     }
@@ -409,6 +418,7 @@ export function planToRows(plan: Pick<Plan, 'days'>): TemplateRow[] {
         Muscle: e.muscle,
         Note: e.note ?? '',
         Alternates: (e.alternates ?? []).join(', '),
+        'Training goal': e.intent ?? '',
       })
     }
   }

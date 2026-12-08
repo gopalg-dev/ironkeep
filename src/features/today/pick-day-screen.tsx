@@ -5,8 +5,8 @@ import { useEffect, useState } from 'react'
 import { BTN_SM2, BTN_SM2_TEXT } from '@/components/button-styles'
 import { DayIcon } from '@/components/day-icon'
 import { Group, Row, RowBody, RowSub, RowTitle } from '@/components/row'
-import { SheetBody } from '@/components/sheet'
-import { H2, SECONDARY } from '@/components/typography'
+import { SheetBody, SheetHeader } from '@/components/sheet'
+import { SECONDARY } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
@@ -52,9 +52,7 @@ export function PickDayScreen() {
 
   return (
     <SheetBody>
-      <Text accessibilityRole="header" className={H2}>
-        Pick session
-      </Text>
+      <SheetHeader title="Pick session" />
       {data?.active ? (
         <Text className={SECONDARY}>
           {logged > 0

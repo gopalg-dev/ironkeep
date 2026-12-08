@@ -13,19 +13,20 @@ import {
   X,
 } from 'lucide-react-native'
 import { useCallback, useState } from 'react'
-import { TextInput, View } from 'react-native'
-import { useResolveClassNames } from 'uniwind'
+import { View } from 'react-native'
 
 import { BTN, BTN_SM2, BTN_SM2_TEXT, BTN_TEXT } from '@/components/button-styles'
 import { Dialog } from '@/components/dialog'
 import { IconButton } from '@/components/icon-button'
-import { useBigTitle } from '@/components/page-bar'
+import { INPUT } from '@/components/input-styles'
+import { BigTitle } from '@/components/page-bar'
 import { Group, Row, RowBody, RowSub, RowTitle } from '@/components/row'
 import { Screen } from '@/components/screen'
 import { Stat } from '@/components/stat-tile'
 import { BODY, CAPTION, H2, NUMBER, SECONDARY, TITLE } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
+import { Input } from '@/components/ui/input'
 import { Text } from '@/components/ui/text'
 import { type DataCounts, dataCounts, getPref, setPref } from '@/db/backup'
 import * as repo from '@/db/repo'
@@ -82,8 +83,6 @@ function folderName(uri: string): string {
  */
 export function DataScreen() {
   const router = useRouter()
-  const measure = useBigTitle()
-  const placeholder = useResolveClassNames('text-muted-foreground')
   const [data, setData] = useState<Loaded | null>(null)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
@@ -174,11 +173,11 @@ export function DataScreen() {
   return (
     <Screen bar={bar}>
       <View className="min-h-11" />
-      <View className="mt-4" onLayout={(e) => measure(e.nativeEvent.layout)}>
+      <BigTitle className="mt-4">
         <Text accessibilityRole="header" className={TITLE}>
           Your data
         </Text>
-      </View>
+      </BigTitle>
 
       <Group className="mt-4 p-4">
         <View className="flex-row gap-2">
@@ -267,17 +266,16 @@ export function DataScreen() {
         <Text accessibilityRole="header" className={H2}>
           {EMAIL}
         </Text>
-        <TextInput
+        <Input
           value={email}
           onChangeText={setEmail}
           placeholder="you@example.com"
-          placeholderTextColor={typeof placeholder.color === 'string' ? placeholder.color : undefined}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="email-address"
           autoFocus
           accessibilityLabel="Email address"
-          className={cn(BODY, 'min-h-12 rounded-xl bg-background px-4')}
+          className={cn(BODY, INPUT)}
         />
         <View className="gap-2">
           <Button className={BTN} disabled={!email.trim() || busy} onPress={sendMail}>

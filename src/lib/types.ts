@@ -28,6 +28,7 @@ export type PlanSource = string
 export type Muscle = 'chest' | 'back' | 'shoulders' | 'biceps' | 'triceps' | 'quads' | 'hamstrings' | 'calves' | 'abs'
 export type LoadType = 'weight' | 'bodyweight' | 'time'
 export type TrainingAge = 'under1' | 'over1'
+export type LiftIntent = 'progress' | 'maintain'
 
 /** Where the bodyweight should go. The Body tab and Today read the scale against it. */
 export const GOALS = ['gain', 'hold', 'cut'] as const
@@ -41,8 +42,15 @@ export interface Exercise {
   repMax: number
   muscle: Muscle
   loadType: LoadType
+  /** Unset means progress. Matching lifts in the current plan share this choice. */
+  intent?: LiftIntent
   note?: string
   alternates?: string[]
+  /**
+   * The empty bar this lift is done on, in the user's units: its first session starts there. 0 is no bar, though the
+   * library says barbell. Unset: the bar in Settings for a barbell lift (see `liftBar`).
+   */
+  bar?: number
   /** Set while the set ramp has raised `sets` above the plan's own number: that number, and the week of the last step. */
   ramp?: { base: number; at: string }
 }
@@ -79,7 +87,7 @@ export interface Settings {
   stackStep?: number
   /** One value, the plate's, for every kind of weight. */
   sameStep?: boolean
-  /** The empty bar's weight, in the units above. Barbell weights include it; see `barOf`. */
+  /** The empty bar's weight, in the units above, for a barbell lift with no bar of its own. See `barOf`, `liftBar`. */
   bar?: number
   bodyweight?: number
   trainingAge: TrainingAge
@@ -140,6 +148,8 @@ export interface WorkoutEntry {
   loadType: LoadType
   repMin: number
   repMax: number
+  /** The intent when this session was prepared. */
+  intent?: LiftIntent
   /** "Last time 60 kg × 8, 8, 7." and plain facts about the lift's last sessions (see `liftStart`). Never a target. */
   hint?: string
   /** What each set starts from, by index: last time's set. Shown as placeholders, logged when a set is ticked as is. */

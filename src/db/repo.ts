@@ -14,6 +14,7 @@ import {
   updateExerciseIn,
 } from '@/lib/logic/day-edit'
 import { FACT_SESSIONS, lastTimeSet, liftStart, type PastEntry } from '@/lib/logic/facts'
+import { maintainedLifts, withEditedDay } from '@/lib/logic/lift-intent'
 import { nextDayId, rollingCursor } from '@/lib/logic/next-day'
 import { assertPlanRanges } from '@/lib/logic/plan-ranges'
 import { barOf, stepsOf } from '@/lib/logic/progression'
@@ -248,8 +249,7 @@ async function editDay(dayId: string, edit: (day: PlanDay) => PlanDay): Promise<
   const plan = await getPlan()
   const i = plan.days.findIndex((d) => d.id === dayId)
   if (i < 0) throw new Error('Day not found')
-  plan.days[i] = edit(must(plan.days[i], 'the day'))
-  return savePlan(plan)
+  return savePlan(withEditedDay(plan, edit(must(plan.days[i], 'the day'))))
 }
 
 export function updateExercise(dayId: string, exerciseId: string, patch: ExercisePatch): Promise<Plan> {
@@ -492,7 +492,7 @@ async function sessionEntries(plan: Plan, s: Settings, exercises: Exercise[], at
     const targetSets = plannedSetsFor(ex.sets, s.trainingAge)
     const history = recentEntriesFrom(sessions, ex.id, ex.loadType, FACT_SESSIONS, at)
     // The library knows what the lift is done on: with the gym's smallest steps that sizes the next step a fact
-    // names, and the gym's empty bar is where a barbell lift's first session starts.
+    // names, and the gym's empty bar is where a barbell lift with no bar of its own starts its first session.
     const known = findLibraryByName(library, ex.name)
     const plateLoaded = known?.plateLoaded === true
     const next = liftStart(ex, targetSets, history, s.units, {
@@ -510,6 +510,7 @@ async function sessionEntries(plan: Plan, s: Settings, exercises: Exercise[], at
       ...(plateLoaded ? { plateLoaded: true as const } : {}),
       repMin: ex.repMin,
       repMax: ex.repMax,
+      ...(ex.intent ? { intent: ex.intent } : {}),
       ...(next.hint ? { hint: next.hint } : {}),
       ...(next.prefill ? { prefill: next.prefill } : {}),
       ...(!rampedThisWeek.has(ex.id) && rampOffer(ex, weekly, scored, now, s.trainingAge) ? { rampOffer: true } : {}),
@@ -580,6 +581,7 @@ export async function acceptRamp(workoutId: string, exerciseId: string): Promise
     if (!entry?.rampOffer) throw new Error('No set to add')
     const plan = await getPlan()
     const ex = plan.days.find((d) => d.id === row.dayId)?.exercises.find((e) => e.id === exerciseId)
+    if (ex?.intent === 'maintain' || entry.intent === 'maintain') throw new Error('This lift is set to Maintain')
     if (ex) {
       ex.ramp = { base: ex.ramp?.base ?? ex.sets, at: dayKey(startOfWeek(new Date())) }
       ex.sets += 1
@@ -1097,7 +1099,7 @@ export async function getTodayData(): Promise<TodayData> {
         bodyweights: weighIns,
         bestBefore,
       }),
-      ...stallAlerts(attachBodyweight(recent, weighIns), now),
+      ...stallAlerts(attachBodyweight(recent, weighIns), now, maintainedLifts(plan)),
       bodyweightAlert(weighIns, s.goal, s.units, now),
     ].filter((a): a is Alert => a !== null),
     s.alertsDismissed,

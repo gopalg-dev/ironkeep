@@ -156,7 +156,7 @@ export const CHAPTERS: Chapter[] = [
       },
       {
         kind: 'text',
-        text: 'One well-known way to move up is double progression: add reps until every set reaches the top of the range, then add weight and start again from the bottom.',
+        text: 'One well-known way to move up is double progression: build reps toward the top of the range, then consider a small weight increase when technique and effort allow. Reps may return toward the bottom after an increase.',
       },
       {
         kind: 'facts',
@@ -175,12 +175,16 @@ export const CHAPTERS: Chapter[] = [
           },
           { term: 'Rated too much', text: 'You rated the last session **Too much**.' },
           {
+            term: 'Progress or Maintain',
+            text: 'Edit a lift on Plan to choose its **Training goal**. Progress keeps plateau alerts and optional extra-set offers. Maintain turns those off and labels Holding in Stats as Maintaining. Matching lifts across the current plan share the choice. Your rep range, logged sets, declines and recovery signals stay unchanged. You can switch back at any time. Reports use your current goal.',
+          },
+          {
             term: 'Plateaus are normal',
-            text: 'Progress slows the longer you train, and weeks at one weight are part of it. More reps, smaller steps, a lighter week or an alternate lift all keep a lift going.',
+            text: 'Progress slows the longer you train. Keeping the same challenging weight and rep range can maintain your capacity. An 8-10 range can stay 8-10 when weight progress stops; neither weight nor reps must increase forever.',
           },
           {
             term: 'Lighter weeks',
-            text: 'A deload, fewer sets at the same weights for a week, lets tiredness clear. Coaches plan them, or take them when training feels heavy. Stats says when two hard weeks meet most lifts holding.',
+            text: 'If recovery feels difficult, a lighter week with fewer sets may help. Stats offers this reminder after two hard weeks with most lifts holding. Holding steady alone does not require a deload.',
           },
           {
             term: 'Weight steps',
@@ -192,7 +196,7 @@ export const CHAPTERS: Chapter[] = [
           },
           {
             term: 'Empty bar',
-            text: 'A barbell weight is the whole bar, plates and all: an Olympic bar is 20 kg (45 lb). A barbell lift’s first session starts there. Curls and triceps work start blank: they go on lighter EZ or fixed bars.',
+            text: 'A barbell weight is the whole bar, plates and all: an Olympic bar is 20 kg (45 lb). A barbell lift’s first session starts at the **Empty bar** in Settings; curls and triceps work start blank, as they go on lighter EZ or fixed bars. A lift given its own **Empty bar** when you edit it on Plan starts there instead; left blank, the lift has no bar.',
           },
           {
             term: 'First year',
@@ -200,7 +204,7 @@ export const CHAPTERS: Chapter[] = [
           },
           {
             term: '+1 set',
-            text: 'With a year or more, a lift that is going well offers **+1 set to plan** on its card in a session. Tap it to train that lift with one more set from now on.',
+            text: 'With a year or more, a lift set to Progress that is going well offers **+1 set to plan** on its card in a session. Tap it to train that lift with one more set from now on.',
           },
         ],
       },
@@ -229,7 +233,7 @@ export const CHAPTERS: Chapter[] = [
           },
           {
             term: 'Lift stopped moving',
-            text: 'Today tells you the week it starts, with the usual ways past a plateau.',
+            text: 'Today tells you the week it starts for lifts set to Progress. Keeping the same challenging weight and rep range can maintain your capacity; changing the plan is optional.',
           },
           { term: 'Scale stays flat', text: 'Today tells you once, when the flat run starts.' },
           {
@@ -238,7 +242,7 @@ export const CHAPTERS: Chapter[] = [
           },
           {
             term: 'Deload week',
-            text: 'After two hard weeks with most lifts holding, Stats says so, and that a lighter week is part of training. Cutting sets is up to you. **Drop the extra sets** on that card takes back any +1 sets.',
+            text: 'After two hard weeks with most lifts holding, Stats suggests considering fewer sets if recovery feels difficult. Stable numbers alone do not mean you need a lighter week. **Drop the extra sets** on that card takes back any +1 sets when you choose it.',
           },
         ],
       },
@@ -494,7 +498,10 @@ export const CHAPTERS: Chapter[] = [
             term: 'Deload',
             text: 'A lighter week to recover, with fewer sets at the same weights. A normal part of training.',
           },
-          { term: 'Plateau', text: 'Weeks at one weight. Normal, and more so the longer you train.' },
+          {
+            term: 'Plateau',
+            text: 'A period without improvement in weight or reps. It does not prove a permanent strength limit. Holding the same challenging work can maintain your capacity.',
+          },
           { term: 'Training age', text: 'How long you have trained, set in Settings.' },
           { term: 'Gain, hold, cut', text: 'Your bodyweight goal: put weight on, keep it, or lose it.' },
           { term: 'Tape', text: 'Body measurements with a tape measure, at the arm, chest and waist.' },

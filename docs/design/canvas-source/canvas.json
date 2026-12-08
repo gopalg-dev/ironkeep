@@ -1,641 +1,669 @@
 {
- "boards": {
-  "DarkPlan.dc.html": {
-   "h": 1196,
-   "y": 8384,
-   "radius": 40,
-   "title": "Dark: plan",
-   "w": 390,
-   "x": 1410
-  },
-  "DarkSettingsData.dc.html": {
-   "h": 1082,
-   "y": 8384,
-   "radius": 40,
-   "title": "Dark: your data",
-   "w": 390,
-   "x": 2350
-  },
-  "DarkSetupStart.dc.html": {
-   "h": 964,
-   "y": 10863,
-   "radius": 40,
-   "title": "Dark: setup start",
-   "w": 390,
-   "x": 0
-  },
-  "DarkStatsLifts.dc.html": {
-   "h": 940,
-   "y": 8916,
-   "radius": 40,
-   "title": "Dark: stats lifts",
-   "w": 390,
-   "x": 1880
-  },
-  "DarkToday.dc.html": {
-   "h": 1058,
-   "y": 9868,
-   "radius": 40,
-   "title": "Dark: today",
-   "w": 390,
-   "x": 470
-  },
-  "DarkWorkout.dc.html": {
-   "h": 1082,
-   "y": 11656,
-   "radius": 40,
-   "title": "Dark: workout",
-   "w": 390,
-   "x": 940
-  },
-  "DataDeleteAll.dc.html": {
-   "h": 964,
-   "y": 6910,
-   "radius": 40,
-   "title": "Data: delete everything",
-   "w": 390,
-   "x": 2820
-  },
-  "DataImportPreview.dc.html": {
-   "h": 1017,
-   "y": 7819,
-   "radius": 40,
-   "title": "Import: preview",
-   "w": 390,
-   "x": 1880
-  },
-  "DataRestore.dc.html": {
-   "h": 964,
-   "y": 6910,
-   "radius": 40,
-   "title": "Data: snapshots",
-   "w": 390,
-   "x": 2350
-  },
-  "DesignColors.dc.html": {
-   "h": 7533,
-   "y": -2552,
-   "radius": 24,
-   "title": "Design system: colour tokens",
-   "w": 1180,
-   "x": 0
-  },
-  "DesignComponents.dc.html": {
-   "h": 1509,
-   "y": -2552,
-   "radius": 24,
-   "title": "Design system: components",
-   "w": 1180,
-   "x": 2520
-  },
-  "DesignType.dc.html": {
-   "h": 1105,
-   "y": -2552,
-   "radius": 24,
-   "title": "Design system: type, space, shape",
-   "w": 1180,
-   "x": 1260
-  },
-  "Guide.dc.html": {
-   "h": 1071,
-   "y": 6910,
-   "radius": 40,
-   "title": "Guide",
-   "w": 390,
-   "x": 3760
-  },
-  "Library.dc.html": {
-   "h": 1024,
-   "y": 9759,
-   "radius": 40,
-   "title": "Library",
-   "w": 390,
-   "x": 0
-  },
-  "Main.dc.html": {
-   "h": 1058,
-   "y": 6105,
-   "radius": 40,
-   "title": "Today: next up",
-   "w": 390,
-   "x": 0
-  },
-  "Menu.dc.html": {
-   "h": 964,
-   "y": 6910,
-   "radius": 40,
-   "title": "Menu sheet",
-   "w": 390,
-   "x": 3290
-  },
-  "MigrationFailed.dc.html": {
-   "h": 964,
-   "y": 6910,
-   "radius": 40,
-   "title": "Migration failed",
-   "w": 390,
-   "x": 4230
-  },
-  "Plan.dc.html": {
-   "h": 1196,
-   "y": 7243,
-   "radius": 40,
-   "title": "Plan",
-   "w": 390,
-   "x": 0
-  },
-  "PlanAddDay.dc.html": {
-   "h": 964,
-   "y": 8180,
-   "radius": 40,
-   "title": "Plan: add a day",
-   "w": 390,
-   "x": 940
-  },
-  "PlanEditor.dc.html": {
-   "h": 940,
-   "y": 7243,
-   "radius": 40,
-   "title": "Plan: exercise editor",
-   "w": 390,
-   "x": 470
-  },
-  "PlanImport.dc.html": {
-   "h": 4100,
-   "y": 3639,
-   "radius": 40,
-   "title": "Plan: bring your own plan",
-   "w": 390,
-   "x": 1880
-  },
-  "PlanTodaySync.dc.html": {
-   "h": 964,
-   "y": 3639,
-   "radius": 40,
-   "title": "Plan: today-sync dialog",
-   "w": 390,
-   "x": 1410
-  },
-  "Report.dc.html": {
-   "h": 1574,
-   "y": 5288,
-   "radius": 40,
-   "title": "Report: week",
-   "w": 390,
-   "x": 2820
-  },
-  "ReportShare.dc.html": {
-   "h": 964,
-   "y": 5288,
-   "radius": 40,
-   "title": "Report: share card",
-   "w": 390,
-   "x": 3290
-  },
-  "Settings.dc.html": {
-   "h": 1190,
-   "y": 10386,
-   "radius": 40,
-   "title": "Settings",
-   "w": 390,
-   "x": 940
-  },
-  "SettingsData.dc.html": {
-   "h": 1082,
-   "y": 6910,
-   "radius": 40,
-   "title": "Settings: your data",
-   "w": 390,
-   "x": 1410
-  },
-  "SetupAge.dc.html": {
-   "h": 964,
-   "y": 0,
-   "radius": 40,
-   "title": "Setup 4: training age",
-   "w": 390,
-   "x": 1880
-  },
-  "SetupSplit.dc.html": {
-   "h": 1784,
-   "y": 5061,
-   "radius": 40,
-   "title": "Setup 2: split",
-   "w": 390,
-   "x": 940
-  },
-  "SetupStart.dc.html": {
-   "h": 964,
-   "y": 5061,
-   "radius": 40,
-   "title": "Setup: start or restore",
-   "w": 390,
-   "x": 0
-  },
-  "SetupUnits.dc.html": {
-   "h": 964,
-   "y": 5061,
-   "radius": 40,
-   "title": "Setup 1: units",
-   "w": 390,
-   "x": 470
-  },
-  "SetupWeight.dc.html": {
-   "h": 964,
-   "y": 0,
-   "radius": 40,
-   "title": "Setup 3: weight and goal",
-   "w": 390,
-   "x": 1410
-  },
-  "StatsBody.dc.html": {
-   "h": 1205,
-   "y": 5288,
-   "radius": 40,
-   "title": "Stats: body",
-   "w": 390,
-   "x": 2350
-  },
-  "StatsLifts.dc.html": {
-   "h": 940,
-   "y": 8519,
-   "radius": 40,
-   "title": "Stats: lifts",
-   "w": 390,
-   "x": 0
-  },
-  "StatsPastDay.dc.html": {
-   "h": 1110,
-   "y": 5288,
-   "radius": 40,
-   "title": "Stats: log a past day",
-   "w": 390,
-   "x": 1410
-  },
-  "StatsSessionEditor.dc.html": {
-   "h": 1082,
-   "y": 9224,
-   "radius": 40,
-   "title": "Stats: session editor",
-   "w": 390,
-   "x": 940
-  },
-  "StatsSessions.dc.html": {
-   "h": 1525,
-   "y": 8263,
-   "radius": 40,
-   "title": "Stats: sessions",
-   "w": 390,
-   "x": 470
-  },
-  "TodayAlerts.dc.html": {
-   "h": 1175,
-   "y": 6925,
-   "radius": 40,
-   "title": "Today: alerts deck",
-   "w": 390,
-   "x": 940
-  },
-  "TodayPickDay.dc.html": {
-   "h": 964,
-   "y": 2124,
-   "radius": 40,
-   "title": "Today: pick a day",
-   "w": 390,
-   "x": 1880
-  },
-  "TodaySkip.dc.html": {
-   "h": 964,
-   "y": 2124,
-   "radius": 40,
-   "title": "Today: skip or done",
-   "w": 390,
-   "x": 2350
-  },
-  "TodayWeekday.dc.html": {
-   "h": 964,
-   "y": 2124,
-   "radius": 40,
-   "title": "Today: weekday schedule, rest day",
-   "w": 390,
-   "x": 1410
-  },
-  "Workout.dc.html": {
-   "h": 1082,
-   "y": 2124,
-   "radius": 40,
-   "title": "Workout: set logger",
-   "w": 390,
-   "x": 3290
-  },
-  "WorkoutFinish.dc.html": {
-   "h": 964,
-   "y": 2124,
-   "radius": 40,
-   "title": "Workout: finish check-in",
-   "w": 390,
-   "x": 4700
-  },
-  "WorkoutRepsLeft.dc.html": {
-   "h": 1116,
-   "y": 2124,
-   "radius": 40,
-   "title": "Workout: reps left",
-   "w": 390,
-   "x": 3760
-  },
-  "WorkoutSummary.dc.html": {
-   "h": 964,
-   "y": 2124,
-   "radius": 40,
-   "title": "Workout: saved",
-   "w": 390,
-   "x": 5170
-  },
-  "WorkoutSwap.dc.html": {
-   "h": 940,
-   "y": 2124,
-   "radius": 40,
-   "title": "Workout: swap lift",
-   "w": 390,
-   "x": 4230
-  },
-  "ZenB.dc.html": {
-   "h": 953,
-   "y": 2124,
-   "radius": 40,
-   "title": "Zen mode B: one set at a time",
-   "w": 390,
-   "x": 5640
-  },
-  "ZenBAfter.dc.html": {
-   "h": 953,
-   "y": 2124,
-   "radius": 40,
-   "title": "Zen mode B: after a set",
-   "w": 390,
-   "x": 6110
-  },
-  "TodayWeigh.dc.html": {
-   "h": 964,
-   "y": 2124,
-   "radius": 40,
-   "title": "Today: weigh-in",
-   "w": 390,
-   "x": 2820
-  },
-  "MainScrolled.dc.html": {
-   "h": 1058,
-   "y": 6105,
-   "radius": 40,
-   "title": "Today: scrolled",
-   "w": 390,
-   "x": 470
-  },
-  "ExerciseDrawer.dc.html": {
-   "h": 964,
-   "y": 6910,
-   "radius": 40,
-   "title": "Exercise: drawer",
-   "w": 390,
-   "x": 4700
-  },
-  "LookYou.dc.html": {
-   "h": 1054,
-   "y": 8384,
-   "radius": 40,
-   "title": "Look: your phone's colours (sample palette, seed #6750A4; the real one comes from the wallpaper)",
-   "w": 390,
-   "x": 2820
-  },
-  "StatsLiftsEmpty.dc.html": {
-   "h": 964,
-   "y": -2552,
-   "radius": 24,
-   "title": "Stats Lifts (empty)",
-   "w": 390,
-   "x": 14240
-  },
-  "StatsBodyEmpty.dc.html": {
-   "h": 964,
-   "y": -2552,
-   "radius": 24,
-   "title": "Stats Body (empty)",
-   "w": 390,
-   "x": 14680
-  },
-  "ReportEmpty.dc.html": {
-   "h": 720,
-   "y": -2552,
-   "radius": 24,
-   "title": "Report (empty)",
-   "w": 390,
-   "x": 15120
-  },
-  "DarkStatsLiftsEmpty.dc.html": {
-   "h": 964,
-   "y": 11907,
-   "x": 0,
-   "w": 390,
-   "radius": 40,
-   "title": "Dark: Stats: lifts (empty)"
-  },
-  "DarkStatsBodyEmpty.dc.html": {
-   "h": 964,
-   "y": 11006,
-   "x": 470,
-   "w": 390,
-   "radius": 40,
-   "title": "Dark: Stats: body (empty)"
-  },
-  "DarkReportEmpty.dc.html": {
-   "h": 720,
-   "y": 12818,
-   "x": 940,
-   "w": 390,
-   "radius": 40,
-   "title": "Dark: Report (empty)"
-  },
-  "SessionNotification.dc.html": {
-   "h": 660,
-   "y": 12951,
-   "radius": 24,
-   "title": "Active workout notification",
-   "w": 390,
-   "x": 0
-  },
-  "DarkSessionNotification.dc.html": {
-   "h": 660,
-   "y": 12050,
-   "radius": 24,
-   "title": "Dark: Active workout notification",
-   "w": 390,
-   "x": 470
-  },
-  "SessionWidget.dc.html": {
-   "x": 0,
-   "y": 13691,
-   "w": 390,
-   "h": 904,
-   "radius": 24,
-   "title": "workout widget"
-  },
-  "DarkSessionWidget.dc.html": {
-   "x": 470,
-   "y": 12790,
-   "w": 390,
-   "h": 904,
-   "radius": 24,
-   "title": "Dark: workout widget"
-  },
-  "DataReplace.dc.html": {
-   "h": 1029,
-   "y": 14675,
-   "radius": 40,
-   "title": "Data replacement confirmation",
-   "w": 390,
-   "x": 0
-  },
-  "LibraryPicker.dc.html": {
-   "h": 940,
-   "y": 13774,
-   "radius": 40,
-   "title": "Full library picker",
-   "w": 390,
-   "x": 470
-  }
- },
- "order": [
-  "DesignColors.dc.html",
-  "DesignType.dc.html",
-  "DesignComponents.dc.html",
-  "SetupStart.dc.html",
-  "SetupUnits.dc.html",
-  "SetupSplit.dc.html",
-  "SetupWeight.dc.html",
-  "SetupAge.dc.html",
-  "Main.dc.html",
-  "MainScrolled.dc.html",
-  "TodayAlerts.dc.html",
-  "TodayWeekday.dc.html",
-  "TodayPickDay.dc.html",
-  "TodaySkip.dc.html",
-  "TodayWeigh.dc.html",
-  "Workout.dc.html",
-  "WorkoutRepsLeft.dc.html",
-  "WorkoutSwap.dc.html",
-  "WorkoutFinish.dc.html",
-  "WorkoutSummary.dc.html",
-  "ZenB.dc.html",
-  "ZenBAfter.dc.html",
-  "Plan.dc.html",
-  "PlanEditor.dc.html",
-  "PlanAddDay.dc.html",
-  "PlanTodaySync.dc.html",
-  "PlanImport.dc.html",
-  "StatsLifts.dc.html",
-  "StatsSessions.dc.html",
-  "StatsSessionEditor.dc.html",
-  "StatsPastDay.dc.html",
-  "StatsBody.dc.html",
-  "Report.dc.html",
-  "ReportShare.dc.html",
-  "Library.dc.html",
-  "ExerciseDrawer.dc.html",
-  "Settings.dc.html",
-  "SettingsData.dc.html",
-  "DataImportPreview.dc.html",
-  "DataRestore.dc.html",
-  "DataDeleteAll.dc.html",
-  "Menu.dc.html",
-  "Guide.dc.html",
-  "MigrationFailed.dc.html",
-  "DarkSetupStart.dc.html",
-  "DarkToday.dc.html",
-  "DarkWorkout.dc.html",
-  "DarkPlan.dc.html",
-  "DarkStatsLifts.dc.html",
-  "DarkSettingsData.dc.html",
-  "LookYou.dc.html",
-  "StatsLiftsEmpty.dc.html",
-  "StatsBodyEmpty.dc.html",
-  "ReportEmpty.dc.html",
-  "DarkStatsLiftsEmpty.dc.html",
-  "DarkStatsBodyEmpty.dc.html",
-  "DarkReportEmpty.dc.html",
-  "SessionNotification.dc.html",
-  "DarkSessionNotification.dc.html",
-  "SessionWidget.dc.html",
-  "DarkSessionWidget.dc.html"
- ],
- "v": 3,
- "attachments": {},
- "createdOnFiles": {
-  "at": "2026-10-21T11:05:00Z",
-  "v": 1
- },
- "designSystems": [],
- "launch": {
-  "view": "canvas"
- },
- "notes": {
-  "t-dark": {
-   "kind": "title1",
-   "maxW": 2740,
-   "text": "Dark mode",
-   "w": 240,
-   "x": 0,
-   "y": 8084
-  },
-  "t-design-system": {
-   "kind": "title1",
-   "maxW": 3700,
-   "text": "Design system (tokens generated from src/global.css)",
-   "w": 240,
-   "x": 0,
-   "y": -2852
-  },
-  "t-more": {
-   "kind": "title1",
-   "maxW": 5090,
-   "text": "Library, settings, your data",
-   "w": 240,
-   "x": 0,
-   "y": 6610
-  },
-  "t-plan": {
-   "kind": "title1",
-   "maxW": 2270,
-   "text": "Plan",
-   "w": 240,
-   "x": 0,
-   "y": 3339
-  },
-  "t-setup": {
-   "kind": "title1",
-   "maxW": 4150,
-   "text": "Setup",
-   "w": 240,
-   "x": 0,
-   "y": -300
-  },
-  "t-stats": {
-   "kind": "title1",
-   "maxW": 3680,
-   "text": "Stats and report",
-   "w": 240,
-   "x": 0,
-   "y": 4988
-  },
-  "t-today": {
-   "kind": "title1",
-   "maxW": 6500,
-   "text": "Today and the workout",
-   "w": 240,
-   "x": 0,
-   "y": 1824
-  }
- },
- "pages": [],
- "title": "Ironkeep screens"
+  "attachments": {},
+  "boards": {
+    "DarkPlan.dc.html": {
+      "h": 1214,
+      "radius": 40,
+      "title": "Dark: plan",
+      "w": 390,
+      "x": 1410,
+      "y": 19647
+    },
+    "DarkReportEmpty.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Dark: Report (empty)",
+      "w": 390,
+      "x": 3290,
+      "y": 19647
+    },
+    "DarkSessionNotification.dc.html": {
+      "h": 660,
+      "radius": 24,
+      "title": "Dark: Active workout notification",
+      "w": 390,
+      "x": 4230,
+      "y": 19647
+    },
+    "DarkSessionWidget.dc.html": {
+      "h": 1008,
+      "radius": 24,
+      "title": "Dark: workout widget",
+      "w": 390,
+      "x": 4700,
+      "y": 19647
+    },
+    "DarkSettingsData.dc.html": {
+      "h": 891,
+      "radius": 40,
+      "title": "Dark: your data",
+      "w": 390,
+      "x": 3760,
+      "y": 19647
+    },
+    "DarkSetupStart.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Dark: setup start",
+      "w": 390,
+      "x": 0,
+      "y": 19647
+    },
+    "DarkStatsBodyEmpty.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Dark: Stats: body (empty)",
+      "w": 390,
+      "x": 2820,
+      "y": 19647
+    },
+    "DarkStatsLifts.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Dark: stats lifts",
+      "w": 390,
+      "x": 1880,
+      "y": 19647
+    },
+    "DarkStatsLiftsEmpty.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Dark: Stats: lifts (empty)",
+      "w": 390,
+      "x": 2350,
+      "y": 19647
+    },
+    "DarkToday.dc.html": {
+      "h": 952,
+      "radius": 40,
+      "title": "Dark: today",
+      "w": 390,
+      "x": 470,
+      "y": 19647
+    },
+    "DarkWorkout.dc.html": {
+      "h": 1024,
+      "radius": 40,
+      "title": "Dark: workout",
+      "w": 390,
+      "x": 940,
+      "y": 19647
+    },
+    "DataDeleteAll.dc.html": {
+      "h": 1029,
+      "radius": 40,
+      "title": "Data: delete everything",
+      "w": 390,
+      "x": 4700,
+      "y": 17961
+    },
+    "DataImportPreview.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Import: preview",
+      "w": 390,
+      "x": 3290,
+      "y": 17961
+    },
+    "DataReplace.dc.html": {
+      "h": 1029,
+      "radius": 40,
+      "title": "Data replacement confirmation",
+      "w": 390,
+      "x": 4230,
+      "y": 17961
+    },
+    "DataRestore.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Data: snapshots",
+      "w": 390,
+      "x": 3760,
+      "y": 17961
+    },
+    "DesignColors.dc.html": {
+      "h": 7533,
+      "radius": 24,
+      "title": "Design system: colour tokens",
+      "w": 1180,
+      "x": 0,
+      "y": -2552
+    },
+    "DesignComponents.dc.html": {
+      "h": 1451,
+      "radius": 24,
+      "title": "Design system: components",
+      "w": 1180,
+      "x": 2520,
+      "y": -2552
+    },
+    "DesignType.dc.html": {
+      "h": 1059,
+      "radius": 24,
+      "title": "Design system: type, space, shape",
+      "w": 1180,
+      "x": 1260,
+      "y": -2552
+    },
+    "ExerciseDrawer.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Exercise: drawer",
+      "w": 390,
+      "x": 940,
+      "y": 17961
+    },
+    "Guide.dc.html": {
+      "h": 958,
+      "radius": 40,
+      "title": "Guide",
+      "w": 390,
+      "x": 1410,
+      "y": 17961
+    },
+    "Library.dc.html": {
+      "h": 912,
+      "radius": 40,
+      "title": "Library",
+      "w": 390,
+      "x": 470,
+      "y": 17961
+    },
+    "LibraryPicker.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Full library picker",
+      "w": 390,
+      "x": 1410,
+      "y": 11087
+    },
+    "LookYou.dc.html": {
+      "h": 928,
+      "radius": 40,
+      "title": "Look: your phone's colours (sample palette, seed #6750A4; the real one comes from the wallpaper)",
+      "w": 390,
+      "x": 2350,
+      "y": 17961
+    },
+    "Main.dc.html": {
+      "h": 930,
+      "radius": 40,
+      "title": "Today: next up",
+      "w": 390,
+      "x": 0,
+      "y": 7827
+    },
+    "MainScrolled.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Today: scrolled",
+      "w": 390,
+      "x": 470,
+      "y": 7827
+    },
+    "Menu.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Menu sheet",
+      "w": 390,
+      "x": 0,
+      "y": 17961
+    },
+    "MigrationFailed.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Migration failed",
+      "w": 390,
+      "x": 5170,
+      "y": 17961
+    },
+    "Plan.dc.html": {
+      "h": 1214,
+      "radius": 40,
+      "title": "Plan",
+      "w": 390,
+      "x": 0,
+      "y": 11087
+    },
+    "PlanAddDay.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Plan: add a day",
+      "w": 390,
+      "x": 940,
+      "y": 11087
+    },
+    "PlanEditor.dc.html": {
+      "h": 1240,
+      "radius": 40,
+      "title": "Plan: exercise editor",
+      "w": 390,
+      "x": 470,
+      "y": 11087
+    },
+    "PlanEditorDiscard.dc.html": {
+      "h": 1360,
+      "radius": 40,
+      "title": "Plan: exercise editor, unsaved changes",
+      "w": 390,
+      "x": 2820,
+      "y": 11087
+    },
+    "PlanImport.dc.html": {
+      "h": 4100,
+      "radius": 40,
+      "title": "Plan: bring your own plan",
+      "w": 390,
+      "x": 2350,
+      "y": 11087
+    },
+    "PlanMove.dc.html": {
+      "h": 1214,
+      "radius": 40,
+      "title": "Plan: moving an exercise without dragging",
+      "w": 390,
+      "x": 3290,
+      "y": 11087
+    },
+    "PlanTodaySync.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Plan: today-sync dialog",
+      "w": 390,
+      "x": 1880,
+      "y": 11087
+    },
+    "Report.dc.html": {
+      "h": 1574,
+      "radius": 40,
+      "title": "Report: week",
+      "w": 390,
+      "x": 3290,
+      "y": 15787
+    },
+    "ReportEmpty.dc.html": {
+      "h": 844,
+      "radius": 24,
+      "title": "Report (empty)",
+      "w": 390,
+      "x": 3760,
+      "y": 15787
+    },
+    "ReportShare.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Report: share card",
+      "w": 390,
+      "x": 4230,
+      "y": 15787
+    },
+    "SessionNotification.dc.html": {
+      "h": 660,
+      "radius": 24,
+      "title": "Active workout notification",
+      "w": 390,
+      "x": 0,
+      "y": 9479
+    },
+    "SessionWidget.dc.html": {
+      "h": 1008,
+      "radius": 24,
+      "title": "workout widget",
+      "w": 390,
+      "x": 470,
+      "y": 9479
+    },
+    "Settings.dc.html": {
+      "h": 1086,
+      "radius": 40,
+      "title": "Settings",
+      "w": 390,
+      "x": 1880,
+      "y": 17961
+    },
+    "SettingsData.dc.html": {
+      "h": 891,
+      "radius": 40,
+      "title": "Settings: your data",
+      "w": 390,
+      "x": 2820,
+      "y": 17961
+    },
+    "SetupAge.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Setup 4: training age",
+      "w": 390,
+      "x": 1880,
+      "y": 5581
+    },
+    "SetupSplit.dc.html": {
+      "h": 1646,
+      "radius": 40,
+      "title": "Setup 2: split",
+      "w": 390,
+      "x": 940,
+      "y": 5581
+    },
+    "SetupStart.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Setup: start or restore",
+      "w": 390,
+      "x": 0,
+      "y": 5581
+    },
+    "SetupUnits.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Setup 1: units",
+      "w": 390,
+      "x": 470,
+      "y": 5581
+    },
+    "SetupWeight.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Setup 3: weight and goal",
+      "w": 390,
+      "x": 1410,
+      "y": 5581
+    },
+    "StatsBody.dc.html": {
+      "h": 1205,
+      "radius": 40,
+      "title": "Stats: body",
+      "w": 390,
+      "x": 2350,
+      "y": 15787
+    },
+    "StatsBodyEmpty.dc.html": {
+      "h": 844,
+      "radius": 24,
+      "title": "Stats Body (empty)",
+      "w": 390,
+      "x": 2820,
+      "y": 15787
+    },
+    "StatsLifts.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Stats: lifts",
+      "w": 390,
+      "x": 0,
+      "y": 15787
+    },
+    "StatsLiftsEmpty.dc.html": {
+      "h": 844,
+      "radius": 24,
+      "title": "Stats Lifts (empty)",
+      "w": 390,
+      "x": 470,
+      "y": 15787
+    },
+    "StatsPastDay.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Stats: log a past day",
+      "w": 390,
+      "x": 1880,
+      "y": 15787
+    },
+    "StatsSessionEditor.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Stats: session editor",
+      "w": 390,
+      "x": 1410,
+      "y": 15787
+    },
+    "StatsSessions.dc.html": {
+      "h": 1525,
+      "radius": 40,
+      "title": "Stats: sessions",
+      "w": 390,
+      "x": 940,
+      "y": 15787
+    },
+    "TodayAlerts.dc.html": {
+      "h": 1052,
+      "radius": 40,
+      "title": "Today: alerts deck",
+      "w": 390,
+      "x": 940,
+      "y": 7827
+    },
+    "TodayPickDay.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Today: pick a day",
+      "w": 390,
+      "x": 1880,
+      "y": 7827
+    },
+    "TodaySkip.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Today: skip or done",
+      "w": 390,
+      "x": 2350,
+      "y": 7827
+    },
+    "TodayWeekday.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Today: weekday schedule, rest day",
+      "w": 390,
+      "x": 1410,
+      "y": 7827
+    },
+    "TodayWeigh.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Today: weigh-in",
+      "w": 390,
+      "x": 2820,
+      "y": 7827
+    },
+    "Workout.dc.html": {
+      "h": 1024,
+      "radius": 40,
+      "title": "Workout: set logger",
+      "w": 390,
+      "x": 3290,
+      "y": 7827
+    },
+    "WorkoutFinish.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Workout: finish check-in",
+      "w": 390,
+      "x": 4700,
+      "y": 7827
+    },
+    "WorkoutRepsLeft.dc.html": {
+      "h": 1009,
+      "radius": 40,
+      "title": "Workout: reps left",
+      "w": 390,
+      "x": 3760,
+      "y": 7827
+    },
+    "WorkoutSummary.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Workout: saved",
+      "w": 390,
+      "x": 5170,
+      "y": 7827
+    },
+    "WorkoutSwap.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Workout: swap lift",
+      "w": 390,
+      "x": 4230,
+      "y": 7827
+    },
+    "ZenB.dc.html": {
+      "h": 861,
+      "radius": 40,
+      "title": "Zen mode B: one set at a time",
+      "w": 390,
+      "x": 5640,
+      "y": 7827
+    },
+    "ZenBAfter.dc.html": {
+      "h": 861,
+      "radius": 40,
+      "title": "Zen mode B: after a set",
+      "w": 390,
+      "x": 6110,
+      "y": 7827
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-10-21T11:05:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "t-dark": {
+      "kind": "title1",
+      "maxW": 5090,
+      "text": "Dark mode",
+      "w": 240,
+      "x": 0,
+      "y": 19347
+    },
+    "t-design-system": {
+      "kind": "title1",
+      "maxW": 3700,
+      "text": "Design system (tokens generated from src/global.css)",
+      "w": 240,
+      "x": 0,
+      "y": -2852
+    },
+    "t-more": {
+      "kind": "title1",
+      "maxW": 5560,
+      "text": "Library, settings, your data",
+      "w": 240,
+      "x": 0,
+      "y": 17661
+    },
+    "t-phone": {
+      "kind": "title1",
+      "maxW": 860,
+      "text": "Notification and widget",
+      "w": 240,
+      "x": 0,
+      "y": 9179
+    },
+    "t-plan": {
+      "kind": "title1",
+      "maxW": 2740,
+      "text": "Plan",
+      "w": 240,
+      "x": 0,
+      "y": 10787
+    },
+    "t-setup": {
+      "kind": "title1",
+      "maxW": 2270,
+      "text": "Setup",
+      "w": 240,
+      "x": 0,
+      "y": 5281
+    },
+    "t-stats": {
+      "kind": "title1",
+      "maxW": 4620,
+      "text": "Stats and report",
+      "w": 240,
+      "x": 0,
+      "y": 15487
+    },
+    "t-today": {
+      "kind": "title1",
+      "maxW": 6500,
+      "text": "Today and the workout",
+      "w": 240,
+      "x": 0,
+      "y": 7527
+    }
+  },
+  "order": [
+    "DesignColors.dc.html",
+    "DesignType.dc.html",
+    "DesignComponents.dc.html",
+    "SetupStart.dc.html",
+    "SetupUnits.dc.html",
+    "SetupSplit.dc.html",
+    "SetupWeight.dc.html",
+    "SetupAge.dc.html",
+    "Main.dc.html",
+    "MainScrolled.dc.html",
+    "TodayAlerts.dc.html",
+    "TodayWeekday.dc.html",
+    "TodayPickDay.dc.html",
+    "TodaySkip.dc.html",
+    "TodayWeigh.dc.html",
+    "Workout.dc.html",
+    "WorkoutRepsLeft.dc.html",
+    "WorkoutSwap.dc.html",
+    "WorkoutFinish.dc.html",
+    "WorkoutSummary.dc.html",
+    "ZenB.dc.html",
+    "ZenBAfter.dc.html",
+    "SessionNotification.dc.html",
+    "SessionWidget.dc.html",
+    "Plan.dc.html",
+    "PlanMove.dc.html",
+    "PlanEditor.dc.html",
+    "PlanEditorDiscard.dc.html",
+    "PlanAddDay.dc.html",
+    "LibraryPicker.dc.html",
+    "PlanTodaySync.dc.html",
+    "PlanImport.dc.html",
+    "StatsLifts.dc.html",
+    "StatsLiftsEmpty.dc.html",
+    "StatsSessions.dc.html",
+    "StatsSessionEditor.dc.html",
+    "StatsPastDay.dc.html",
+    "StatsBody.dc.html",
+    "StatsBodyEmpty.dc.html",
+    "Report.dc.html",
+    "ReportEmpty.dc.html",
+    "ReportShare.dc.html",
+    "Menu.dc.html",
+    "Library.dc.html",
+    "ExerciseDrawer.dc.html",
+    "Guide.dc.html",
+    "Settings.dc.html",
+    "LookYou.dc.html",
+    "SettingsData.dc.html",
+    "DataImportPreview.dc.html",
+    "DataRestore.dc.html",
+    "DataReplace.dc.html",
+    "DataDeleteAll.dc.html",
+    "MigrationFailed.dc.html",
+    "DarkSetupStart.dc.html",
+    "DarkToday.dc.html",
+    "DarkWorkout.dc.html",
+    "DarkPlan.dc.html",
+    "DarkStatsLifts.dc.html",
+    "DarkStatsLiftsEmpty.dc.html",
+    "DarkStatsBodyEmpty.dc.html",
+    "DarkReportEmpty.dc.html",
+    "DarkSettingsData.dc.html",
+    "DarkSessionNotification.dc.html",
+    "DarkSessionWidget.dc.html"
+  ],
+  "pages": [],
+  "title": "Ironkeep screens",
+  "v": 3
 }

@@ -47,6 +47,7 @@ export function rampOffer(
   now: Date,
   trainingAge: TrainingAge,
 ): boolean {
+  if (ex.intent === 'maintain') return false
   if (trainingAge !== 'over1') return false
   if (ex.sets >= RAMP_MAX_SETS) return false
   if (weeklyByMuscle[ex.muscle] + 1 > RAMP_MAX_WEEKLY) return false

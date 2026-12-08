@@ -45,13 +45,13 @@ release/device coverage are separate items; a partial parent stays open when onl
   - [-] Custom day-kind illustrations: not selected; user chose only Blender empty states on 2026-10-25. Existing Lucide day icons remain.
   - [-] Custom effort faces: not selected; user chose only Blender empty states on 2026-10-25. Existing effort controls remain.
   - [-] Custom progression icons: not selected; user chose only Blender empty states on 2026-10-25.
-  - [~] Blender empty-state illustrations: implementation and verification complete 2026-10-25; shared-canvas publication remains open. Evidence: `docs/testing/empty-states.md`.
+  - [x] Blender empty-state illustrations: implementation and verification complete 2026-10-25; shared canvas published 2026-12-08. Evidence: `docs/testing/empty-states.md`.
     - [x] Integrate four designs: barbell for Stats Lifts, scale for Bodyweight, coiled tape for Measurements, and logbook for both Report empty branches. Eight bundled light/dark WebPs total **68,160 bytes (66.6 KiB)**; the Measurements pair contributes 15,800 bytes. Static, decorative artwork follows the theme registry, including Material You, with no new runtime dependency.
     - [x] Verify layouts at 360/412 dp in light/dark; review the Pixel 6a debug preview, including Measurements. Updated Maestro flow passed at 360 dp light through the app's tabs/menu; the other three Measurements configurations were checked through ADB and screenshots. Generated test captures were reviewed, then removed during the pre-commit cleanup; verification details remain in `docs/testing/empty-states.md`.
     - [x] Run `bun run check` and all 297 tests in 33 suites successfully.
     - [x] Remove unused illustration experiments, duplicate WebPs, preview pages and generated test screenshots before commit; retain the selected source renders and regeneration scripts. Remove four obsolete icon-comparison canvas boards, their captures and old font-comparison files; the canvas index retains 57 maintained boards.
     - [x] Update local light/dark canvas boards and refresh `docs/design/screens/`, including the Measurements card.
-    - [ ] Republish the shared canvas; access through the available browser tools remains unavailable.
+    - [x] Republish the shared canvas (2026-12-08): the six empty-state boards, `LookYou` and the four notification/widget boards had never reached the live canvas (hatched placeholders); published, and seen rendering in the live canvas.
   - [x] Style selected: Blender for empty states only (2026-10-25); day, effort and progression concepts were not selected.
     Icon order everywhere else: lucide first, custom only where lucide has nothing fitting
 - [x] Font picked by the user 2026-10-21: Plus Jakarta Sans (option A), canvas switched. Changed by the user 2026-10-22 to Barlow Semi Condensed (option N, 17% narrower, measured) after finding Plus Jakarta took too much room; then 2026-10-23 to the web app's own pair, Barlow with Barlow Condensed on titles and big numbers; app, canvas and captures switched; checked on the Pixel 6a 2026-10-23. A Today board in the web app's Barlow (MainFontW) was added for comparison 2026-10-22. Nine options were compared (Manrope, Plus Jakarta Sans, Outfit, Instrument Sans, Figtree, Sora, DM Sans, Bricolage Grotesque, Urbanist; Today and set logger per font; comparison assets removed after selection); tokens and canvas updated to match
@@ -214,6 +214,33 @@ and a Pixel 6a pass.
 - [x] Fix the blank connected-device preview: matching Expo/RN patches, clean dependency installation, IPv4 Metro binding and ADB reverse. Verified the debug app's welcome and Today screens on Pixel 6a; the release package and its data remain separate (`app.ironkeep` versus `app.ironkeep.debug`). The separate offline preview was installed and rendered on Pixel 6a on 2026-10-31; it embeds JavaScript and does not depend on Metro. The temporary stay-awake setting was restored to 0.
 - [x] Regression coverage: malformed restore preserves data, real SQLite rollback after injected failures, Excel sessions/bodyweight/unit-labelled tape import, distinct-session dedupe, historical added-set values, chart-axis edge cases and document-picker cancellation/error/name handling. Required checks are rerun after the final changes.
 - [x] Native chart matrix passed at 360/412 dp in light/dark: `.maestro/chart-axes.yaml` and `.maestro/report-axes.yaml`, with 48 reviewed captures in the sibling web repository’s `audit/mobile-fixes/`. The synthetic backup restore journey also passed. Dedicated non-chart UI flows remain listed in `audit/mobile-fixes/status.html`.
-- [ ] Republish the shared canvas. No canvas/browser publishing tools are available in this session; local sources and renders can be prepared without it.
+- [x] Republish the shared canvas (2026-12-08): every local board is live, each board's frame fits its content (no scrollbars; `DataDeleteAll`, both Report empties and both widgets were short), and the boards sit under their section titles in flow order.
 
 - [x] Verify completed-set performance trends and unique movement histories after the deadlift/Dead Bug reports. Full logic suites/checks pass. Browser filters, expanded charts and disappearing-filter fallback passed at 360/412/1280 light/dark; native filters and charts passed at 360/412 light/dark, with captures reviewed in the sibling web repository's `audit/mobile-fixes/trend-native-*` outputs. Research and rules: `docs/lift-trends.md`. Shared-canvas publication stays open above.
+
+## 2026-11-08: Progress / Maintain parity
+
+- [x] Port per-exercise training goals, matching-lift synchronization, maintenance-aware alerts,
+  reports and progression offers, backup/spreadsheet compatibility, and Guide explanations.
+- [x] Required checks and all 363 tests in 43 suites pass; includes preservation of completed sets.
+- [x] Native goal editing, cross-day sync, persistence and reversal pass at 360/412 dp in light/dark (four Maestro runs).
+- [x] Fix the narrow-screen workout action overflow; four final-preview layout flows verify visible controls, working Swap, and retained workout data after an APK update.
+- [x] Matching local artboards and renders updated; shared canvas published 2026-12-08 with every local board.
+  Details: `docs/training-goals.md`.
+
+## 2026-12-08: UI review fixes (batches A, B and part of C), per-lift empty bar
+
+- [x] Segments and chips on ToggleGroup (radio roles), Report figures as rows, kind grid, Share swatches: emulator at
+  360 dp, light and dark, and 2.0 font scale.
+- [x] Drawers keep unsaved edits: a drag, a tap outside and Back ask "Discard changes?"; Keep editing and Discard;
+  the question goes away when the edits are undone (emulator and phone).
+- [x] Outline token for fields, checkboxes, radios and the grab bar; input focus ring and themed cursor; chart and
+  day lines clear 3:1 in every theme (`check-contrast`).
+- [x] Current tab: a faint tint pill, bold label (phone, dark; canvas light and dark).
+- [x] Per-lift empty bar in the exercise editor; a lift added to a day takes that lift's goal and bar (tests).
+- [x] Move an exercise without dragging: a tap on the grip gives up and down arrows (phone).
+- [ ] TalkBack Move up / Move down on the grip: not yet tried with TalkBack on a device.
+- [ ] These changes at 412 dp and at large font sizes; the Maestro flows not yet re-run.
+- [ ] Remaining review batches: the rest of C (done Zen tiles, set dots, calendar labels, body map), D (screen
+  reader), E (large text), F (polish); predictive back, native ripple, haptics.
+- [x] Canvas published and `docs/design/screens/` refreshed.

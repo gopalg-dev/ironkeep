@@ -60,6 +60,14 @@ const accent: Record<Family, string> = {
   mixed: 'accent-day-mixed',
 }
 
+/** The day colour for a line or a sparkline on a card: the plate colour, or a shade of it that reads 3:1 as a stroke. */
+const line: Record<Family, string> = {
+  push: 'accent-day-push-line',
+  pull: 'accent-day-pull-line',
+  legs: 'accent-day-legs-line',
+  mixed: 'accent-day-mixed-line',
+}
+
 const inkAccent: Record<Family, string> = {
   push: 'accent-day-push-ink',
   pull: 'accent-day-pull-ink',
@@ -93,7 +101,7 @@ const border: Record<Family, string> = {
 export const dayColourClass = (type: DayType): string => colour[DAY_FAMILY[type]]
 export const dayBorderClass = (type: DayType): string => border[DAY_FAMILY[type]]
 export const dayInkClass = (type: DayType): string => ink[DAY_FAMILY[type]]
-export const dayAccentClass = (type: DayType): string => accent[DAY_FAMILY[type]]
+export const dayLineClass = (type: DayType): string => line[DAY_FAMILY[type]]
 
 /** The plate colour and its ink as `accent-` classes by family, for figures coloured by muscle rather than by day. */
 export const familyColourClass = (family: Family): string => colour[family]

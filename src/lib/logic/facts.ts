@@ -1,6 +1,6 @@
 import type { Equipment } from '../library'
 import type { Exercise, LoggedSet, SetTarget, Units, WorkoutEntry } from '../types'
-import { incrementFor, type Steps, startsAtBar } from './progression'
+import { incrementFor, liftBar, type Steps } from './progression'
 import { fmtWeight } from './units'
 
 /**
@@ -65,23 +65,24 @@ const topOf = (d: LoggedSet[]) => Math.max(...d.map((s) => s.weight ?? 0))
  * How a lift starts today, from its last sessions (newest first): last time's sets to start from, and facts. Weight
  * lifts say whether every set reached the top of the range (with the size of the next step when it is over a tenth of
  * the load), how many sessions in a row sat at one weight and whether the reps climbed there, and a session rated too
- * much. A barbell lift's first session starts at the empty bar and says the bar counts.
+ * much. A lift's first session starts at its empty bar (see `liftBar`) and says the bar counts.
  */
 export function liftStart(
-  exercise: Pick<Exercise, 'repMin' | 'repMax' | 'loadType'> & Partial<Pick<Exercise, 'alternates' | 'muscle'>>,
+  exercise: Pick<Exercise, 'repMin' | 'repMax' | 'loadType'> &
+    Partial<Pick<Exercise, 'alternates' | 'muscle' | 'intent' | 'bar'>>,
   targetSets: number,
   history: PastEntry[],
   units: Units,
-  /** What the lift is done on, the gym's smallest steps and its empty bar (see `barOf`). */
+  /** What the lift is done on, the gym's smallest steps and its empty bar (see `barOf`) for a lift with none of its own. */
   gym: { equipment?: Equipment; plateLoaded?: boolean; steps?: Steps; bar?: number } = {},
 ): LiftStart {
   const sets: LoggedSet[] = Array.from({ length: targetSets }, () => ({ done: false }))
   const past = history.filter((h) => doneOf(h.entry).length > 0)
   const last = past[0]
   if (!last) {
-    // A barbell's weight is the whole bar: the first set starts at the empty bar, the ones after it follow the set
-    // before, as blank sets do.
-    const bar = exercise.loadType === 'weight' && startsAtBar(gym.equipment, exercise.muscle) ? gym.bar : undefined
+    // A bar's weight is the whole bar: the first set starts at the empty bar, the ones after it follow the set before,
+    // as blank sets do.
+    const bar = liftBar(exercise, gym.equipment, gym.bar)
     if (bar === undefined) return { sets }
     return {
       sets,
@@ -109,7 +110,7 @@ export function liftStart(
     if (allAtTop('reps')) {
       fact = ' Top of the range on every set.'
       const inc = incrementFor(units, gym.equipment, gym.steps, gym.plateLoaded)
-      if (top > 0 && inc > top * BIG_STEP) {
+      if (exercise.intent !== 'maintain' && top > 0 && inc > top * BIG_STEP) {
         fact += ` The next step, ${fmtWeight(top + inc, units)}, is ${Math.round((inc / top) * 100)}% more.`
       }
     } else {

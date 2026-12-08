@@ -6,7 +6,7 @@ import { View } from 'react-native'
 
 import { BTN, BTN_SM2, BTN_SM2_TEXT, BTN_TEXT } from '@/components/button-styles'
 import { IconButton } from '@/components/icon-button'
-import { useBigTitle } from '@/components/page-bar'
+import { BigTitle } from '@/components/page-bar'
 import { ReplaceDialog } from '@/components/replace-dialog'
 import { Group, Row, RowBody, RowSub, RowTitle } from '@/components/row'
 import { Screen } from '@/components/screen'
@@ -43,7 +43,6 @@ function sizeLine(bytes: number): string {
  */
 export function SnapshotsScreen() {
   const router = useRouter()
-  const measure = useBigTitle()
   const [snapshots, setSnapshots] = useState<(Snapshot & { sessions: number })[]>([])
   const [ask, setAsk] = useState<Snapshot | null>(null)
   const [busy, setBusy] = useState(false)
@@ -101,11 +100,11 @@ export function SnapshotsScreen() {
   return (
     <Screen bar={bar}>
       <View className="min-h-11" />
-      <View className="mt-4" onLayout={(e) => measure(e.nativeEvent.layout)}>
+      <BigTitle className="mt-4">
         <Text accessibilityRole="header" className={cn(TITLE, 'text-3xl leading-10')}>
           Snapshots on this phone
         </Text>
-      </View>
+      </BigTitle>
       <Text className={cn(SECONDARY, 'mt-2')}>{HOW}</Text>
       {snapshots.length > 0 ? (
         <Group className="mt-6">

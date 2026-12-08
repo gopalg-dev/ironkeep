@@ -62,6 +62,10 @@ describe('completedInRange', () => {
 })
 
 describe('rampOffer', () => {
+  it('does not offer extra volume for maintenance, and restores eligibility for progress', () => {
+    expect(rampOffer({ ...pulldown, intent: 'maintain' }, weekly, fine, now, 'over1')).toBe(false)
+    expect(rampOffer({ ...pulldown, intent: 'progress' }, weekly, fine, now, 'over1')).toBe(true)
+  })
   it('offers a set to a frequent, completed, fine, climbing lift', () => {
     expect(rampOffer(pulldown, weekly, fine, now, 'over1')).toBe(true)
   })

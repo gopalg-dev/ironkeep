@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { TextInput } from 'react-native'
-import { useResolveClassNames } from 'uniwind'
 import { BTN, BTN_TEXT } from './button-styles'
 import { Dialog } from './dialog'
+import { INPUT } from './input-styles'
 import { BODY, H2 } from './typography'
 import { Button } from './ui/button'
+import { Input } from './ui/input'
 import { Text } from './ui/text'
 
 /** A deliberate replacement, with an export available before the typed confirmation. */
@@ -30,7 +30,6 @@ export function ReplaceDialog({
   const [phrase, setPhrase] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const placeholder = useResolveClassNames('text-muted-foreground')
   useEffect(() => {
     if (open) {
       setPhrase('')
@@ -65,7 +64,7 @@ export function ReplaceDialog({
           <Text className={`${BTN_TEXT} text-foreground`}>Export current data first</Text>
         </Button>
       ) : null}
-      <TextInput
+      <Input
         accessibilityLabel={`Type ${phraseRequired}`}
         placeholder={`Type ${phraseRequired}`}
         value={phrase}
@@ -73,8 +72,7 @@ export function ReplaceDialog({
         autoCapitalize="none"
         autoCorrect={false}
         editable={!busy}
-        placeholderTextColor={typeof placeholder.color === 'string' ? placeholder.color : undefined}
-        className="min-h-14 rounded-xl bg-background px-4 text-lg font-normal text-foreground"
+        className={`${INPUT} font-normal`}
       />
       {error ? <Text className="text-base text-destructive">{error}</Text> : null}
       <Button

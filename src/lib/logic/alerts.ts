@@ -52,13 +52,14 @@ function inRange(iso: string, start: Date, end: Date): boolean {
 }
 
 /** Four weeks without a session improvement, with an older baseline and three recent sessions. */
-function stalledLifts(workouts: Workout[], now: Date): { id: string; name: string }[] {
+function stalledLifts(workouts: Workout[], now: Date, maintained: ReadonlySet<string>): { id: string; name: string }[] {
   const since = addDays(now, -STALL_WEEKS * 7)
   const names = new Map(
     workouts.flatMap((w) => w.entries.map((e) => [liftIdentity(e), { id: e.exerciseId, name: e.name }] as const)),
   )
   const stuck: { id: string; name: string }[] = []
   for (const [id, history] of performanceHistory(workouts, now)) {
+    if (maintained.has(id)) continue
     const older = history.some((p) => Date.parse(p.date) < since.getTime())
     const recent = history.filter((p) => Date.parse(p.date) >= since.getTime())
     if (!older || recent.length < STALL_MIN_SESSIONS || improvedDuring(history, since, now)) continue
@@ -73,10 +74,10 @@ function stalledLifts(workouts: Workout[], now: Date): { id: string; name: strin
  * that stays stuck is on the Lifts tab under Stuck, not on Today every Monday for a year (a
  * two-year simulation showed the same two lines 150 times). At most two.
  */
-export function stallAlerts(workouts: Workout[], now: Date): Alert[] {
+export function stallAlerts(workouts: Workout[], now: Date, maintained: ReadonlySet<string> = new Set()): Alert[] {
   // Two weeks back, not one: a stall flickers as sessions cross the window's edge.
-  const before = new Set([-7, -14].flatMap((d) => stalledLifts(workouts, addDays(now, d)).map((s) => s.id)))
-  return stalledLifts(workouts, now)
+  const before = new Set([-7, -14].flatMap((d) => stalledLifts(workouts, addDays(now, d), maintained).map((s) => s.id)))
+  return stalledLifts(workouts, now, maintained)
     .filter((s) => !before.has(s.id))
     .slice(0, 2)
     .map((s) => ({
@@ -84,7 +85,7 @@ export function stallAlerts(workouts: Workout[], now: Date): Alert[] {
       key: `stall:${s.id}`,
       title: `${s.name} has not moved in ${STALL_WEEKS} weeks.`,
       detail:
-        'Plateaus are normal. More reps, smaller steps, a lighter week or an alternate on Plan all keep it going.',
+        'Plateaus are normal. Keeping the same challenging weight and rep range can maintain your capacity. Changes are optional.',
       to: '/plan',
     }))
 }

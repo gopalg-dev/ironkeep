@@ -29,6 +29,7 @@ const ROLES: Record<ThemeScheme, Record<string, [keyof SystemPalettes, number]>>
     '--color-accent-foreground': ['neutral1', 900],
     '--color-border': ['neutral2', 100],
     '--color-input': ['neutral2', 100],
+    '--color-outline': ['neutral2', 500],
     '--color-ring': ['accent1', 600],
   },
   dark: {
@@ -48,6 +49,7 @@ const ROLES: Record<ThemeScheme, Record<string, [keyof SystemPalettes, number]>>
     '--color-accent-foreground': ['neutral1', 100],
     '--color-border': ['neutral2', 700],
     '--color-input': ['neutral2', 700],
+    '--color-outline': ['neutral2', 400],
     '--color-ring': ['accent1', 200],
   },
 }

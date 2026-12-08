@@ -4,10 +4,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { View } from 'react-native'
 
 import { BTN, BTN_DANGER, BTN_TEXT } from '@/components/button-styles'
-import { Chip, Chips } from '@/components/chip'
+import { ChipChoices, Chips } from '@/components/chip'
 import { Dialog } from '@/components/dialog'
 import { Group, Row, RowBody, RowTitle } from '@/components/row'
-import { SheetBody } from '@/components/sheet'
+import { SheetBody, SheetHeader } from '@/components/sheet'
 import { BODY, CAPTION, H2 } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
@@ -72,9 +72,7 @@ export function DayOptionsScreen() {
 
   return (
     <SheetBody>
-      <Text accessibilityRole="header" className={H2}>
-        {day.name}
-      </Text>
+      <SheetHeader title={day.name} />
       <Group>
         <Row
           tone="page"
@@ -139,21 +137,15 @@ export function DayOptionsScreen() {
         <View className="gap-2">
           <Text className={cn(CAPTION, 'px-1')}>On</Text>
           <Chips>
-            {WEEK_ORDER.map((wd) => {
-              const on = day.weekday === wd
-              return (
-                <Button
-                  key={wd}
-                  variant="ghost"
-                  className="h-auto p-0"
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: on }}
-                  onPress={() => run(() => repo.setDayWeekday(day.id, wd), 'reload')}
-                >
-                  <Chip on={on}>{WEEKDAY_SHORT[wd]}</Chip>
-                </Button>
-              )
-            })}
+            <ChipChoices
+              options={WEEK_ORDER.map((wd) => ({ value: String(wd), label: WEEKDAY_SHORT[wd] }))}
+              value={day.weekday === undefined ? undefined : String(day.weekday)}
+              onChange={(v) => {
+                const wd = WEEK_ORDER.find((w) => String(w) === v)
+                if (wd !== undefined) run(() => repo.setDayWeekday(day.id, wd), 'reload')
+              }}
+              accessibilityLabel="On"
+            />
           </Chips>
         </View>
       ) : null}

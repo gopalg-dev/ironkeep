@@ -3,6 +3,8 @@ import { BACKUP_APP, dataCounts, exportBackup, getPref, isBackup, restoreBackup,
 import { setDbForTests } from '@/db/handle'
 import * as repo from '@/db/repo'
 import { openTestDb } from '@/db/test-db'
+import { parseBackup } from '@/lib/backup'
+import { must } from '@/lib/must'
 import type { Workout } from '@/lib/types'
 
 let closeDb: () => void = () => {}
@@ -109,6 +111,22 @@ describe('the backup envelope', () => {
     expect((await repo.getSettings()).units).toBe('lb')
     expect((await repo.getPlan()).days.map((d) => d.id)).toContain('pull-a')
     expect(await getPref('email')).toBe('sam@example.com')
+  })
+
+  it("keeps a lift's own bar through a restore, and still reads a backup made before lifts had one", async () => {
+    await fill()
+    const row = must((await repo.getPlan()).days.find((d) => d.id === 'pull-a')?.exercises[0], 'a lift')
+    await repo.updateExercise('pull-a', row.id, { bar: 10 })
+    const before = await exportBackup()
+    await repo.startFresh()
+    await restoreBackup(before)
+    const lift = (await repo.getPlan()).days.find((d) => d.id === 'pull-a')?.exercises.find((e) => e.id === row.id)
+    expect(lift?.bar).toBe(10)
+    // A backup from before, or from the web app, has no bar on its lifts: it imports, and the lifts have none.
+    const old = parseBackup(JSON.stringify(before, (key, value: unknown) => (key === 'bar' ? undefined : value)))
+    expect(old.plans[0].days.flatMap((d) => d.exercises).some((e) => e.bar !== undefined)).toBe(false)
+    await restoreBackup(old)
+    expect((await repo.getPlan()).days.flatMap((d) => d.exercises).some((e) => e.bar !== undefined)).toBe(false)
   })
 
   it('replaces what was on the phone, not adds to it', async () => {

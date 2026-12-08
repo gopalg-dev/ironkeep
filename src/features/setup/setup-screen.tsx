@@ -7,7 +7,7 @@ import { AppMark } from '@/components/app-mark'
 import { BTN, BTN_TEXT } from '@/components/button-styles'
 import { IconButton } from '@/components/icon-button'
 import { Option } from '@/components/option'
-import { useBigTitle } from '@/components/page-bar'
+import { BigTitle } from '@/components/page-bar'
 import { ProgressBar } from '@/components/progress-bar'
 import { RulerPicker } from '@/components/ruler-picker'
 import { Screen } from '@/components/screen'
@@ -65,14 +65,13 @@ function StepFrame({
 
 /** The step's content: room for the bar's buttons, the progress, the question, then the choices. */
 function StepBody({ step, title, children }: { step: number; title: string; children: ReactNode }) {
-  const measure = useBigTitle()
   return (
     <View>
       <View className="min-h-11" />
       <ProgressBar value={((step + 1) / STEPS) * 100} className="mt-4" />
-      <Text className={`${TITLE} mt-8`} onLayout={(e) => measure(e.nativeEvent.layout)}>
-        {title}
-      </Text>
+      <BigTitle className="mt-8">
+        <Text className={TITLE}>{title}</Text>
+      </BigTitle>
       {children}
     </View>
   )

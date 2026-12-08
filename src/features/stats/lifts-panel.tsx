@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
-import { Chip, Chips } from '@/components/chip'
+import { ChipChoices, Chips } from '@/components/chip'
 import { DayIcon } from '@/components/day-icon'
 import { EmptyState } from '@/components/empty-state'
 import { Group, Row, RowBody, RowSub, RowTitle, RowValue } from '@/components/row'
@@ -41,15 +41,18 @@ export function LiftsPanel({ data }: { data: StatsData }) {
   return (
     <View>
       <Chips className="mt-4">
-        <TrendChip label={`All ${lifts.length}`} on={activeTrend === 'all'} onPress={() => setTrend('all')} />
-        {TRENDS.filter((t) => counts.has(t)).map((t) => (
-          <TrendChip
-            key={t}
-            label={`${TREND_LABEL[t]} ${counts.get(t)}`}
-            on={activeTrend === t}
-            onPress={() => setTrend(t)}
-          />
-        ))}
+        <ChipChoices
+          options={[
+            { value: 'all', label: `All ${lifts.length}` },
+            ...TRENDS.filter((t) => counts.has(t)).map((t) => ({
+              value: t,
+              label: `${TREND_LABEL[t]} ${counts.get(t)}`,
+            })),
+          ]}
+          value={activeTrend}
+          onChange={setTrend}
+          accessibilityLabel="Trend"
+        />
       </Chips>
       <LiftOverview lifts={shown} trends={byLift} units={units} now={now} />
       {prs.length > 0 ? (
@@ -83,10 +86,3 @@ export function LiftsPanel({ data }: { data: StatsData }) {
 }
 
 /** A chip that filters: pressed, it fills in. */
-function TrendChip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} hitSlop={6} onPress={onPress}>
-      <Chip on={on}>{label}</Chip>
-    </Pressable>
-  )
-}

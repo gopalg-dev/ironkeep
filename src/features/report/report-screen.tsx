@@ -7,11 +7,11 @@ import { BTN, BTN_TEXT } from '@/components/button-styles'
 import { DayIcon, FAMILY_DAY } from '@/components/day-icon'
 import { EmptyState } from '@/components/empty-state'
 import { IconButton } from '@/components/icon-button'
-import { useBigTitle } from '@/components/page-bar'
+import { BigTitle } from '@/components/page-bar'
 import { Group, Row, RowBody, RowSub, RowTitle, RowValue } from '@/components/row'
 import { Screen } from '@/components/screen'
 import { Segmented } from '@/components/segmented'
-import { BIG_NUMBER, CAPTION, H2, HERO_FONT_CAP, MID_NUMBER, NUMBER, SECONDARY } from '@/components/typography'
+import { BIG_NUMBER, H2, HERO_FONT_CAP, NUMBER, SECONDARY } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
@@ -21,6 +21,7 @@ import {
   beforeLabel,
   buildReport,
   compared,
+  comparedWeight,
   daysOf,
   finishedPeriod,
   firstReportOn,
@@ -36,7 +37,7 @@ import { addDays, noon } from '@/lib/logic/stats'
 import { fmtSet, fmtWeight } from '@/lib/logic/units'
 import { cn } from '@/lib/utils'
 import { ReportCalendar, ReportCharts } from './report-charts'
-import { attentionRows, bodyweightCaption, liftIdsByName, liftTypes } from './report-model'
+import { attentionRows, liftIdsByName, liftTypes } from './report-model'
 import { setShare } from './share-handoff'
 
 const KINDS: { value: PeriodKind; label: string }[] = [
@@ -51,7 +52,6 @@ const KINDS: { value: PeriodKind; label: string }[] = [
  */
 export function ReportScreen() {
   const router = useRouter()
-  const measure = useBigTitle()
   const params = useLocalSearchParams<{ period?: string; at?: string }>()
   const [data, setData] = useState<repo.StatsData | null>(null)
   const [kind, setKind] = useState<PeriodKind>(params.period === 'month' ? 'month' : 'week')
@@ -127,10 +127,7 @@ export function ReportScreen() {
       }
     >
       <View className="min-h-11" />
-      <View
-        className="mt-4 flex-row items-center justify-between gap-3"
-        onLayout={(e) => measure(e.nativeEvent.layout)}
-      >
+      <BigTitle className="mt-4 flex-row items-center justify-between gap-3">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Pick report period"
@@ -169,7 +166,7 @@ export function ReportScreen() {
             onPress={() => setAnchor(shiftPeriod(kind, period.start, 1))}
           />
         </View>
-      </View>
+      </BigTitle>
 
       {firstReport ? (
         <EmptyState
@@ -197,21 +194,28 @@ export function ReportScreen() {
             </Text>
             <ReportCalendar days={days} />
           </View>
-          <View className="mt-2 flex-row gap-2">
-            <Tile
+          <Group className="mt-2">
+            <Figure
               icon={Dumbbell}
+              label="Hard sets"
               value={String(report.sets.now)}
-              label="hard sets"
               change={compared(report.sets.now, report.sets.prev, before)}
             />
-            <Tile
+            <Figure
               icon={TrendingUp}
+              label="New bests"
               value={String(report.bests.length)}
-              label="new bests"
               change={compared(report.bests.length, report.prevBestCount, before)}
             />
-            <Tile icon={Scale} value={bw ? fmtWeight(bw.to) : '–'} label={bodyweightCaption(report, units)} />
-          </View>
+            {bw ? (
+              <Figure
+                icon={Scale}
+                label="Bodyweight"
+                value={fmtWeight(bw.to, units)}
+                change={bw.from === undefined ? 'first weigh-ins' : comparedWeight(bw.to, bw.from, units, before)}
+              />
+            ) : null}
+          </Group>
 
           <Text accessibilityRole="header" className={cn(H2, 'mt-6')}>
             Went well
@@ -282,26 +286,29 @@ export function ReportScreen() {
   )
 }
 
-/** One of the three numbers under the sessions: an icon, the number, what it is. */
-function Tile({
+/**
+ * One figure under the sessions, a full-width row: its icon, what it is with the change against the period before
+ * under it, and the number at the end. Read as one line by a screen reader.
+ */
+function Figure({
   icon,
-  value,
   label,
+  value,
   change,
 }: {
   icon: typeof Dumbbell
-  value: string
   label: string
-  change?: string
+  value: string
+  change: string
 }) {
   return (
-    <View className="flex-1 gap-1 rounded-xl bg-card px-3.5 pt-3.5 pb-3">
-      <Icon as={icon} strokeWidth={1.75} className="size-4.5 text-muted-foreground" />
-      <Text maxFontSizeMultiplier={HERO_FONT_CAP} className={cn(MID_NUMBER, 'text-3xl')}>
-        {value}
-      </Text>
-      <Text className={CAPTION}>{label}</Text>
-      {change ? <Text className={CAPTION}>{change}</Text> : null}
-    </View>
+    <Row accessible accessibilityLabel={`${label}, ${value}, ${change}`}>
+      <Icon as={icon} strokeWidth={1.75} className="size-5 text-muted-foreground" />
+      <RowBody>
+        <RowTitle>{label}</RowTitle>
+        <RowSub className={NUMBER}>{change}</RowSub>
+      </RowBody>
+      <RowValue className={cn(NUMBER, 'text-foreground')}>{value}</RowValue>
+    </Row>
   )
 }

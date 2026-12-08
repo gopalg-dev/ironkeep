@@ -1,15 +1,17 @@
 import { useRouter } from 'expo-router'
 import { Angry, ArrowLeft, CircleCheckBig, Frown, type LucideIcon, Meh, Smile } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
-import { Pressable, TextInput, View } from 'react-native'
-import { useResolveClassNames } from 'uniwind'
+import { View } from 'react-native'
 
 import { BTN, BTN_TEXT } from '@/components/button-styles'
-import { SheetBody } from '@/components/sheet'
-import { BODY, H2, NUMBER } from '@/components/typography'
+import { INPUT } from '@/components/input-styles'
+import { SheetBody, SheetHeader } from '@/components/sheet'
+import { BODY, NUMBER } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
+import { Input } from '@/components/ui/input'
 import { Text } from '@/components/ui/text'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import * as repo from '@/db/repo'
 import { EFFORT_LABEL, EFFORTS, type Effort } from '@/lib/logic/effort'
 import { activeMinutes } from '@/lib/logic/session-time'
@@ -30,7 +32,6 @@ export function FinishScreen() {
   const [effort, setEffort] = useState<Effort | undefined>(undefined)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
-  const placeholder = useResolveClassNames('text-muted-foreground')
   useEffect(() => {
     let live = true
     repo.getActiveWorkout().then((w) => {
@@ -62,21 +63,47 @@ export function FinishScreen() {
   }
 
   return (
-    <SheetBody>
-      <Text accessibilityRole="header" className={H2}>
-        How did it go?
-      </Text>
-      <View className="flex-row gap-2" accessibilityRole="radiogroup" accessibilityLabel="Effort">
+    <SheetBody
+      unsaved={!busy && (effort !== undefined || note.trim() !== '')}
+      footer={
+        <View className="gap-2">
+          <Button
+            className={BTN}
+            disabled={busy || !workout}
+            onPress={() => finish({ effort, note: note.trim() || undefined })}
+          >
+            <Icon as={CircleCheckBig} className="size-4.5 text-primary-foreground" />
+            <Text className={BTN_TEXT}>Save and finish</Text>
+          </Button>
+          {unticked > 0 ? (
+            <Button variant="ghost" className="h-12" onPress={() => router.back()}>
+              <Icon as={ArrowLeft} className="size-4.5 text-foreground" />
+              <Text className="text-lg font-semibold text-foreground">Keep going</Text>
+            </Button>
+          ) : (
+            <Button variant="ghost" className="h-12" disabled={busy} onPress={() => finish({})}>
+              <Text className="text-lg font-semibold text-foreground">Skip</Text>
+            </Button>
+          )}
+        </View>
+      }
+    >
+      <SheetHeader title="How did it go?" />
+      <ToggleGroup
+        type="single"
+        value={effort === undefined ? undefined : String(effort)}
+        onValueChange={(next) => setEffort(EFFORTS.find((e) => String(e) === next))}
+        accessibilityLabel="Effort"
+        className="gap-2"
+      >
         {EFFORTS.map((e) => {
           const on = e === effort
           return (
-            <Pressable
+            <ToggleGroupItem
               key={e}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
-              onPress={() => setEffort(on ? undefined : e)}
+              value={String(e)}
               className={cn(
-                'h-19 flex-1 items-center justify-center gap-1.5 rounded-lg',
+                'h-auto min-h-19 flex-1 shrink flex-col gap-1.5 rounded-lg py-2',
                 on ? 'bg-primary' : 'bg-secondary',
               )}
             >
@@ -88,20 +115,19 @@ export function FinishScreen() {
               <Text className={cn('text-sm font-bold', on ? 'text-primary-foreground' : 'text-foreground')}>
                 {EFFORT_LABEL[e]}
               </Text>
-            </Pressable>
+            </ToggleGroupItem>
           )
         })}
-      </View>
-      <TextInput
+      </ToggleGroup>
+      <Input
         value={note}
         onChangeText={setNote}
         placeholder="Note"
-        placeholderTextColor={typeof placeholder.color === 'string' ? placeholder.color : undefined}
         accessibilityLabel="Session note"
         maxLength={200}
         multiline
         textAlignVertical="top"
-        className="h-18 rounded-xl bg-background px-4 pt-3.5 text-lg font-medium text-foreground"
+        className={`${INPUT} h-18 pt-3.5 font-medium`}
       />
       {unticked > 0 ? (
         <Text className={BODY}>
@@ -109,26 +135,6 @@ export function FinishScreen() {
           {` ${total === 1 ? 'set is' : 'sets are'} not ticked. ${unticked === 1 ? "It won't" : "They won't"} count.`}
         </Text>
       ) : null}
-      <View className="gap-2">
-        <Button
-          className={BTN}
-          disabled={busy || !workout}
-          onPress={() => finish({ effort, note: note.trim() || undefined })}
-        >
-          <Icon as={CircleCheckBig} className="size-4.5 text-primary-foreground" />
-          <Text className={BTN_TEXT}>Save and finish</Text>
-        </Button>
-        {unticked > 0 ? (
-          <Button variant="ghost" className="h-12" onPress={() => router.back()}>
-            <Icon as={ArrowLeft} className="size-4.5 text-foreground" />
-            <Text className="text-lg font-semibold text-foreground">Keep going</Text>
-          </Button>
-        ) : (
-          <Button variant="ghost" className="h-12" disabled={busy} onPress={() => finish({})}>
-            <Text className="text-lg font-semibold text-foreground">Skip</Text>
-          </Button>
-        )}
-      </View>
     </SheetBody>
   )
 }

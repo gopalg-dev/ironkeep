@@ -123,6 +123,7 @@ src/
   features/<x>/   one folder per domain: setup, today, workout, plan, stats, report, library, settings, data
                   holding only what it needs: screens/, components/, hooks/, queries.ts (Drizzle), index.ts
   components/ui/  react-native-reusables components, as published. Never edited; adjust through props, then className
+                  (one exception: input.tsx carries a two-line Uniwind fix, see decisions 2026-12-08)
   components/     shared app components (day-tile, number-stepper, icon-button, empty-state)
   theme/          themes.ts (registry: name, label, light or dark), nav-theme.ts, use-theme-scheme.ts, fonts.ts
   lib/            pure logic and types copied from the web app, plus small utilities (utils.ts: cn)
@@ -225,10 +226,15 @@ value to a plain number on the new architecture: the view keeps the animated val
 One rule for every screen with buttons at the top (from the obp-mobile-v2 page-bar rule, 19 Oct
 2026, and Nielsen Norman Group on sticky headers): the page's round buttons never scroll away. A
 slim opaque bar fades in behind them as soon as text would slide under them, and the page's name
-joins it as the big title slides under the bar, as an iOS large title collapses. It stays while
+joins it as the last quarter of the big title slides under the bar (a short crossfade), as an iOS large title collapses. It stays while
 reading: no hide on scroll down, no pop-in on scroll up. `Screen` takes `bar={{ title, left, right }}`
-and the screen's big title reports its place with `useBigTitle` (its `onLayout`). The bar runs on
-React Native's own `Animated` with the native driver: no animation library, nothing per frame in JS.
+and the screen's big title goes in a `BigTitle`, which `Screen` measures against its scroll content (so it
+may be nested; it must sit inside `Screen`, whose context it reads). A big title that rests in the bar's own row (a
+tab's) is timed from where it rests, and a bar with no buttons fades in only with the name. A scroll that comes to
+rest with the big title part under the bar settles to the title whole or gone, as an iOS large title does: never a
+cut-off title. A page that scrolls but not as far as the title's going gets that much blank room at its foot, and
+the bar behind buttons is opaque by the time the name is in. The bar runs on React Native's own `Animated` with the native driver: no animation library, nothing
+per frame in JS.
 
 ## Accessibility
 

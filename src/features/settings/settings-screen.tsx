@@ -19,18 +19,20 @@ import {
   X,
 } from 'lucide-react-native'
 import { useCallback, useState } from 'react'
-import { TextInput, View } from 'react-native'
-import { useResolveClassNames, useUniwind } from 'uniwind'
+import { View } from 'react-native'
+import { useUniwind } from 'uniwind'
 
 import { BTN, BTN_DANGER, BTN_TEXT } from '@/components/button-styles'
 import { Dialog } from '@/components/dialog'
 import { IconButton } from '@/components/icon-button'
-import { useBigTitle } from '@/components/page-bar'
+import { INPUT } from '@/components/input-styles'
+import { BigTitle } from '@/components/page-bar'
 import { Group, Row, RowBody, RowSub, RowTitle, RowValue } from '@/components/row'
 import { Screen } from '@/components/screen'
 import { BODY, CAPTION, H2, NUMBER, TITLE } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
+import { Input } from '@/components/ui/input'
 import { Text } from '@/components/ui/text'
 import * as repo from '@/db/repo'
 import { lastBackupAt, shareBackup } from '@/features/data/files'
@@ -71,12 +73,10 @@ function stepsLine(settings: Settings): string {
  */
 export function SettingsScreen() {
   const router = useRouter()
-  const measure = useBigTitle()
   const { theme, hasAdaptiveThemes } = useUniwind()
   const [data, setData] = useState<{ settings: Settings; plan: Plan; backupAt: string | null } | null>(null)
   const [askDelete, setAskDelete] = useState(false)
   const [phrase, setPhrase] = useState('')
-  const placeholder = useResolveClassNames('text-muted-foreground')
   const [busy, setBusy] = useState(false)
   const load = useCallback(() => {
     let live = true
@@ -146,11 +146,11 @@ export function SettingsScreen() {
   return (
     <Screen bar={bar}>
       <View className="min-h-11" />
-      <View className="mt-4" onLayout={(e) => measure(e.nativeEvent.layout)}>
+      <BigTitle className="mt-4">
         <Text accessibilityRole="header" className={TITLE}>
           Settings
         </Text>
-      </View>
+      </BigTitle>
       <Group className="mt-6">
         <Row tall accessibilityLabel={YOUR_DATA} onPress={() => router.push('/data')}>
           <Icon as={ShieldCheck} strokeWidth={1.75} className="size-5.5 text-foreground" />
@@ -302,15 +302,14 @@ export function SettingsScreen() {
           <Icon as={FileJson} className="size-4.5 text-foreground" />
           <Text className={cn(BTN_TEXT, 'text-foreground')}>{SHARE_FIRST}</Text>
         </Button>
-        <TextInput
+        <Input
           value={phrase}
           onChangeText={setPhrase}
           placeholder={`Type ${DELETE_PHRASE}`}
-          placeholderTextColor={typeof placeholder.color === 'string' ? placeholder.color : undefined}
           autoCapitalize="none"
           autoCorrect={false}
           accessibilityLabel={`Type ${DELETE_PHRASE}`}
-          className={cn(BODY, 'min-h-12 rounded-xl bg-background px-4')}
+          className={cn(BODY, INPUT)}
         />
         <View className="gap-1">
           <Button

@@ -85,12 +85,6 @@ export function weekLabel(key: string, now: Date): string {
   return `${ago} weeks ago`
 }
 
-/** The table's first column: "Week of Oct 19" for the latest, then the Monday's date. */
-export function weekCell(key: string, index: number): string {
-  const monday = shortDate(`${key}T12:00:00`)
-  return index === 0 ? `Week of ${monday}` : monday
-}
-
 /** "Monday, Oct 19, 6:05 PM, 41 min, effort ok": when, how long, how it felt. */
 export function sessionLine(w: Workout): string {
   const at = w.finishedAt ?? w.startedAt

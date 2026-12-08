@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { ScrollView, View } from 'react-native'
 
 import { Text } from '@/components/ui/text'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
 
 /** A small round label (canvas `.chip`): a muscle, a piece of equipment, a level. */
@@ -37,5 +38,57 @@ export function Chips({ children, className }: { children: ReactNode; className?
     >
       {children}
     </ScrollView>
+  )
+}
+
+interface ChipChoicesProps<T extends string> {
+  options: readonly { value: T; label: string }[]
+  /** The picked choice; none, while nothing is picked yet. */
+  value: T | undefined
+  onChange: (value: T) => void
+  accessibilityLabel: string
+  className?: string
+}
+
+/**
+ * One choice of several, as chips (canvas `.chip`), on react-native-reusables' ToggleGroup: the group is a radio group
+ * named for screen readers, each chip a radio with its checked state. The picked chip fills in. A second tap on the
+ * picked chip changes nothing. Put it in `Chips` (or a scroll row of the caller's own) to scroll sideways. The 34 dp
+ * chip takes an 8 dp hit slop, so its target reaches Material's 48.
+ */
+export function ChipChoices<T extends string>({
+  options,
+  value,
+  onChange,
+  accessibilityLabel,
+  className,
+}: ChipChoicesProps<T>) {
+  return (
+    <ToggleGroup
+      type="single"
+      value={value}
+      onValueChange={(next) => {
+        const picked = options.find((o) => o.value === next)
+        if (picked) onChange(picked.value)
+      }}
+      accessibilityLabel={accessibilityLabel}
+      className={cn('gap-2', className)}
+    >
+      {options.map((o) => {
+        const on = o.value === value
+        return (
+          <ToggleGroupItem
+            key={o.value}
+            value={o.value}
+            hitSlop={8}
+            className={cn('h-auto min-h-8.5 rounded-full px-3.5', on ? 'bg-foreground' : 'bg-secondary')}
+          >
+            <Text numberOfLines={1} className={cn('text-sm font-semibold', on ? 'text-background' : 'text-foreground')}>
+              {o.label}
+            </Text>
+          </ToggleGroupItem>
+        )
+      })}
+    </ToggleGroup>
   )
 }

@@ -64,20 +64,19 @@ export function stuckShare(ws: Workout[], now: Date, days = 14): number | undefi
   return compared.length ? compared.filter((moved) => !moved).length / compared.length : undefined
 }
 
-/** Lifts stuck out of those compared before a deload is called for: three in four. */
+/** Share of comparable lifts holding before showing the recovery reminder: three in four. */
 export const DELOAD_STUCK_SHARE = 0.75
 
 /**
- * What Stats and the reports say when `deloadHint` holds: the fact, and that a lighter week is part of training, not
- * a failure. Coaches agree a deload mostly cuts sets and reps, and that it can be planned or taken when tired.
+ * Stats and reports share a conditional recovery reminder. Hard sessions and unchanged performance
+ * do not establish poor recovery or a need to reduce training.
  */
 export const DELOAD_NOTE =
-  'Two hard weeks, most lifts holding. A lighter week is part of training: fewer sets, same weights.'
+  'Two hard weeks, most lifts holding. If recovery feels difficult, consider a lighter week with fewer sets. Holding steady alone does not require a change.'
 
 /**
- * Two hard weeks in a row and most lifts stuck: take a deload week. "No lift moved at all" was the
- * rule before; with a dozen lifts something always creeps, and a two-year simulation saw the hint
- * once in twenty-four lifter-years.
+ * Two hard weeks in a row and most lifts holding: show the optional recovery reminder.
+ * This is a product heuristic, not a diagnosis of fatigue or a mandatory deload.
  */
 export function deloadHint(ws: Workout[], now: Date): boolean {
   const thisWeek = startOfWeek(now)

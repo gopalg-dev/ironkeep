@@ -1,10 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { ChevronLeft, ChevronRight, X } from 'lucide-react-native'
+import { ChevronLeft, ChevronRight } from 'lucide-react-native'
 import { useState } from 'react'
 import { View } from 'react-native'
 
 import { BTN_SM, BTN_SM_TEXT } from '@/components/button-styles'
-import { IconButton } from '@/components/icon-button'
 import { SheetScroll } from '@/components/sheet'
 import { CAPTION, H2, NUMBER } from '@/components/typography'
 import { Button } from '@/components/ui/button'
@@ -72,7 +71,6 @@ export function ExerciseDetailScreen() {
           </Text>
           <Text className={cn(CAPTION, NUMBER)}>{`${at + 1} of ${LIBRARY.length}`}</Text>
         </View>
-        <IconButton as={X} accessibilityLabel="Close" onPress={() => router.back()} />
       </View>
       <ExercisePictures exercise={exercise} />
       <ExerciseFacts exercise={exercise} />

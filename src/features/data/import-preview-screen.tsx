@@ -6,7 +6,7 @@ import { View } from 'react-native'
 import { BTN, BTN_TEXT } from '@/components/button-styles'
 import { DayIcon } from '@/components/day-icon'
 import { IconButton } from '@/components/icon-button'
-import { useBigTitle } from '@/components/page-bar'
+import { BigTitle } from '@/components/page-bar'
 import { ReplaceDialog } from '@/components/replace-dialog'
 import { Group, Row, RowBody, RowSub, RowTitle, RowValue } from '@/components/row'
 import { Screen } from '@/components/screen'
@@ -56,7 +56,6 @@ function spanLine(from?: string, to?: string): string {
 export function ImportPreviewScreen() {
   const router = useRouter()
   const { setup } = useLocalSearchParams<{ setup?: string }>()
-  const measure = useBigTitle()
   const [pending] = useState<PendingImport | null>(getImport)
   const [preview, setPreview] = useState<ImportPreview | null>(null)
   const [kept, setKept] = useState<ReturnType<typeof dedupe> | null>(null)
@@ -163,11 +162,11 @@ export function ImportPreviewScreen() {
         }}
       />
       <View className="min-h-11" />
-      <View className="mt-4" onLayout={(e) => measure(e.nativeEvent.layout)}>
+      <BigTitle className="mt-4">
         <Text accessibilityRole="header" className={cn(TITLE, 'text-3xl leading-10')} numberOfLines={2}>
           {pending.name}
         </Text>
-      </View>
+      </BigTitle>
       <Text className={cn(SECONDARY, NUMBER, 'mt-2')}>{subtitle}</Text>
 
       <Group className="mt-4 p-4">

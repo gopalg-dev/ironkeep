@@ -34,8 +34,10 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
-.env*.local
+# local env files; keep safe example templates available
+.env
+.env.*
+!.env.example
 
 # typescript
 *.tsbuildinfo
@@ -57,3 +59,21 @@ modules/*/android/.gradle/
 # Local device/test captures; canonical design reference images remain tracked
 /e2e/screenshots/
 /docs/design/screens/report-sharing/
+
+# Local audits, generated test reports and caches
+/audit/
+/coverage/
+/test-results/
+/test-results-offline/
+/playwright-report/
+/.cache/
+__pycache__/
+*.py[cod]
+
+# Built distribution packages
+*.apk
+*.aab
+*.ipa
+
+# Bun debug output
+bun-debug.log*

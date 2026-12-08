@@ -41,6 +41,32 @@ describe('liftStart, weight lifts', () => {
     expect(liftStart(bench, 3, [], 'kg', { equipment: 'dumbbell', bar: 20 }).prefill).toBeUndefined()
   })
 
+  it('starts any weight lift with a bar of its own there, the hint naming that bar', () => {
+    // Rows on a 10 kg bar while the gym's bar in Settings is 20.
+    const rows = liftStart({ ...bench, muscle: 'back', bar: 10 }, 3, [], 'kg', { equipment: 'barbell', bar: 20 })
+    expect(rows.prefill).toEqual([{ weight: 10 }, {}, {}])
+    expect(rows.hint).toBe('First session: log the whole weight, bar included. The empty bar is 10 kg.')
+    // A lift the library does not know, and an EZ-bar curl, start on their own bars too.
+    expect(liftStart({ ...bench, bar: 15 }, 2, [], 'kg').prefill).toEqual([{ weight: 15 }, {}])
+    expect(liftStart({ ...curl, bar: 7.5 }, 1, [], 'kg', { equipment: 'barbell', bar: 20 }).hint).toContain(
+      'The empty bar is 7.5 kg.',
+    )
+  })
+
+  it('starts blank on a barbell lift whose own bar is 0, and on a non-weight lift with a bar', () => {
+    expect(liftStart({ ...bench, bar: 0 }, 3, [], 'kg', { equipment: 'barbell', bar: 20 }).prefill).toBeUndefined()
+    expect(liftStart({ ...pullups, bar: 20 }, 3, [], 'kg', { equipment: 'barbell', bar: 20 }).prefill).toBeUndefined()
+  })
+
+  it("leaves the bar to last time's sets once the lift has a finished session", () => {
+    const s = liftStart({ ...bench, bar: 10 }, 3, [session(40, [8, 8, 8])], 'kg', { equipment: 'barbell', bar: 20 })
+    expect(s.prefill).toEqual([
+      { weight: 40, reps: 8 },
+      { weight: 40, reps: 8 },
+      { weight: 40, reps: 8 },
+    ])
+  })
+
   it("prefills last time's sets, the last one carried into sets it did not have", () => {
     const s = liftStart(bench, 4, [session(60, [8, 7, 6])], 'kg')
     expect(s.prefill).toEqual([

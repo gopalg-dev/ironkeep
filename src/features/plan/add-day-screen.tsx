@@ -1,12 +1,8 @@
 import { useRouter } from 'expo-router'
-import { X } from 'lucide-react-native'
 import { useState } from 'react'
-import { View } from 'react-native'
 
-import { SheetBody } from '@/components/sheet'
-import { H2, SECONDARY } from '@/components/typography'
-import { Button } from '@/components/ui/button'
-import { Icon } from '@/components/ui/icon'
+import { SheetBody, SheetHeader } from '@/components/sheet'
+import { SECONDARY } from '@/components/typography'
 import { Text } from '@/components/ui/text'
 import * as repo from '@/db/repo'
 import type { DayType } from '@/lib/types'
@@ -28,17 +24,10 @@ export function AddDayScreen() {
   }
   return (
     <SheetBody>
-      <View className="gap-1">
-        <Text accessibilityRole="header" className={H2}>
-          What kind of day?
-        </Text>
+      <SheetHeader title="What kind of day?">
         <Text className={SECONDARY}>It starts with five lifts you can change.</Text>
-      </View>
+      </SheetHeader>
       <KindGrid onPick={add} disabled={busy} />
-      <Button variant="ghost" className="h-12" onPress={() => router.back()}>
-        <Icon as={X} className="size-4.5 text-foreground" />
-        <Text className="text-lg font-semibold text-foreground">Cancel</Text>
-      </Button>
     </SheetBody>
   )
 }

@@ -1,68 +1,90 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { Check, ChevronDown, ChevronRight, Minus, Pencil, Plus, Trash2, X } from 'lucide-react-native'
+import { BookOpen, Check, ChevronDown, Minus, Plus, Trash2, X } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
-import { Pressable, TextInput, View } from 'react-native'
-import { useResolveClassNames } from 'uniwind'
+import { Pressable, View } from 'react-native'
 
-import { BTN, BTN_DANGER, BTN_TEXT } from '@/components/button-styles'
-import { Chip, Chips } from '@/components/chip'
+import { BTN, BTN_DANGER, BTN_SM2, BTN_SM2_TEXT, BTN_TEXT } from '@/components/button-styles'
+import { ChipChoices, Chips } from '@/components/chip'
 import { Dialog } from '@/components/dialog'
 import { ExerciseThumb } from '@/components/exercise-thumb'
 import { IconButton } from '@/components/icon-button'
+import { INPUT } from '@/components/input-styles'
 import { LibraryPicker } from '@/components/library-picker'
 import { Group, Row, RowBody, RowSub, RowTitle } from '@/components/row'
 import { Segmented } from '@/components/segmented'
-import { SheetBody } from '@/components/sheet'
+import { SheetHeader, SheetScroll } from '@/components/sheet'
 import { BODY, CAPTION, H2, NUMBER } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
+import { Input } from '@/components/ui/input'
 import { Text } from '@/components/ui/text'
 import * as repo from '@/db/repo'
 import { LOAD_LABEL } from '@/lib/format'
 import { EQUIPMENT_LABEL, findLibraryByName, type LibraryRow, searchLibrary } from '@/lib/library'
 import { LIBRARY } from '@/lib/library-data'
+import { sameLiftAs } from '@/lib/logic/lift-intent'
 import { MUSCLE_BY_DAY } from '@/lib/logic/plan-sheet'
+import { barOf, liftBar, readBar, startsAtBar } from '@/lib/logic/progression'
 import { MUSCLE_LABEL, MUSCLES, plannedSetsFor } from '@/lib/logic/stats'
 import {
   type Exercise,
+  type LiftIntent,
   type LoadType,
   MAX_EXERCISES_PER_DAY,
   type Muscle,
+  type Plan,
   type PlanDay,
   type Settings,
 } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { TodaySyncDialog, touchesToday } from './today-sync-dialog'
 
+const INTENT_OPTIONS = [
+  { value: 'progress', label: 'Progress' },
+  { value: 'maintain', label: 'Maintain' },
+] as const
+
+const MUSCLE_CHOICES = MUSCLES.map((value) => ({ value, label: MUSCLE_LABEL[value] }))
 const LOAD_OPTIONS = (['weight', 'bodyweight', 'time'] as const).map((value) => ({ value, label: LOAD_LABEL[value] }))
 
 /** How many library names show under the box while typing. */
 const SUGGESTIONS = 5
 
-const FIELD = 'min-h-14 flex-row items-center justify-between gap-3 rounded-xl bg-background px-4'
-const LABEL = 'text-base font-medium text-muted-foreground'
+/** A field that is not a text box (the sets' steppers, the muscle) wears the Input's outline, so it reads as a field. */
+const FIELD =
+  'min-h-14 flex-row items-center justify-between gap-3 rounded-xl border border-outline bg-background pr-2 pl-4'
+/** A label over a field, as the web's: Name, Type, Note. */
+const FIELD_LABEL = 'px-1 text-base font-medium text-muted-foreground'
 const VALUE = 'text-lg font-semibold text-foreground'
 
 /**
- * The exercise editor (canvas: Plan, exercise editor): the name with the library's suggestions,
- * sets, the rep range, the type, the muscle, a note and the alternates. Opened for a lift of a day,
+ * The exercise editor (canvas: Plan, exercise editor): the name with the library's suggestions, sets, the rep range,
+ * the type, a weight lift's empty bar, the muscle, a note and the alternates. Opened for a lift of a day,
  * or with no lift to add one at the end of the day. The `/edit-exercise` sheet.
  */
 export function ExerciseEditorScreen() {
   const router = useRouter()
   const { day: dayId, id } = useLocalSearchParams<{ day: string; id?: string }>()
-  const [loaded, setLoaded] = useState<{ day: PlanDay; exercise: Exercise | null; settings: Settings } | null>(null)
+  const [loaded, setLoaded] = useState<{
+    day: PlanDay
+    exercise: Exercise | null
+    others: Exercise[]
+    settings: Settings
+  } | null>(null)
   useEffect(() => {
     let live = true
     Promise.all([repo.getPlan(), repo.getSettings()]).then(([plan, settings]) => {
       const day = plan.days.find((d) => d.id === dayId)
-      if (live && day) setLoaded({ day, exercise: day.exercises.find((e) => e.id === id) ?? null, settings })
+      if (!live || !day) return
+      const exercise = day.exercises.find((e) => e.id === id) ?? null
+      const others = plan.days.flatMap((d) => d.exercises.filter((e) => d.id !== day.id || e.id !== exercise?.id))
+      setLoaded({ day, exercise, others, settings })
     })
     return () => {
       live = false
     }
   }, [dayId, id])
-  if (!loaded) return <SheetBody>{null}</SheetBody>
+  if (!loaded) return <SheetScroll>{null}</SheetScroll>
   return (
     <EditorForm key={`${loaded.day.id}:${loaded.exercise?.id ?? 'new'}`} {...loaded} onDone={() => router.back()} />
   )
@@ -71,37 +93,73 @@ export function ExerciseEditorScreen() {
 function EditorForm({
   day,
   exercise,
+  others,
   settings,
   onDone,
 }: {
   day: PlanDay
   exercise: Exercise | null
+  /** Every other line of the plan: the same lift on another day lends this one its goal and its bar. */
+  others: Exercise[]
   settings: Settings
   onDone: () => void
 }) {
-  const [name, setName] = useState(exercise?.name ?? '')
+  // What the form opens with, to tell edits not yet saved.
+  const start = {
+    name: exercise?.name ?? '',
+    sets: exercise?.sets ?? 3,
+    repMin: String(exercise?.repMin ?? 8),
+    repMax: String(exercise?.repMax ?? 12),
+    loadType: exercise?.loadType ?? 'weight',
+    intent: exercise?.intent ?? 'progress',
+    muscle: exercise?.muscle ?? MUSCLE_BY_DAY[day.type],
+    note: exercise?.note ?? '',
+    alternates: exercise?.alternates ?? [],
+  } satisfies Record<string, unknown>
+  const [name, setName] = useState(start.name)
   const [typing, setTyping] = useState(false)
   const [libraryOpen, setLibraryOpen] = useState(false)
-  const [sets, setSets] = useState(exercise?.sets ?? 3)
-  const [repMin, setRepMin] = useState(String(exercise?.repMin ?? 8))
-  const [repMax, setRepMax] = useState(String(exercise?.repMax ?? 12))
-  const [loadType, setLoadType] = useState<LoadType>(exercise?.loadType ?? 'weight')
-  const [muscle, setMuscle] = useState<Muscle>(exercise?.muscle ?? MUSCLE_BY_DAY[day.type])
+  const [sets, setSets] = useState(start.sets)
+  const [repMin, setRepMin] = useState(start.repMin)
+  const [repMax, setRepMax] = useState(start.repMax)
+  const [loadType, setLoadType] = useState<LoadType>(start.loadType)
+  /** The goal as picked here; null until it is, while it shows the same lift's (see `sameLiftAs`). */
+  const [intentChoice, setIntentChoice] = useState<LiftIntent | null>(null)
+  const [muscle, setMuscle] = useState<Muscle>(start.muscle)
   const [muscleOpen, setMuscleOpen] = useState(false)
-  const [note, setNote] = useState(exercise?.note ?? '')
-  const [alternates, setAlternates] = useState<string[]>(exercise?.alternates ?? [])
-  const [adding, setAdding] = useState<string | null>(null)
+  /** The bar as typed; null until the field is touched, while it shows the bar the lift would start on. */
+  const [barText, setBarText] = useState<string | null>(null)
+  const [note, setNote] = useState(start.note)
+  const [alternates, setAlternates] = useState<string[]>(start.alternates)
+  const [adding, setAdding] = useState('')
   const [busy, setBusy] = useState(false)
   const [removeOpen, setRemoveOpen] = useState(false)
   const [ask, setAsk] = useState<{ dayName: string; exerciseName?: string } | null>(null)
-  const placeholder = useResolveClassNames('text-muted-foreground')
-
   const known = findLibraryByName(LIBRARY, name)
+  const same = sameLiftAs({ name, loadType }, exercise, others)
+  const intent = intentChoice ?? same?.intent ?? 'progress'
+  const unsaved =
+    name !== start.name ||
+    sets !== start.sets ||
+    repMin !== start.repMin ||
+    repMax !== start.repMax ||
+    loadType !== start.loadType ||
+    intent !== start.intent ||
+    muscle !== start.muscle ||
+    barText !== null ||
+    note !== start.note ||
+    alternates.join(', ') !== start.alternates.join(', ') ||
+    adding.trim() !== ''
+
   const suggestions =
     typing && name.trim().length > 1 ? searchLibrary({ query: name.trim() }, LIBRARY).slice(0, SUGGESTIONS) : []
   const low = Number(repMin)
   const high = Number(repMax)
-  const valid = name.trim().length > 0 && sets >= 1 && low >= 1 && high >= low
+  // Untouched, the bar field shows the same lift's bar (see `sameLiftAs`), or the Settings bar a barbell lift starts on.
+  const shownBar = liftBar({ loadType: 'weight', bar: same?.bar, muscle }, known?.equipment, barOf(settings))
+  const bar = barText === null ? null : readBar(barText, settings.units)
+  const valid =
+    name.trim().length > 0 && sets >= 1 && low >= 1 && high >= low && (loadType !== 'weight' || bar?.ok !== false)
   const unit = loadType === 'time' ? 'seconds' : 'reps'
   const capped = settings.trainingAge === 'under1' && sets > plannedSetsFor(sets, 'under1')
 
@@ -116,10 +174,29 @@ function EditorForm({
     setRepMax(String(lib.repMax))
   }
 
+  /**
+   * The bar the lift keeps: the same lift's (see `sameLiftAs`) until the field is touched, none off weights. Typed blank
+   * on a lift that would start on the Settings bar is 0, no bar, so it does not fall back to that one.
+   */
+  function keptBar(): number | undefined {
+    if (loadType !== 'weight') return undefined
+    if (bar === null || !bar.ok) return same?.bar
+    return bar.bar ?? (startsAtBar(known?.equipment, muscle) ? 0 : undefined)
+  }
+
   /** After a change to the day: when it is the day being trained, ask about today's session; else done. */
   async function after(exerciseName?: string) {
     if (await touchesToday(day.id)) setAsk({ dayName: day.name, exerciseName })
     else onDone()
+  }
+
+  async function afterPlanChange(before: Plan, next: Plan, exerciseName: string) {
+    const activeId = await repo.activeDayId()
+    const oldDay = before.days.find((d) => d.id === activeId)
+    const activeDay = next.days.find((d) => d.id === activeId)
+    if (activeDay && (activeId === day.id || JSON.stringify(oldDay) !== JSON.stringify(activeDay))) {
+      setAsk({ dayName: activeDay.name, exerciseName })
+    } else onDone()
   }
 
   async function save() {
@@ -133,12 +210,17 @@ function EditorForm({
         repMax: high,
         loadType,
         muscle,
+        // Unpicked and with no same lift to follow, a line leaves its goal unset: it then changes no other day's.
+        intent: intentChoice ?? same?.intent,
         note: note.trim() || undefined,
         alternates,
+        bar: keptBar(),
       }
-      if (exercise) await repo.updateExercise(day.id, exercise.id, fields)
-      else await repo.addExercise(day.id, fields)
-      await after(fields.name)
+      const before = await repo.getPlan()
+      const next = exercise
+        ? await repo.updateExercise(day.id, exercise.id, fields)
+        : await repo.addExercise(day.id, fields)
+      await afterPlanChange(before, next, fields.name)
     } finally {
       setBusy(false)
     }
@@ -161,66 +243,78 @@ function EditorForm({
     if (!exercise || busy) return
     setBusy(true)
     try {
-      await repo.swapExercise(day.id, exercise.id, alt)
-      await after(alt)
+      const before = await repo.getPlan()
+      const next = await repo.swapExercise(day.id, exercise.id, alt)
+      await afterPlanChange(before, next, alt)
     } finally {
       setBusy(false)
     }
   }
 
   const addAlternate = () => {
-    const v = (adding ?? '').trim()
+    const v = adding.trim()
     if (v && !alternates.includes(v)) setAlternates([...alternates, v])
-    setAdding(null)
+    setAdding('')
   }
-  const ph = typeof placeholder.color === 'string' ? placeholder.color : undefined
-  const what = known
-    ? `${MUSCLE_LABEL[known.muscle]}, ${EQUIPMENT_LABEL[known.equipment].toLowerCase()}`
-    : 'Typed name, not in the library'
+
+  // One row, as the web's footer: Remove on the left, Save taking the rest, so the pinned footer stays one button tall.
+  const footer = (
+    <View className="flex-row items-center gap-2">
+      {exercise ? (
+        <Button
+          variant="ghost"
+          className={cn(BTN, 'px-3')}
+          accessibilityLabel="Remove from day"
+          onPress={() => setRemoveOpen(true)}
+        >
+          <Icon as={Trash2} className="size-4.5 text-destructive" />
+          <Text className="text-lg font-semibold text-destructive">Remove</Text>
+        </Button>
+      ) : null}
+      <Button
+        className={cn(BTN, 'flex-1')}
+        disabled={!valid || busy || (!exercise && day.exercises.length >= MAX_EXERCISES_PER_DAY)}
+        onPress={save}
+      >
+        <Icon as={Check} className="size-4.5 text-primary-foreground" />
+        <Text className={BTN_TEXT}>{exercise ? 'Save changes' : 'Add to day'}</Text>
+      </Button>
+    </View>
+  )
 
   return (
-    <SheetBody>
-      <View className="flex-row items-center justify-between gap-3">
-        <Text accessibilityRole="header" className={cn(H2, 'shrink')} numberOfLines={1}>
-          {exercise ? exercise.name : 'New exercise'}
-        </Text>
-        <IconButton as={X} accessibilityLabel="Close" onPress={onDone} />
-      </View>
+    <SheetScroll footer={footer} unsaved={unsaved && !busy}>
+      <SheetHeader title={exercise ? exercise.name : 'New exercise'} />
       <LibraryPicker open={libraryOpen} onClose={() => setLibraryOpen(false)} onPick={take} />
-      <Button variant="secondary" onPress={() => setLibraryOpen(true)}>
-        <Text>Pick from library</Text>
-      </Button>
       <View className="gap-2">
-        {/* The name: the library's picture and what it is when the library knows it, a pencil when it is the lifter's own. */}
-        <View className="min-h-16 flex-row items-center gap-2.5 rounded-xl bg-background px-4">
+        {/* As on the web: the label, and the way into the library beside it. */}
+        <View className="flex-row items-center justify-between gap-3">
+          <Text className={FIELD_LABEL}>Name</Text>
+          <Button variant="ghost" className={cn(BTN_SM2, '-mr-2 px-2')} onPress={() => setLibraryOpen(true)}>
+            <Icon as={BookOpen} className="size-4.5 text-muted-foreground" />
+            <Text className={cn(BTN_SM2_TEXT, 'text-muted-foreground')}>Pick from library</Text>
+          </Button>
+        </View>
+        {/* The web's plain name field, with the library's picture of the lift at its right end when the library
+            knows the name; the text stops short of the picture rather than running under it. */}
+        <View className="justify-center">
+          <Input
+            value={name}
+            onChangeText={(v) => {
+              setName(v)
+              setTyping(true)
+            }}
+            onBlur={() => setTyping(false)}
+            placeholder="Barbell Bench Press"
+            accessibilityLabel="Exercise name"
+            maxLength={80}
+            autoCorrect={false}
+            className={cn(INPUT, 'font-medium', known && 'pr-16')}
+          />
           {known ? (
-            <ExerciseThumb name={known.name} />
-          ) : (
-            <View className="size-10 items-center justify-center rounded-md bg-secondary">
-              <Icon as={Pencil} className="size-5.5 text-muted-foreground" />
+            <View pointerEvents="none" className="absolute right-2">
+              <ExerciseThumb name={known.name} />
             </View>
-          )}
-          <View className="min-w-0 flex-1">
-            <TextInput
-              value={name}
-              onChangeText={(v) => {
-                setName(v)
-                setTyping(true)
-              }}
-              onBlur={() => setTyping(false)}
-              placeholder="Name"
-              placeholderTextColor={ph}
-              accessibilityLabel="Exercise name"
-              maxLength={80}
-              autoCorrect={false}
-              className="p-0 text-lg font-medium text-foreground"
-            />
-            {name.trim() ? <Text className={CAPTION}>{what}</Text> : null}
-          </View>
-          {name.trim() ? (
-            <Chip on={known !== undefined} className="h-7">
-              {known ? 'Library' : 'Custom'}
-            </Chip>
           ) : null}
         </View>
         {suggestions.length > 0 ? (
@@ -239,9 +333,13 @@ function EditorForm({
             })}
           </Group>
         ) : null}
+      </View>
+      <View className="gap-2">
+        <Text className={FIELD_LABEL}>Sets</Text>
+        {/* An outlined box like every field here, the number and its steppers in it, as the web's number field. */}
         <View className={FIELD}>
-          <Text className={LABEL}>Sets</Text>
-          <View className="flex-row items-center gap-3">
+          <Text className={cn(VALUE, NUMBER)}>{sets}</Text>
+          <View className="flex-row items-center gap-2">
             <IconButton
               as={Minus}
               size="sm"
@@ -249,7 +347,6 @@ function EditorForm({
               disabled={sets <= 1}
               onPress={() => setSets((n) => Math.max(1, n - 1))}
             />
-            <Text className={cn(VALUE, NUMBER, 'w-6 text-center')}>{sets}</Text>
             <IconButton
               as={Plus}
               size="sm"
@@ -264,29 +361,53 @@ function EditorForm({
             className={cn(CAPTION, 'px-1')}
           >{`Capped at ${plannedSetsFor(sets, 'under1')} a session while under a year.`}</Text>
         ) : null}
-        <View className="flex-row gap-2">
-          <View className={cn(FIELD, 'flex-1')}>
-            <Text className={LABEL}>{loadType === 'time' ? 'From, s' : 'Reps from'}</Text>
-            <TextInput
-              value={repMin}
-              onChangeText={setRepMin}
-              keyboardType="number-pad"
-              accessibilityLabel={`Low ${unit}`}
-              className={cn(VALUE, NUMBER, 'min-w-8 p-0 text-right')}
-            />
-          </View>
-          <View className={cn(FIELD, 'flex-1')}>
-            <Text className={LABEL}>to</Text>
-            <TextInput
-              value={repMax}
-              onChangeText={setRepMax}
-              keyboardType="number-pad"
-              accessibilityLabel={`High ${unit}`}
-              className={cn(VALUE, NUMBER, 'min-w-8 p-0 text-right')}
-            />
-          </View>
+      </View>
+      {/* The range as the web words it: the low and the high end, each with its unit, each a plain Input. */}
+      <View className="flex-row gap-2">
+        <View className="flex-1 gap-2">
+          <Text className={FIELD_LABEL}>{`Low, ${unit}`}</Text>
+          <Input
+            value={repMin}
+            onChangeText={setRepMin}
+            keyboardType="number-pad"
+            accessibilityLabel={`Low ${unit}`}
+            maxLength={3}
+            className={cn(INPUT, NUMBER, 'font-semibold')}
+          />
         </View>
-        <Segmented inverted options={LOAD_OPTIONS} value={loadType} onChange={setLoadType} accessibilityLabel="Type" />
+        <View className="flex-1 gap-2">
+          <Text className={FIELD_LABEL}>{`High, ${unit}`}</Text>
+          <Input
+            value={repMax}
+            onChangeText={setRepMax}
+            keyboardType="number-pad"
+            accessibilityLabel={`High ${unit}`}
+            maxLength={3}
+            className={cn(INPUT, NUMBER, 'font-semibold')}
+          />
+        </View>
+      </View>
+      <View className="gap-2">
+        <Text className={FIELD_LABEL}>Type</Text>
+        <Segmented options={LOAD_OPTIONS} value={loadType} onChange={setLoadType} accessibilityLabel="Type" />
+      </View>
+      {loadType === 'weight' ? (
+        // As wide as the Low and High fields above.
+        <View className="w-1/2 gap-2 pr-1">
+          <Text className={FIELD_LABEL}>{`Empty bar, ${settings.units}`}</Text>
+          <Input
+            value={barText ?? (shownBar === undefined ? '' : String(shownBar))}
+            onChangeText={setBarText}
+            keyboardType="decimal-pad"
+            accessibilityLabel={`Empty bar, ${settings.units}`}
+            maxLength={5}
+            className={cn(INPUT, NUMBER, 'font-semibold')}
+          />
+        </View>
+      ) : null}
+      <View className="gap-2">
+        <Text className={FIELD_LABEL}>Muscle</Text>
+        {/* A select, as the web's: the value in an outlined box with the chevron that opens the choices. */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Muscle, ${MUSCLE_LABEL[muscle]}`}
@@ -294,104 +415,100 @@ function EditorForm({
           onPress={() => setMuscleOpen((v) => !v)}
           className={FIELD}
         >
-          <Text className={LABEL}>Muscle</Text>
-          <View className="flex-row items-center gap-1">
-            <Text className={VALUE}>{MUSCLE_LABEL[muscle]}</Text>
-            <Icon as={muscleOpen ? ChevronDown : ChevronRight} className="size-4.5 text-muted-foreground" />
-          </View>
+          <Text className={VALUE}>{MUSCLE_LABEL[muscle]}</Text>
+          <Icon as={ChevronDown} className={cn('size-5 text-muted-foreground', muscleOpen && 'rotate-180')} />
         </Pressable>
         {muscleOpen ? (
           <Chips>
-            {MUSCLES.map((m) => (
-              <Pressable
-                key={m}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: m === muscle }}
-                onPress={() => {
-                  setMuscle(m)
-                  setMuscleOpen(false)
-                }}
-              >
-                <Chip on={m === muscle}>{MUSCLE_LABEL[m]}</Chip>
-              </Pressable>
-            ))}
+            <ChipChoices
+              options={MUSCLE_CHOICES}
+              value={muscle}
+              onChange={(m) => {
+                setMuscle(m)
+                setMuscleOpen(false)
+              }}
+              accessibilityLabel="Muscle"
+            />
           </Chips>
         ) : null}
-        <TextInput
-          value={note}
-          onChangeText={setNote}
-          placeholder="Note"
-          placeholderTextColor={ph}
-          accessibilityLabel="Note"
-          maxLength={200}
-          className="h-14 rounded-xl bg-background px-4 text-lg font-normal text-foreground"
+      </View>
+      <View className="gap-2">
+        <Text className={FIELD_LABEL}>Training goal</Text>
+        <Segmented
+          options={INTENT_OPTIONS}
+          value={intent}
+          onChange={setIntentChoice}
+          accessibilityLabel="Training goal"
         />
       </View>
       <View className="gap-2">
-        <Text className={CAPTION}>Alternates</Text>
-        <Chips>
-          {alternates.map((alt) => (
-            <View key={alt} className="h-8.5 flex-row items-center gap-1.5 rounded-full bg-secondary pr-2 pl-3.5">
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={exercise ? `Use ${alt} instead` : alt}
-                disabled={!exercise || busy}
-                onPress={() => swapTo(alt)}
-              >
-                <Text className="text-sm font-semibold text-foreground">{alt}</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Remove ${alt}`}
-                hitSlop={6}
-                onPress={() => setAlternates(alternates.filter((a) => a !== alt))}
-              >
-                <Icon as={X} className="size-4.5 text-foreground" />
-              </Pressable>
-            </View>
-          ))}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Add an alternate"
-            onPress={() => setAdding('')}
-            className="h-8.5 flex-row items-center gap-1.5 rounded-full px-3.5"
-          >
-            <Icon as={Plus} className="size-4.5 text-muted-foreground" />
-            <Text className="text-sm font-semibold text-muted-foreground">Add</Text>
-          </Pressable>
-        </Chips>
-        {adding !== null ? (
-          <View className="flex-row items-center gap-2">
-            <TextInput
-              value={adding}
-              onChangeText={setAdding}
-              placeholder="Alternate"
-              placeholderTextColor={ph}
-              accessibilityLabel="New alternate"
-              maxLength={80}
-              autoFocus
-              onSubmitEditing={addAlternate}
-              className="h-14 flex-1 rounded-xl bg-background px-4 text-lg font-medium text-foreground"
-            />
-            <IconButton as={Check} accessibilityLabel="Add it" onPress={addAlternate} />
-          </View>
-        ) : null}
+        <Text className={FIELD_LABEL}>Note</Text>
+        {/* Several lines, as the web's text area: a cue runs past one line, and one line showed only its end. */}
+        <Input
+          value={note}
+          onChangeText={setNote}
+          placeholder="Cues, depth, tempo"
+          accessibilityLabel="Note"
+          maxLength={200}
+          multiline
+          numberOfLines={3}
+          textAlignVertical="top"
+          className={cn(INPUT, 'min-h-24 py-3 font-normal')}
+        />
       </View>
-      <View className="gap-1">
-        <Button
-          className={BTN}
-          disabled={!valid || busy || (!exercise && day.exercises.length >= MAX_EXERCISES_PER_DAY)}
-          onPress={save}
-        >
-          <Icon as={Check} className="size-4.5 text-primary-foreground" />
-          <Text className={BTN_TEXT}>{exercise ? 'Save changes' : 'Add to day'}</Text>
-        </Button>
-        {exercise ? (
-          <Button variant="ghost" className="h-12" onPress={() => setRemoveOpen(true)}>
-            <Icon as={Trash2} className="size-4.5 text-destructive" />
-            <Text className="text-lg font-semibold text-destructive">Remove from day</Text>
-          </Button>
+      <View className="gap-2">
+        <Text className={FIELD_LABEL}>Alternates</Text>
+        {alternates.length > 0 ? (
+          <Group>
+            {alternates.map((alt) => {
+              const lib = findLibraryByName(LIBRARY, alt)
+              return (
+                <Row key={alt} tone="page" className="pr-2">
+                  <RowBody>
+                    <RowTitle>{alt}</RowTitle>
+                    <RowSub>
+                      {lib ? `${MUSCLE_LABEL[lib.muscle]}, ${EQUIPMENT_LABEL[lib.equipment].toLowerCase()}` : 'Custom'}
+                    </RowSub>
+                  </RowBody>
+                  {/* Swaps the lift on the plan for this one, as the web's "Use this": a button, never a tap on the name. */}
+                  {exercise ? (
+                    <Button
+                      variant="secondary"
+                      className={BTN_SM2}
+                      disabled={busy}
+                      accessibilityLabel={`Use ${alt} instead`}
+                      onPress={() => swapTo(alt)}
+                    >
+                      <Text className={cn(BTN_SM2_TEXT, 'text-foreground')}>Use this</Text>
+                    </Button>
+                  ) : null}
+                  <IconButton
+                    as={X}
+                    size="sm"
+                    tone="ghost"
+                    accessibilityLabel={`Remove ${alt}`}
+                    onPress={() => setAlternates(alternates.filter((a) => a !== alt))}
+                  />
+                </Row>
+              )
+            })}
+          </Group>
         ) : null}
+        <View className="flex-row items-center gap-2">
+          <Input
+            value={adding}
+            onChangeText={setAdding}
+            placeholder="Add an alternate"
+            accessibilityLabel="New alternate"
+            maxLength={80}
+            returnKeyType="done"
+            onSubmitEditing={addAlternate}
+            className={cn(INPUT, 'w-auto flex-1 font-medium')}
+          />
+          <Button variant="secondary" className={cn(BTN, 'px-5')} disabled={!adding.trim()} onPress={addAlternate}>
+            <Text className={cn(BTN_TEXT, 'text-foreground')}>Add</Text>
+          </Button>
+        </View>
       </View>
       {exercise ? (
         <Dialog open={removeOpen} onClose={() => setRemoveOpen(false)}>
@@ -419,6 +536,6 @@ function EditorForm({
           onDone()
         }}
       />
-    </SheetBody>
+    </SheetScroll>
   )
 }
