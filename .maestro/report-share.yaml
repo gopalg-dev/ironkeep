@@ -75,6 +75,6 @@ name: Report image sharing and cancellation
     timeout: 20000
 - pressKey: Back
 - assertVisible: "Share your ${PERIOD}"
-- tapOn: "Close"
+- pressKey: Back
 - tapOn: "Back"
 - assertVisible: "Today"

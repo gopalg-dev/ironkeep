@@ -1,10 +1,10 @@
 import { useLocalSearchParams } from 'expo-router'
 import { ListChecks } from 'lucide-react-native'
 import { useEffect, useRef, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 import { BTN_SM2, BTN_SM2_TEXT } from '@/components/button-styles'
-import { Chip, Chips } from '@/components/chip'
+import { ChipChoices, Chips } from '@/components/chip'
 import { CAPTION } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
@@ -77,22 +77,12 @@ export function PastDayScreen() {
         plan ? (
           <View className="gap-3">
             <Chips>
-              {plan.days
-                .filter((d) => d.exercises.length > 0)
-                .map((d) => {
-                  const on = d.id === dayId
-                  return (
-                    <Pressable
-                      key={d.id}
-                      hitSlop={6}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: on }}
-                      onPress={() => setDayId(d.id)}
-                    >
-                      <Chip on={on}>{d.name}</Chip>
-                    </Pressable>
-                  )
-                })}
+              <ChipChoices
+                options={plan.days.filter((d) => d.exercises.length > 0).map((d) => ({ value: d.id, label: d.name }))}
+                value={dayId ?? undefined}
+                onChange={setDayId}
+                accessibilityLabel="Day"
+              />
             </Chips>
             <View className="flex-row items-center justify-between gap-3">
               <Text className={cn(CAPTION, 'shrink')}>{`Sets, prefilled from the last ${draft?.dayName ?? ''}`}</Text>

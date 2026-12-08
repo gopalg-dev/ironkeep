@@ -61,17 +61,21 @@ export function SplitScreen() {
     }
   }
 
+  const unsaved =
+    !busy &&
+    (split !== (settings.split === OWN_SPLIT ? OWN_SPLIT : templateOf(settings.split)) ||
+      empty ||
+      (split === OWN_SPLIT && ownDays.join() !== DEFAULT_OWN_DAYS.join()))
+
   return (
     <SheetScroll
+      unsaved={unsaved}
       // The action stays pinned under the scroll, so a tall picker never hides Save at its end.
       footer={
         <View className="gap-2">
           <Button className={BTN} disabled={busy} onPress={apply}>
             <Icon as={Check} className="size-4.5 text-primary-foreground" />
             <Text className={BTN_TEXT}>Use this split</Text>
-          </Button>
-          <Button variant="ghost" className="h-12" onPress={() => router.back()}>
-            <Text className="text-lg font-semibold text-foreground">Cancel</Text>
           </Button>
         </View>
       }

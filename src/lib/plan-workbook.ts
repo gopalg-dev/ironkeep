@@ -25,7 +25,7 @@ export function planWorkbook(days: PlanDay[], marker: Pick<SplitInfo, 'id' | 'na
     ws[addr] = cell
   }
   ws['!ref'] = XLSX.utils.encode_range({ s: range.s, e: { r: lastRow, c: range.e.c } })
-  ws['!cols'] = [10, 7, 30, 6, 9, 11, 11, 40, 40].map((wch) => ({ wch }))
+  ws['!cols'] = [10, 7, 30, 6, 9, 11, 11, 40, 40, 16].map((wch) => ({ wch }))
   XLSX.utils.book_append_sheet(wb, ws, 'Plan')
   const guide = XLSX.utils.aoa_to_sheet(marker ? [[templateTitle(marker)], ...GUIDE_LINES] : GUIDE_LINES)
   guide['!cols'] = [{ wch: 100 }]

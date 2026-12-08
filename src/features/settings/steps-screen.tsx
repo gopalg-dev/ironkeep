@@ -1,13 +1,13 @@
 import { useRouter } from 'expo-router'
 import { Check } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 import { BTN, BTN_TEXT } from '@/components/button-styles'
 import { CheckOption } from '@/components/check-option'
-import { Chip, Chips } from '@/components/chip'
-import { SheetBody } from '@/components/sheet'
-import { CAPTION, H2 } from '@/components/typography'
+import { ChipChoices, Chips } from '@/components/chip'
+import { SheetBody, SheetHeader } from '@/components/sheet'
+import { CAPTION } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
@@ -64,42 +64,41 @@ export function StepsScreen() {
     }
   }
 
+  const start = stepsOf(settings)
+  const unsaved =
+    !busy &&
+    (plate !== start.plates ||
+      dumbbell !== start.dumbbell ||
+      stack !== start.stack ||
+      same !== Boolean(settings.sameStep))
+
   return (
-    <SheetBody>
-      <Text accessibilityRole="header" className={H2}>
-        Smallest steps
-      </Text>
+    <SheetBody
+      unsaved={unsaved}
+      footer={
+        <View className="gap-2">
+          <Button className={BTN} disabled={busy} onPress={save}>
+            <Icon as={Check} className="size-4.5 text-primary-foreground" />
+            <Text className={BTN_TEXT}>Save</Text>
+          </Button>
+        </View>
+      }
+    >
+      <SheetHeader title="Smallest steps" />
       {KINDS.filter((k) => k === 'plates' || !same).map((k) => (
         <View key={k} className="gap-2">
           <Text className={cn(CAPTION, 'px-1')}>{KIND_LABEL[k]}</Text>
           <Chips>
-            {STEP_OPTIONS[k][units].map((v) => {
-              const on = value[k] === v
-              return (
-                <Pressable
-                  key={v}
-                  hitSlop={6}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: on }}
-                  onPress={() => set[k](v)}
-                >
-                  <Chip on={on}>{fmtWeight(v, units)}</Chip>
-                </Pressable>
-              )
-            })}
+            <ChipChoices
+              options={STEP_OPTIONS[k][units].map((v) => ({ value: String(v), label: fmtWeight(v, units) }))}
+              value={String(value[k])}
+              onChange={(v) => set[k](Number(v))}
+              accessibilityLabel={KIND_LABEL[k]}
+            />
           </Chips>
         </View>
       ))}
       <CheckOption checked={same} onChange={setSame} label="Same for all" />
-      <View className="gap-2">
-        <Button className={BTN} disabled={busy} onPress={save}>
-          <Icon as={Check} className="size-4.5 text-primary-foreground" />
-          <Text className={BTN_TEXT}>Save</Text>
-        </Button>
-        <Button variant="ghost" className="h-12" onPress={() => router.back()}>
-          <Text className="text-lg font-semibold text-foreground">Cancel</Text>
-        </Button>
-      </View>
     </SheetBody>
   )
 }

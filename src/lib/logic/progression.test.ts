@@ -1,5 +1,14 @@
 import { describe, expect, it } from '@jest/globals'
-import { barOf, incrementFor, restSecondsFor, type Steps, stepsOf } from '@/lib/logic/progression'
+import {
+  BAR_MAX,
+  barOf,
+  incrementFor,
+  liftBar,
+  readBar,
+  restSecondsFor,
+  type Steps,
+  stepsOf,
+} from '@/lib/logic/progression'
 
 describe('restSecondsFor', () => {
   it('gives big lifts longer rest', () => {
@@ -75,5 +84,46 @@ describe('barOf', () => {
     // 15 is a kg bar and an lb bar; 20 kg is no lb bar.
     expect(barOf({ units: 'lb', bar: 15 })).toBe(15)
     expect(barOf({ units: 'lb', bar: 20 })).toBe(45)
+  })
+})
+
+describe('liftBar', () => {
+  const press = { loadType: 'weight', muscle: 'chest' } as const
+  it("uses a weight lift's own bar, on any equipment", () => {
+    expect(liftBar({ ...press, bar: 10 }, 'barbell', 20)).toBe(10)
+    expect(liftBar({ ...press, bar: 15 }, undefined, 20)).toBe(15)
+    expect(liftBar({ loadType: 'weight', muscle: 'biceps', bar: 7.5 }, 'barbell', 20)).toBe(7.5)
+  })
+
+  it('falls back to the Settings bar for a barbell lift other than arm work, as before', () => {
+    expect(liftBar(press, 'barbell', 20)).toBe(20)
+    expect(liftBar({ loadType: 'weight', muscle: 'biceps' }, 'barbell', 20)).toBeUndefined()
+    expect(liftBar(press, 'dumbbell', 20)).toBeUndefined()
+    expect(liftBar(press, undefined, 20)).toBeUndefined()
+  })
+
+  it('has no bar at 0, or for a lift that takes no weight', () => {
+    expect(liftBar({ ...press, bar: 0 }, 'barbell', 20)).toBeUndefined()
+    expect(liftBar({ loadType: 'bodyweight', muscle: 'back', bar: 20 }, 'barbell', 20)).toBeUndefined()
+    expect(liftBar({ loadType: 'time', muscle: 'abs' }, 'barbell', 20)).toBeUndefined()
+  })
+})
+
+describe('readBar', () => {
+  it('reads a weight up to the most a bar can be, a comma as the decimal point', () => {
+    expect(readBar('10', 'kg')).toEqual({ ok: true, bar: 10 })
+    expect(readBar(' 12,5 ', 'kg')).toEqual({ ok: true, bar: 12.5 })
+    expect(readBar(String(BAR_MAX.kg), 'kg')).toEqual({ ok: true, bar: 50 })
+    expect(readBar('110', 'lb')).toEqual({ ok: true, bar: 110 })
+  })
+
+  it('reads blank as no bar', () => {
+    expect(readBar('', 'kg')).toEqual({ ok: true, bar: undefined })
+    expect(readBar('  ', 'lb')).toEqual({ ok: true, bar: undefined })
+  })
+
+  it('refuses 0, a negative, too heavy a bar and anything not a number', () => {
+    for (const text of ['0', '-5', '51', 'abc', '1.2.3']) expect(readBar(text, 'kg')).toEqual({ ok: false })
+    expect(readBar('111', 'lb')).toEqual({ ok: false })
   })
 })

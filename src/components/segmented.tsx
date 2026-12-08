@@ -1,6 +1,5 @@
-import { Pressable, View } from 'react-native'
-
 import { Text } from '@/components/ui/text'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
 
 interface SegmentedProps<T extends string> {
@@ -8,45 +7,51 @@ interface SegmentedProps<T extends string> {
   value: T
   onChange: (value: T) => void
   accessibilityLabel: string
-  /** Inside a sheet or a card the colours swap: the row is the surface, the picked choice the raised one. */
-  inverted?: boolean
   className?: string
 }
 
-/** A few choices side by side; the picked one sits on a raised surface. */
+/**
+ * A few choices side by side (canvas `.seg`), on react-native-reusables' ToggleGroup, which gives the group its
+ * radio-group role and each choice its radio role and checked state. The picked choice takes the picked chip's ink fill,
+ * so it stands out in every theme (a raised card-coloured pill read 1.2:1 against the track). Each choice keeps its
+ * words on one line and grows with the font size; when the words no longer fit side by side, choices wrap to a second
+ * row instead of breaking a word. One always stays picked: a second tap on the picked choice changes nothing.
+ */
 export function Segmented<T extends string>({
   options,
   value,
   onChange,
   accessibilityLabel,
-  inverted = false,
   className,
 }: SegmentedProps<T>) {
   return (
-    <View
-      accessibilityRole="radiogroup"
+    <ToggleGroup
+      type="single"
+      value={value}
+      onValueChange={(next) => {
+        const picked = options.find((o) => o.value === next)
+        if (picked) onChange(picked.value)
+      }}
       accessibilityLabel={accessibilityLabel}
-      className={cn('flex-row rounded-md p-0.75', inverted ? 'bg-card' : 'bg-secondary', className)}
+      className={cn('flex-wrap gap-0.75 rounded-md bg-secondary p-0.75', className)}
     >
       {options.map((o) => {
         const on = o.value === value
         return (
-          <Pressable
+          <ToggleGroupItem
             key={o.value}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: on }}
-            onPress={() => onChange(o.value)}
-            className={cn(
-              'h-11 flex-1 items-center justify-center rounded-sm',
-              on && (inverted ? 'bg-secondary' : 'bg-card'),
-            )}
+            value={o.value}
+            className={cn('h-auto min-h-11 shrink-0 grow basis-auto rounded-sm px-3', on && 'bg-foreground')}
           >
-            <Text className={cn('text-base font-semibold', on ? 'text-foreground' : 'text-muted-foreground')}>
+            <Text
+              numberOfLines={1}
+              className={cn('text-base font-semibold', on ? 'text-background' : 'text-muted-foreground')}
+            >
               {o.label}
             </Text>
-          </Pressable>
+          </ToggleGroupItem>
         )
       })}
-    </View>
+    </ToggleGroup>
   )
 }

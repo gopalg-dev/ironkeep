@@ -1,9 +1,9 @@
 import { Bell } from 'lucide-react-native'
-import { Alert, Switch } from 'react-native'
-import { useResolveClassNames } from 'uniwind'
+import { Alert } from 'react-native'
 
 import { Row, RowBody, RowTitle } from '@/components/row'
 import { Icon } from '@/components/ui/icon'
+import { Switch } from '@/components/ui/switch'
 import { sessionNotification } from '../../../modules/session-notification'
 import { useNotificationSetting } from './use-notification-setting'
 
@@ -11,9 +11,6 @@ const LABEL = 'Workout notifications'
 
 export function NotificationSetting() {
   const { enabled, busy, change } = useNotificationSetting()
-  const active = useResolveClassNames('text-primary')
-  const inactive = useResolveClassNames('text-muted-foreground')
-  const thumb = useResolveClassNames('text-primary-foreground')
 
   async function toggle(value: boolean) {
     try {
@@ -38,14 +35,9 @@ export function NotificationSetting() {
       <Switch
         testID="workout-notifications-toggle"
         accessibilityLabel={LABEL}
-        value={enabled}
+        checked={enabled}
         disabled={busy}
-        onValueChange={(value) => void toggle(value)}
-        trackColor={{
-          false: typeof inactive.color === 'string' ? inactive.color : undefined,
-          true: typeof active.color === 'string' ? active.color : undefined,
-        }}
-        thumbColor={typeof thumb.color === 'string' ? thumb.color : undefined}
+        onCheckedChange={(value) => void toggle(value)}
       />
     </Row>
   )

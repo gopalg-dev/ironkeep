@@ -1,9 +1,10 @@
 import type { DayType, Exercise, Plan, Workout } from '../types'
 import { groupedWorkouts, liftIdentity } from './lift-identity'
+import { maintainedLifts } from './lift-intent'
 import { type WeeklyPoint, weeklyStrength } from './stats'
 import { liftTrend, type Trend } from './trend'
 
-export type Lift = Pick<Exercise, 'id' | 'name' | 'loadType'> & { type: DayType }
+export type Lift = Pick<Exercise, 'id' | 'name' | 'loadType' | 'intent'> & { type: DayType }
 export interface LiftData {
   key: string
   ex: Lift
@@ -21,6 +22,7 @@ export function liftsFrom(plan: Plan, workouts: Workout[]): LiftData[] {
     w.entries.map((e) => ({ id: e.exerciseId, name: e.name, loadType: e.loadType, type: w.dayType })),
   )
   const grouped = groupedWorkouts(workouts)
+  const maintained = maintainedLifts(plan)
   const seen = new Set<string>()
   const lifts: LiftData[] = []
   for (const ex of [...keyFirst, ...planned, ...logged]) {
@@ -28,7 +30,8 @@ export function liftsFrom(plan: Plan, workouts: Workout[]): LiftData[] {
     if (seen.has(identity)) continue
     seen.add(identity)
     const weeks = weeklyStrength(grouped, identity)
-    if (weeks.length) lifts.push({ key: identity, ex, weeks })
+    if (weeks.length)
+      lifts.push({ key: identity, ex: { ...ex, intent: maintained.has(identity) ? 'maintain' : 'progress' }, weeks })
   }
   return lifts
 }

@@ -3,11 +3,13 @@
  * read from the hex comments beside each token in `src/global.css`, so the check follows the tokens.
  * Step 9 of docs/research/accessibility.md. Run by `bun run check`.
  *
- * Only pairs where one colour is text on the other are checked; borders, inputs, rings and the scrim
- * are decoration and left out. Normal text needs 4.5:1 (WCAG 1.4.3).
+ * Text on a surface needs 4.5:1 (WCAG 1.4.3). A line or an edge that carries meaning needs 3:1 against what it sits
+ * on (WCAG 1.4.11): a chart line, a field's or a checkbox's outline. Dividers, rings and the scrim are decoration and
+ * left out.
  */
 
 const MIN = 4.5
+const MIN_GRAPHIC = 3
 
 /** The text-on-surface pairs: [ink token, surface token]. Both must exist in a theme to be checked. */
 const PAIRS: [string, string][] = [
@@ -20,6 +22,8 @@ const PAIRS: [string, string][] = [
   ['muted-foreground', 'background'],
   ['muted-foreground', 'card'],
   ['muted-foreground', 'secondary'],
+  ['foreground', 'notice'],
+  ['muted-foreground', 'notice'],
   ['primary-foreground', 'primary'],
   ['success-foreground', 'success'],
   ['destructive', 'background'],
@@ -28,6 +32,22 @@ const PAIRS: [string, string][] = [
   ['day-pull-ink', 'day-pull'],
   ['day-legs-ink', 'day-legs'],
   ['day-mixed-ink', 'day-mixed'],
+  ['success', 'card'],
+  ['success', 'background'],
+]
+
+/** The lines and edges that carry meaning, each on the surfaces it is drawn on: [stroke token, surface token]. */
+const GRAPHIC_PAIRS: [string, string][] = [
+  ...['card', 'background'].flatMap((surface): [string, string][] => [
+    ['outline', surface],
+    ['chart-1', surface],
+    ['chart-2', surface],
+    ['chart-3', surface],
+    ['day-push-line', surface],
+    ['day-pull-line', surface],
+    ['day-legs-line', surface],
+    ['day-mixed-line', surface],
+  ]),
 ]
 
 function luminance(hex: string): number {
@@ -54,18 +74,21 @@ for (const line of css.split('\n')) {
     themes.set(v[1], current)
     continue
   }
-  const t = line.match(/--color-([\w-]+):[^;]*;\s*\/\*\s*(#[0-9a-fA-F]{6})/)
+  const t = line.match(/--(?:color-)?([\w-]+):[^;]*;\s*\/\*\s*(#[0-9a-fA-F]{6})/)
   if (t && current) current[t[1]] = t[2]
 }
 
 const problems: string[] = []
-const check = (name: string, label: string, fg: string | undefined, bg: string | undefined) => {
+const check = (name: string, label: string, fg: string | undefined, bg: string | undefined, min = MIN) => {
   if (!fg || !bg) return
   const r = ratio(fg, bg)
-  if (r < MIN) problems.push(`${name}: ${label} is ${r.toFixed(2)}:1 (needs ${MIN}:1) — ${fg} on ${bg}`)
+  if (r < min) problems.push(`${name}: ${label} is ${r.toFixed(2)}:1 (needs ${min}:1) — ${fg} on ${bg}`)
 }
 for (const [name, tokens] of themes) {
   for (const [ink, surface] of PAIRS) check(name, `${ink} on ${surface}`, tokens[ink], tokens[surface])
+  for (const [stroke, surface] of GRAPHIC_PAIRS) {
+    check(name, `${stroke} on ${surface}`, tokens[stroke], tokens[surface], MIN_GRAPHIC)
+  }
   // The delete buttons carry white text on the solid `destructive-surface`; `destructive` above is the
   // red text colour. The two were split so both clear 4.5:1 (docs/decisions.md).
   check(name, 'white on destructive-surface', '#ffffff', tokens['destructive-surface'])
@@ -76,4 +99,6 @@ if (problems.length > 0) {
   console.error(problems.join('\n'))
   process.exit(1)
 }
-console.log(`check-contrast: ${[...themes.keys()].length} themes, all text pairs clear ${MIN}:1`)
+console.log(
+  `check-contrast: ${[...themes.keys()].length} themes, text clears ${MIN}:1, lines and edges ${MIN_GRAPHIC}:1`,
+)

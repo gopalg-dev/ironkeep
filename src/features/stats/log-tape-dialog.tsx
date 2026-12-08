@@ -31,8 +31,8 @@ const parse = (s: string): number | undefined => {
 /** The tape's three numbers (canvas: Stats body, Log): arm, chest and waist, any of them, for today or a day stepped back. */
 export function LogTapeDialog({ open, onClose, unit, initial, onSave }: LogTapeDialogProps) {
   const [values, setValues] = useState<Record<Tape, string>>({ arm: '', chest: '', waist: '' })
-  const [day, setDay] = useState(() => dayKey(new Date()))
   const placeholder = useResolveClassNames('text-muted-foreground')
+  const [day, setDay] = useState(() => dayKey(new Date()))
   const measures: Measures = { arm: parse(values.arm), chest: parse(values.chest), waist: parse(values.waist) }
   const any = TAPES.some((t) => measures[t] !== undefined)
   return (
@@ -42,7 +42,11 @@ export function LogTapeDialog({ open, onClose, unit, initial, onSave }: LogTapeD
       </Text>
       <View className="gap-2">
         {TAPES.map((t) => (
-          <View key={t} className="min-h-14 flex-row items-center justify-between gap-3 rounded-xl bg-background px-4">
+          // A label, the number and its unit in one box, with the reusables Input's outline.
+          <View
+            key={t}
+            className="min-h-14 flex-row items-center justify-between gap-3 rounded-xl border border-outline bg-background px-4"
+          >
             <Text className={SECONDARY}>{TAPE_LABEL[t]}</Text>
             <View className="flex-row items-baseline gap-1">
               <TextInput

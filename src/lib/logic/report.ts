@@ -2,6 +2,7 @@ import { monthYear, shortDate } from '../format'
 import type { BodyweightLog, DayType, Muscle, Plan, Settings, Units, Workout, WorkoutEntry } from '../types'
 import { deloadHint } from './effort'
 import { groupedWorkouts } from './lift-identity'
+import { maintainedLifts } from './lift-intent'
 import {
   addDays,
   averageWeight,
@@ -207,7 +208,12 @@ export interface Mover {
 }
 
 /** The lifts trained in the span that were stuck or slipping as it ended, by name. */
-function fadingAt(workouts: Workout[], start: Date, end: Date): { stuck: string[]; slipping: string[] } {
+function fadingAt(
+  workouts: Workout[],
+  start: Date,
+  end: Date,
+  maintained: ReadonlySet<string>,
+): { stuck: string[]; slipping: string[] } {
   const ws = groupedWorkouts(workouts)
   const upTo = ws.filter((w) => w.finishedAt && new Date(w.finishedAt).getTime() < end.getTime())
   const at = new Date(end.getTime() - 1)
@@ -218,7 +224,7 @@ function fadingAt(workouts: Workout[], start: Date, end: Date): { stuck: string[
       if (seen.has(e.exerciseId)) continue
       seen.add(e.exerciseId)
       const trend = liftTrend(weeklyStrength(upTo, e.exerciseId), at)
-      if (trend === 'stuck' || trend === 'slipping') out[trend].push(e.name)
+      if (trend === 'slipping' || (trend === 'stuck' && !maintained.has(e.exerciseId))) out[trend].push(e.name)
     }
   }
   return out
@@ -347,7 +353,7 @@ export function buildReport(data: ReportData, period: Period): Report {
     movers: movers.slice(0, 3),
     bodyweight: bodyweightChange(bodyweights, start, end),
     attention: {
-      ...fadingAt(workouts, start, end),
+      ...fadingAt(workouts, start, end, maintainedLifts(plan)),
       under: muscles.filter((m) => m.target > 0 && m.perWeek < m.target * UNDER_TARGET),
       tooMuch: current.filter((w) => w.effort === 4).length,
       deload: deloadHint(

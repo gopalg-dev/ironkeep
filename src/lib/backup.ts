@@ -53,8 +53,10 @@ const exerciseSchema = z.object({
   repMax: number,
   muscle,
   loadType: load,
+  intent: absent(z.enum(['progress', 'maintain'])),
   note: absent(z.string()),
   alternates: absent(z.array(z.string())),
+  bar: absent(number),
   ramp: absent(z.object({ base: number.int(), at: z.string() })),
 })
 const daySchema = z.object({
@@ -69,6 +71,7 @@ const entrySchema = z.object({
   name: z.string().min(1),
   muscle,
   loadType: load,
+  intent: absent(z.enum(['progress', 'maintain'])),
   repMin: number,
   repMax: number,
   hint: absent(z.string()),

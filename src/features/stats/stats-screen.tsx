@@ -1,8 +1,7 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { View } from 'react-native'
 
-import { useBigTitle } from '@/components/page-bar'
+import { BigTitle } from '@/components/page-bar'
 import { Screen } from '@/components/screen'
 import { Segmented } from '@/components/segmented'
 import { TITLE } from '@/components/typography'
@@ -22,7 +21,6 @@ const TAB_OPTIONS: { value: Tab; label: string }[] = [
 
 /** The footer-less tab (canvas: Stats lifts, sessions, body): one segmented switch, three panels, data reloaded on every visit. */
 export function StatsScreen() {
-  const measure = useBigTitle()
   const params = useLocalSearchParams<{ tab?: string; log?: string }>()
   const [data, setData] = useState<repo.StatsData | null>(null)
   const [tab, setTab] = useState<Tab>('lifts')
@@ -47,11 +45,11 @@ export function StatsScreen() {
         title: 'Stats',
       }}
     >
-      <View className="min-h-11 flex-row items-center" onLayout={(e) => measure(e.nativeEvent.layout)}>
+      <BigTitle className="min-h-11 flex-row items-center">
         <Text accessibilityRole="header" className={TITLE}>
           Stats
         </Text>
-      </View>
+      </BigTitle>
       <Segmented
         options={TAB_OPTIONS}
         value={tab}

@@ -69,14 +69,14 @@ export function ExerciseCard({
   const total = entry.sets.length
   const allDone = total > 0 && done === total
   const count = `${done}/${total}`
-  const target = `${total} × ${targetOf(entry)}`
+  const target = `${total} × ${targetOf(entry)}${entry.intent === 'maintain' ? ' · Maintain' : ''}`
   return (
     <Group>
       <Row
         tall
         tone={tone}
         onPress={onToggleOpen}
-        accessibilityLabel={`${entry.name}, ${done} of ${total} sets done`}
+        accessibilityLabel={`${entry.name}, ${done} of ${total} sets done${entry.intent === 'maintain' ? ', Maintain' : ''}`}
         accessibilityState={{ expanded: open }}
       >
         <ExerciseThumb name={entry.name} onPress={openExercise(entry.name)} />
@@ -105,8 +105,8 @@ export function ExerciseCard({
               onToggleDone={onToggleDone}
             />
           )}
-          <View className="flex-row items-center justify-between gap-2">
-            <View className="flex-row items-center gap-2">
+          <View className="flex-row flex-wrap items-center justify-between gap-2">
+            <View className="max-w-full flex-row flex-wrap items-center gap-2">
               {allDone ? null : <SetDots sets={entry.sets} />}
               {entry.rampOffer && onRamp ? (
                 <Button
@@ -132,7 +132,7 @@ export function ExerciseCard({
                 </Button>
               ) : null}
             </View>
-            <View className="flex-row gap-2">
+            <View className="ml-auto flex-row gap-2">
               <IconButton as={Plus} accessibilityLabel="Add a set" onPress={onAddSet} />
               {onSwap ? (
                 <IconButton as={ArrowLeftRight} accessibilityLabel={`Swap ${entry.name}`} onPress={onSwap} />

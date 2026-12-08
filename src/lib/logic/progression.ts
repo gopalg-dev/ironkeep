@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import type { Equipment } from '../library'
 import type { Exercise, Settings, Units } from '../types'
 
@@ -81,6 +82,37 @@ const LIGHT_BAR_MUSCLES = new Set(['biceps', 'triceps'])
 /** Whether a lift is loaded on the gym's empty bar (see `barOf`): a barbell, other than arm work. */
 export function startsAtBar(equipment: Equipment | undefined, muscle: string | undefined): boolean {
   return equipment === 'barbell' && !LIGHT_BAR_MUSCLES.has(muscle ?? '')
+}
+
+/** The heaviest bar a lift can be given: past any real bar, short of a slip of the thumb. */
+export const BAR_MAX: Record<Units, number> = { kg: 50, lb: 110 }
+
+/**
+ * The empty bar a lift starts its first session on, or none. A weight lift's own bar comes first (0 is none, even on
+ * a barbell); without one, a barbell lift other than arm work starts on the gym's bar from Settings (see `barOf`).
+ */
+export function liftBar(
+  lift: Pick<Exercise, 'loadType'> & Partial<Pick<Exercise, 'bar' | 'muscle'>>,
+  equipment: Equipment | undefined,
+  gymBar: number | undefined,
+): number | undefined {
+  if (lift.loadType !== 'weight') return undefined
+  if (lift.bar !== undefined) return lift.bar > 0 ? lift.bar : undefined
+  return startsAtBar(equipment, lift.muscle) ? gymBar : undefined
+}
+
+const barEntry = (units: Units) =>
+  z
+    .string()
+    .trim()
+    .transform((s) => s.replace(',', '.'))
+    .pipe(z.union([z.literal(''), z.string().transform(Number).pipe(z.number().positive().max(BAR_MAX[units]))]))
+
+/** A lift's bar as typed in its editor: blank is no bar (`bar` undefined); anything but a weight up to `BAR_MAX` fails. */
+export function readBar(text: string, units: Units): { ok: true; bar: number | undefined } | { ok: false } {
+  const read = barEntry(units).safeParse(text)
+  if (!read.success) return { ok: false }
+  return { ok: true, bar: read.data === '' ? undefined : read.data }
 }
 
 /** Rest between sets, in seconds. Big lifts get 2-3 min, small ones 60-90 s. */

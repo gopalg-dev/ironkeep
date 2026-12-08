@@ -1,0 +1,66 @@
+appId: app.ironkeep.debug
+name: Training goal sync preserves completed sets
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Stats"
+    timeout: 30000
+- openLink: "ironkeep://edit-exercise?day=push-b&id=bench-b"
+- extendedWaitUntil:
+    visible: "Exercise name"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Maintain"
+    direction: DOWN
+- tapOn: "Maintain"
+- takeScreenshot: "${OUT}-editor"
+- scrollUntilVisible:
+    element: "Save changes"
+    direction: DOWN
+- tapOn: "Save changes"
+- assertVisible: "Push A is running right now"
+- takeScreenshot: "${OUT}-sync"
+- tapOn: "Plan and today"
+- tapOn: "Plan"
+- runFlow:
+    when:
+      notVisible: "Bench Press, .*Maintain.*Edit"
+    commands:
+      - tapOn: "Push A, .*"
+- assertVisible: "Bench Press, .*Maintain.*Edit"
+- takeScreenshot: "${OUT}-plan"
+- tapOn: "Stats"
+- assertVisible: "Bench Press, Holding for [0-9]+ weeks, Maintaining"
+- assertVisible: "Cable Row, Slipping for [0-9]+ weeks, Maintain goal"
+- takeScreenshot: "${OUT}-stats"
+- tapOn: "Today"
+- assertVisible: "Bench Press, 1 of 3 sets done, Maintain"
+- assertNotVisible: "Add set 4 to the plan"
+- takeScreenshot: "${OUT}-workout"
+- tapOn: "Zen mode"
+- assertVisible: "Maintain"
+- assertVisible: "Bench Press"
+- takeScreenshot: "${OUT}-zen"
+- tapOn: "Exit zen"
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Bench Press, 1 of 3 sets done, Maintain"
+    timeout: 30000
+- openLink: "ironkeep://edit-exercise?day=push-b&id=bench-b"
+- extendedWaitUntil:
+    visible: "Exercise name"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Progress"
+    direction: DOWN
+- tapOn: "Progress"
+- scrollUntilVisible:
+    element: "Save changes"
+    direction: DOWN
+- tapOn: "Save changes"
+- assertVisible: "Push A is running right now"
+- tapOn: "Plan and today"
+- tapOn: "Today"
+- assertVisible: "Bench Press, 1 of 3 sets done"
+- assertNotVisible: "Bench Press, 1 of 3 sets done, Maintain"

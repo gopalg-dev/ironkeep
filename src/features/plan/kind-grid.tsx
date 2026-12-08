@@ -1,7 +1,6 @@
-import { Pressable, View } from 'react-native'
-
 import { DAY_LABEL, DayIcon } from '@/components/day-icon'
 import { Text } from '@/components/ui/text'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { DAY_TYPES, type DayType } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -11,30 +10,36 @@ interface KindGridProps {
   disabled?: boolean
 }
 
-/** The eleven kinds of day, two to a row (canvas `.kind`): the tile and the name; the picked one outlined. */
+/**
+ * The eleven kinds of day, two to a row (canvas `.kind`): the tile and the name; the picked one outlined. A radio group
+ * on react-native-reusables' ToggleGroup; a tap on the picked kind changes nothing.
+ */
 export function KindGrid({ value, onPick, disabled = false }: KindGridProps) {
   return (
-    <View className="-m-1 flex-row flex-wrap" accessibilityRole="radiogroup">
-      {DAY_TYPES.map((t) => {
-        const on = t === value
-        return (
-          <View key={t} className="w-1/2 p-1">
-            <Pressable
-              accessibilityRole="radio"
-              accessibilityState={{ checked: on, disabled }}
-              disabled={disabled}
-              onPress={() => onPick(t)}
-              className={cn(
-                'h-12 flex-row items-center gap-2.5 rounded-md bg-background px-3.5',
-                on && 'border-2 border-foreground',
-              )}
-            >
-              <DayIcon type={t} />
-              <Text className="text-base font-semibold text-foreground">{DAY_LABEL[t]}</Text>
-            </Pressable>
-          </View>
-        )
-      })}
-    </View>
+    <ToggleGroup
+      type="single"
+      value={value}
+      onValueChange={(next) => {
+        const picked = DAY_TYPES.find((t) => t === next)
+        if (picked) onPick(picked)
+      }}
+      disabled={disabled}
+      accessibilityLabel="Kind of day"
+      className="flex-wrap justify-between gap-y-2"
+    >
+      {DAY_TYPES.map((t) => (
+        <ToggleGroupItem
+          key={t}
+          value={t}
+          className={cn(
+            'h-auto min-h-12 w-[48.5%] justify-start gap-2.5 rounded-md bg-background px-3.5 py-1.5',
+            t === value && 'border-2 border-foreground',
+          )}
+        >
+          <DayIcon type={t} />
+          <Text className="shrink text-base font-semibold text-foreground">{DAY_LABEL[t]}</Text>
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   )
 }

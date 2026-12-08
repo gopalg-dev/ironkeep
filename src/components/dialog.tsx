@@ -1,5 +1,5 @@
 import { type ComponentRef, type ReactNode, useRef } from 'react'
-import { AccessibilityInfo, findNodeHandle, Modal, Pressable, View } from 'react-native'
+import { AccessibilityInfo, findNodeHandle, KeyboardAvoidingView, Modal, Pressable, View } from 'react-native'
 
 import { cn } from '@/lib/utils'
 
@@ -8,6 +8,8 @@ interface DialogProps {
   onClose: () => void
   children: ReactNode
   className?: string
+  /** Fills the screen but for a 16px margin, for a dialog that holds a long list (the web's 90%-tall dialog). */
+  fill?: boolean
 }
 
 /**
@@ -18,7 +20,7 @@ interface DialogProps {
  * reader's focus is moved into the card, and the full-screen scrim is hidden from it (it would read as
  * one giant "Close" button) since every dialog carries its own Cancel and the back key also closes it.
  */
-export function Dialog({ open, onClose, children, className }: DialogProps) {
+export function Dialog({ open, onClose, children, className, fill = false }: DialogProps) {
   const card = useRef<ComponentRef<typeof View>>(null)
   const focusCard = () => {
     const tag = card.current ? findNodeHandle(card.current) : null
@@ -33,12 +35,21 @@ export function Dialog({ open, onClose, children, className }: DialogProps) {
       onRequestClose={onClose}
       onShow={focusCard}
     >
-      <View className="flex-1 justify-center bg-scrim px-8">
+      {/* A filling dialog shrinks above the keyboard, so the end of its list stays in reach. */}
+      <KeyboardAvoidingView
+        behavior="padding"
+        enabled={fill}
+        className={cn('flex-1 justify-center bg-scrim', fill ? 'px-4 pt-14 pb-10' : 'px-8')}
+      >
         <Pressable aria-hidden className="absolute inset-0" onPress={onClose} />
-        <View ref={card} accessibilityViewIsModal className={cn('gap-4 rounded-2xl bg-card px-5 pt-6 pb-5', className)}>
+        <View
+          ref={card}
+          accessibilityViewIsModal
+          className={cn('rounded-2xl bg-card', fill ? 'flex-1 overflow-hidden' : 'gap-4 px-5 pt-6 pb-5', className)}
+        >
           {children}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   )
 }

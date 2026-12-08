@@ -1,56 +1,72 @@
-import { type ComponentRef, type ReactNode, useRef } from 'react'
+import type { ReactNode } from 'react'
 import { ScrollView, View } from 'react-native'
 
+import { NativeSheet } from '@/components/native-sheet'
+import { H2 } from '@/components/typography'
+import { Text } from '@/components/ui/text'
 import { cn } from '@/lib/utils'
 
 /**
- * The inside of a bottom sheet (canvas `.sheet`): the grab bar, 20px gutters, 16px between blocks.
- * The sheet itself is the platform's: a route presented as a form sheet by the root stack
- * (`src/app/_layout.tsx`), which Android draws as its own bottom sheet, sized to this content,
- * dragged down or backed out of to close.
+ * The top of a drawer: its title, and under it any line that states a consequence. No ×: every drawer closes the
+ * same way, by a drag down or the back key.
  */
-export function SheetBody({ children, className }: { children: ReactNode; className?: string }) {
+export function SheetHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <View className={cn('gap-4 bg-card px-5 pt-2.5 pb-10', className)}>
-      <View className="mb-1.5 h-1 w-9 self-center rounded-sm bg-border" />
+    <View className="gap-1">
+      <Text accessibilityRole="header" className={H2} numberOfLines={2}>
+        {title}
+      </Text>
       {children}
     </View>
   )
 }
 
 /**
- * The same, for a sheet with more than fits: the route is given one snap height instead of
- * `fitToContents` (`tallSheet` in the root layout), the body fills the sheet and scrolls inside it,
- * and a pull on the grab bar, which the sheet owns, drags the sheet down. The scroll ends above the
- * phone's gesture bar: text that scrolled under it took the bar's pill and its outline across the
- * letters.
+ * The inside of a short drawer (canvas `.sheet`): 20px gutters, 16px between blocks, in the native sheet
+ * (`NativeSheet`), which fits it and draws the grab bar.
+ */
+export function SheetBody({
+  children,
+  className,
+  unsaved,
+  footer,
+}: {
+  children: ReactNode
+  className?: string
+  /** Edits not yet saved: a drag, a tap outside or the back key asks before they go. */
+  unsaved?: boolean
+  /** The drawer's action, kept under the body: with the keyboard up it sits on the keyboard. */
+  footer?: ReactNode
+}) {
+  return (
+    <NativeSheet unsaved={unsaved} footer={footer}>
+      <View className={cn('gap-4 px-5 pb-6', className)}>{children}</View>
+    </NativeSheet>
+  )
+}
+
+/**
+ * The same, for a drawer with more than fits: the native sheet takes a fixed share of the screen, the body scrolls
+ * inside it, and the footer stays under the scroll, always in reach.
  */
 export function SheetScroll({
   children,
   footer,
   className,
+  unsaved,
 }: {
   children: ReactNode
   /** Stays under the scroll, always in reach: the drawer's Previous and Next. */
   footer?: ReactNode
   className?: string
+  /** Edits not yet saved: a drag, a tap outside or the back key asks before they go. */
+  unsaved?: boolean
 }) {
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
   return (
-    <View className="flex-1 bg-card pb-safe">
-      {/* The grab bar sits outside the scroll view, and a touch on it first puts the content back at the top:
-          Android's bottom sheet refuses every drag while its open sheet's content is scrolled down
-          (BottomSheetBehavior.tryCaptureView: expanded, and the scrolling child can scroll up), so a pull on
-          the bar over a long, scrolled sheet did nothing. With the content at the top the pull is allowed. */}
-      <View
-        className="min-h-7 items-center justify-center pt-2.5 pb-1.5"
-        onTouchStart={() => scroll.current?.scrollTo({ y: 0, animated: false })}
-      >
-        <View className="h-1 w-9 rounded-sm bg-border" />
-      </View>
+    <NativeSheet tall unsaved={unsaved}>
       <ScrollView
-        ref={scroll}
         className="flex-1"
+        // The sheet moves only once the body is back at its top (Expo UI's nested scrolling).
         nestedScrollEnabled
         keyboardShouldPersistTaps="handled"
         contentContainerClassName={cn('gap-4 px-5 pb-6', className)}
@@ -58,6 +74,6 @@ export function SheetScroll({
         {children}
       </ScrollView>
       {footer ? <View className="border-border border-t px-5 pt-3 pb-2">{footer}</View> : null}
-    </View>
+    </NativeSheet>
   )
 }

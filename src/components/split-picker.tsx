@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 
 import { CheckOption } from '@/components/check-option'
+import { ChipChoices } from '@/components/chip'
 import { DAY_LABEL, DayIcon } from '@/components/day-icon'
 import { IconButton } from '@/components/icon-button'
 import { Option } from '@/components/option'
@@ -16,6 +17,8 @@ import { buildCustomDays } from '@/lib/day-blocks'
 import { must } from '@/lib/must'
 import { DAY_TYPES, type DayType, type SplitId } from '@/lib/types'
 import { cn } from '@/lib/utils'
+
+const DAY_CHOICES = DAY_TYPES.map((t) => ({ value: t, label: DAY_LABEL[t] }))
 
 /** The id the picker uses for a plan the user lays out day by day. */
 export const OWN_SPLIT = 'custom'
@@ -75,29 +78,16 @@ export function OwnDaysEditor({
             />
           </View>
           {open === i ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 pl-7">
-              {DAY_TYPES.map((t) => {
-                const on = t === type
-                return (
-                  <Pressable
-                    key={t}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: on }}
-                    onPress={() => {
-                      onChange(days.map((d, j) => (j === i ? t : d)))
-                      setOpen(null)
-                    }}
-                    className={cn(
-                      'h-8.5 flex-row items-center gap-1.5 rounded-full bg-secondary px-3.5',
-                      on && 'bg-foreground',
-                    )}
-                  >
-                    <Text className={cn('text-sm font-semibold', on ? 'text-background' : 'text-foreground')}>
-                      {DAY_LABEL[t]}
-                    </Text>
-                  </Pressable>
-                )
-              })}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="pl-7">
+              <ChipChoices
+                options={DAY_CHOICES}
+                value={type}
+                onChange={(t) => {
+                  onChange(days.map((d, j) => (j === i ? t : d)))
+                  setOpen(null)
+                }}
+                accessibilityLabel={`Day ${i + 1} kind`}
+              />
             </ScrollView>
           ) : null}
         </View>

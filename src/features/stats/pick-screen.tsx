@@ -4,10 +4,8 @@ import { ScrollView } from 'react-native'
 
 import { DayIcon } from '@/components/day-icon'
 import { Group, Row, RowBody, RowTitle } from '@/components/row'
-import { SheetBody } from '@/components/sheet'
-import { H2 } from '@/components/typography'
+import { SheetBody, SheetHeader } from '@/components/sheet'
 import { Icon } from '@/components/ui/icon'
-import { Text } from '@/components/ui/text'
 import { getPick } from './pick-sheet'
 
 /** A list to pick one thing from (a lift on Stats): the `/pick` sheet. A tap picks and closes. */
@@ -17,9 +15,7 @@ export function PickScreen() {
   if (!pick) return <SheetBody>{null}</SheetBody>
   return (
     <SheetBody>
-      <Text accessibilityRole="header" className={H2}>
-        {pick.title}
-      </Text>
+      <SheetHeader title={pick.title} />
       <ScrollView className="max-h-96" nestedScrollEnabled>
         <Group>
           {pick.options.map((o) => {

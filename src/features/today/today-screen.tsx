@@ -8,7 +8,7 @@ import { instantOf } from '@/components/day-field'
 import { DayIcon, dayColourClass, dayInkClass } from '@/components/day-icon'
 import { ExerciseThumb } from '@/components/exercise-thumb'
 import { FillIcon } from '@/components/fill-icon'
-import { useBigTitle } from '@/components/page-bar'
+import { BigTitle } from '@/components/page-bar'
 import { Group, Row, RowBody, RowSub, RowTitle, RowValue } from '@/components/row'
 import { Screen } from '@/components/screen'
 import { Streak } from '@/components/streak'
@@ -46,7 +46,6 @@ const FOOTER = 'gap-0.5 pb-5'
  */
 export function TodayScreen() {
   const router = useRouter()
-  const measure = useBigTitle()
   const [data, setData] = useState<repo.TodayData | null>(null)
   const [panel, setPanel] = useState<Panel | null>(null)
   // Alerts dismissed this visit; the store hides them on the next load, this keeps them gone until then.
@@ -227,12 +226,12 @@ export function TodayScreen() {
               </View>
             ) : null}
           </View>
-          <View className="mt-2 flex-row items-center gap-3" onLayout={(e) => measure(e.nativeEvent.layout)}>
+          <BigTitle className="mt-2 flex-row items-center gap-3">
             {view.markType ? <DayIcon type={view.markType} size="lg" /> : null}
             <Text accessibilityRole="header" className={cn(TITLE, 'shrink')}>
               {view.title}
             </Text>
-          </View>
+          </BigTitle>
         </View>
         <Streak weeks={view.streakWeeks} />
       </View>

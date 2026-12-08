@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
-import { TextInput, View } from 'react-native'
+import { View } from 'react-native'
 import * as repo from '@/db/repo'
 import { longDate } from '@/lib/format'
 import type { MeasurementLog } from '@/lib/types'
 import { Dialog } from './dialog'
+import { INPUT } from './input-styles'
 import { ReplaceDialog } from './replace-dialog'
 import { H2 } from './typography'
 import { Button } from './ui/button'
+import { Input } from './ui/input'
 import { Text } from './ui/text'
 
 const SITES = ['arm', 'chest', 'waist'] as const
@@ -54,12 +56,12 @@ export function MeasurementDialog({
         {SITES.map((site) => (
           <View key={site} className="flex-row items-center justify-between gap-3">
             <Text>{`${site} (${unit})`}</Text>
-            <TextInput
+            <Input
               value={values[site]}
               onChangeText={(text) => setValues((v) => ({ ...v, [site]: text }))}
               accessibilityLabel={`${site}, ${unit}`}
               keyboardType="decimal-pad"
-              className="min-h-12 min-w-24 rounded-xl bg-background px-3 text-lg font-normal text-foreground"
+              className={`${INPUT} w-auto min-w-24 font-normal`}
             />
           </View>
         ))}

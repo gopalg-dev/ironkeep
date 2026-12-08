@@ -27,7 +27,8 @@ export function CheckOption({
       <Checkbox
         checked={checked}
         onCheckedChange={onChange}
-        className="size-6 rounded-lg border-0 bg-secondary"
+        // A square-ish box (6px corners), so it is not mistaken for a radio; its outline reads 3:1 unticked.
+        className={cn('size-6 rounded-[6px] border-2 bg-transparent', checked ? 'border-foreground' : 'border-outline')}
         checkedClassName="bg-foreground"
         indicatorClassName="bg-foreground"
         iconClassName="text-background"

@@ -1,17 +1,17 @@
-import { useRouter } from 'expo-router'
-import { Check, Share2, X } from 'lucide-react-native'
+import { Share2 } from 'lucide-react-native'
 import { type ComponentRef, useRef, useState } from 'react'
-import { Alert, Pressable, View } from 'react-native'
+import { Alert, View } from 'react-native'
 
 import { BTN, BTN_TEXT } from '@/components/button-styles'
-import { Chip, Chips } from '@/components/chip'
+import { CheckOption } from '@/components/check-option'
+import { ChipChoices, Chips } from '@/components/chip'
 import { dayColourClass } from '@/components/day-icon'
-import { IconButton } from '@/components/icon-button'
-import { SheetBody } from '@/components/sheet'
-import { BODY, CAPTION, H2 } from '@/components/typography'
+import { SheetBody, SheetHeader } from '@/components/sheet'
+import { CAPTION } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { errorMessage } from '@/lib/format'
 import { highlights, shareCardContent } from '@/lib/logic/share-card'
 import { cn } from '@/lib/utils'
@@ -20,9 +20,17 @@ import { shareReportImage } from './share-report-image'
 
 type Look = 'ink' | 'paper'
 
+/**
+ * The card's two looks, as round swatches. The picked one is ringed outside its edge, so the ring shows on the ink
+ * swatch too; the paper swatch keeps a muted outline so it stands off the drawer in a dark theme.
+ */
+const LOOKS: readonly { value: Look; label: string; className: string }[] = [
+  { value: 'ink', label: 'Ink', className: 'bg-foreground' },
+  { value: 'paper', label: 'Paper', className: 'border border-muted-foreground bg-card' },
+]
+
 /** Preview and share the selected report card as a PNG through the phone's share sheet. */
 export function ShareScreen() {
-  const router = useRouter()
   const handoff = getShare()
   const [look, setLook] = useState<Look>('ink')
   const [highlight, setHighlight] = useState<string | undefined>(undefined)
@@ -59,10 +67,7 @@ export function ShareScreen() {
 
   return (
     <SheetBody>
-      <View className="flex-row items-center justify-between gap-3">
-        <Text accessibilityRole="header" className={H2}>{`Share your ${unit}`}</Text>
-        <IconButton as={X} accessibilityLabel="Close" onPress={() => router.back()} />
-      </View>
+      <SheetHeader title={`Share your ${unit}`} />
       <View className="items-center">
         <View
           ref={cardRef}
@@ -112,51 +117,43 @@ export function ShareScreen() {
           </View>
         </View>
       </View>
-      <View className="flex-row justify-center gap-3">
-        <Swatch label="Ink" on={look === 'ink'} className="bg-foreground" onPress={() => setLook('ink')} />
-        <Swatch
-          label="Paper"
-          on={look === 'paper'}
-          className="border border-border bg-card"
-          onPress={() => setLook('paper')}
-        />
-      </View>
+      <ToggleGroup
+        type="single"
+        value={look}
+        onValueChange={(next) => {
+          const picked = LOOKS.find((l) => l.value === next)
+          if (picked) setLook(picked.value)
+        }}
+        accessibilityLabel="Card colour"
+        className="justify-center gap-2"
+      >
+        {LOOKS.map((l) => (
+          <ToggleGroupItem
+            key={l.value}
+            value={l.value}
+            accessibilityLabel={l.label}
+            className={cn(
+              'size-auto rounded-full border-2 p-1',
+              look === l.value ? 'border-foreground' : 'border-transparent',
+            )}
+          >
+            <View className={cn('size-11 rounded-full', l.className)} />
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
       <View testID="report-highlights" className="gap-2">
         <Text className={cn(CAPTION, 'px-1')}>Highlight</Text>
         <Chips>
-          {options.map((o) => {
-            const on = (highlight ?? options[0]?.id) === o.id
-            return (
-              <Pressable
-                key={o.id}
-                hitSlop={6}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
-                onPress={() => setHighlight(o.id)}
-              >
-                <Chip on={on}>{o.label}</Chip>
-              </Pressable>
-            )
-          })}
+          <ChipChoices
+            options={options.map((o) => ({ value: o.id, label: o.label }))}
+            value={highlight ?? options[0]?.id}
+            onChange={setHighlight}
+            accessibilityLabel="Highlight"
+          />
         </Chips>
       </View>
       {report.bodyweight ? (
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: withBodyweight }}
-          onPress={() => setWithBodyweight((v) => !v)}
-          className="min-h-12 flex-row items-center gap-3 px-1"
-        >
-          <View
-            className={cn(
-              'size-6 items-center justify-center rounded-md',
-              withBodyweight ? 'bg-foreground' : 'border-2 border-border',
-            )}
-          >
-            {withBodyweight ? <Icon as={Check} strokeWidth={3} className="size-4 text-background" /> : null}
-          </View>
-          <Text className={BODY}>Bodyweight on the card</Text>
-        </Pressable>
+        <CheckOption checked={withBodyweight} onChange={setWithBodyweight} label="Bodyweight on the card" />
       ) : null}
       <Button
         className={BTN}
@@ -168,29 +165,5 @@ export function ShareScreen() {
         <Text className={BTN_TEXT}>Share</Text>
       </Button>
     </SheetBody>
-  )
-}
-
-/** One look of the card: a round swatch, ringed when picked. */
-function Swatch({
-  label,
-  on,
-  className,
-  onPress,
-}: {
-  label: string
-  on: boolean
-  className: string
-  onPress: () => void
-}) {
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={label}
-      accessibilityState={{ checked: on }}
-      onPress={onPress}
-      hitSlop={2}
-      className={cn('size-11 rounded-full', className, on && 'border-2 border-foreground')}
-    />
   )
 }

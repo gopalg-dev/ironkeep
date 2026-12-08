@@ -3,7 +3,7 @@ import { ArrowLeft, ChevronRight } from 'lucide-react-native'
 import { View } from 'react-native'
 
 import { IconButton } from '@/components/icon-button'
-import { useBigTitle } from '@/components/page-bar'
+import { BigTitle } from '@/components/page-bar'
 import { Group, Row, RowBody, RowTitle } from '@/components/row'
 import { Screen } from '@/components/screen'
 import { CAPTION, TITLE } from '@/components/typography'
@@ -15,7 +15,6 @@ import { CHAPTERS, PARTS } from './guide-content'
 /** The guide's chapters by part (canvas: Guide): a row per chapter. The `/guide` page, from the menu. */
 export function GuideScreen() {
   const router = useRouter()
-  const measure = useBigTitle()
   return (
     <Screen
       bar={{
@@ -24,11 +23,11 @@ export function GuideScreen() {
       }}
     >
       <View className="min-h-11" />
-      <View className="mt-4" onLayout={(e) => measure(e.nativeEvent.layout)}>
+      <BigTitle className="mt-4">
         <Text accessibilityRole="header" className={TITLE}>
           Guide
         </Text>
-      </View>
+      </BigTitle>
       {PARTS.map((part) => (
         <View key={part}>
           <Text className={cn(CAPTION, 'mt-6 px-1')}>{part}</Text>

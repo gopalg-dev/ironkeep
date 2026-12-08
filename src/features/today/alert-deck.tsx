@@ -64,7 +64,7 @@ export function AlertDeck({ alerts, onDismiss, onAction, className }: AlertDeckP
             {alerts.map((a) => {
               const action = ACTION[a.kind]
               return (
-                <View key={a.key} style={{ width }} className="gap-3 bg-card px-4 pt-4 pb-3">
+                <View key={a.key} style={{ width }} className="gap-3 bg-notice px-4 pt-4 pb-3">
                   <View className="flex-row items-start justify-between">
                     <View className="min-w-0 flex-1 gap-1">
                       <Text className={H3}>{a.title}</Text>
@@ -102,6 +102,9 @@ export function AlertDeck({ alerts, onDismiss, onAction, className }: AlertDeckP
                           as={ChevronRight}
                           size="xs"
                           accessibilityLabel="Next alert"
+                          // On the last card there is no next: greyed out, as on the web.
+                          disabled={at === count - 1}
+                          className={cn(at === count - 1 && 'opacity-40')}
                           onPress={() => go(at + 1)}
                         />
                       </View>

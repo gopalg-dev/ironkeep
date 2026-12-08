@@ -5,7 +5,7 @@ import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useState } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Uniwind, useResolveClassNames } from 'uniwind'
+import { Uniwind } from 'uniwind'
 
 import { TextClassContext } from '@/components/ui/text'
 import { useDatabase } from '@/db/use-database'
@@ -30,20 +30,13 @@ export default function RootLayout() {
 }
 
 function Gate({ onRetry }: { onRetry: () => void }) {
-  // The form sheet's corner and colour come from the design's classes.
-  const sheetLook = useResolveClassNames('rounded-2xl bg-card')
+  // Every drawer is Expo UI's native sheet (`NativeSheet`, through `SheetBody` and `SheetScroll`): the route's own
+  // screen is see-through and only holds it.
   const sheet = {
-    presentation: 'formSheet',
-    sheetAllowedDetents: 'fitToContents',
-    sheetCornerRadius: typeof sheetLook.borderRadius === 'number' ? sheetLook.borderRadius : undefined,
-    contentStyle: {
-      backgroundColor: typeof sheetLook.backgroundColor === 'string' ? sheetLook.backgroundColor : undefined,
-    },
+    presentation: 'transparentModal',
+    animation: 'none',
+    contentStyle: { backgroundColor: 'transparent' },
   } as const
-  // A sheet with more than fits: one fixed height instead of a fit to the content, and the body scrolls inside.
-  // One snap height only: with two, Android collapsed the sheet on a pull down at the top while the scrolled
-  // content kept its taller layout, which cut the handle and the header off the top.
-  const tallSheet = { ...sheet, sheetAllowedDetents: [0.9] as number[] }
   const scheme = useThemeScheme()
   const navTheme = useNavTheme()
   const database = useDatabase()
@@ -98,13 +91,13 @@ function Gate({ onRetry }: { onRetry: () => void }) {
             <Stack.Screen name="day-options" options={sheet} />
             <Stack.Screen name="edit-day" options={sheet} />
             <Stack.Screen name="edit-exercise" options={sheet} />
-            <Stack.Screen name="exercise/[id]" options={tallSheet} />
+            <Stack.Screen name="exercise/[id]" options={sheet} />
             <Stack.Screen name="pick" options={sheet} />
             <Stack.Screen name="share" options={sheet} />
             <Stack.Screen name="steps" options={sheet} />
-            <Stack.Screen name="split" options={tallSheet} />
-            <Stack.Screen name="session-editor" options={tallSheet} />
-            <Stack.Screen name="past-day" options={tallSheet} />
+            <Stack.Screen name="split" options={sheet} />
+            <Stack.Screen name="session-editor" options={sheet} />
+            <Stack.Screen name="past-day" options={sheet} />
           </Stack>
         )}
       </TextClassContext.Provider>

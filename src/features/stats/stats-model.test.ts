@@ -13,7 +13,6 @@ import {
   sessionLine,
   tapeLine,
   thisWeekLine,
-  weekCell,
   weekLabel,
   weighInsIn,
 } from './stats-model'
@@ -52,8 +51,6 @@ describe('week words', () => {
     expect(weekLabel('2026-10-19', now)).toBe('This week')
     expect(weekLabel('2026-10-12', now)).toBe('Last week')
     expect(weekLabel('2026-09-28', now)).toBe('3 weeks ago')
-    expect(weekCell('2026-10-19', 0)).toBe('Week of Oct 19')
-    expect(weekCell('2026-10-12', 1)).toBe('Oct 12')
   })
 })
 

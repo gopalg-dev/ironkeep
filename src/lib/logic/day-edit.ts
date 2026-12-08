@@ -21,7 +21,7 @@ function findExercise(day: PlanDay, exerciseId: string): Exercise {
 
 /** A session lift as a plan line, for a swap on a session whose day no longer has the lift. */
 export function lineOf(
-  entry: Pick<WorkoutEntry, 'exerciseId' | 'name' | 'muscle' | 'loadType' | 'repMin' | 'repMax'>,
+  entry: Pick<WorkoutEntry, 'exerciseId' | 'name' | 'muscle' | 'loadType' | 'repMin' | 'repMax' | 'intent'>,
   sets: number,
 ): Exercise {
   return {
@@ -32,6 +32,7 @@ export function lineOf(
     repMax: entry.repMax,
     muscle: entry.muscle,
     loadType: entry.loadType,
+    ...(entry.intent ? { intent: entry.intent } : {}),
   }
 }
 
@@ -110,6 +111,8 @@ export function swapLine(line: Exercise, newName: string, library: LibraryRow[],
   const others = (ex.alternates ?? []).filter((a) => a !== name)
   ex.alternates = [ex.name, ...others]
   ex.name = name
+  // The empty bar was the old lift's: the new one starts on its own (or the Settings default).
+  delete ex.bar
   const known = findLibraryByName(library, name)
   ex.loadType = known?.loadType ?? guessLoad(name, '')
   if (known) {

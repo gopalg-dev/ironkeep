@@ -3,10 +3,12 @@ import { useState } from 'react'
 import { TextInput, View } from 'react-native'
 import { DAY_LABEL } from '@/components/day-icon'
 import { IconButton } from '@/components/icon-button'
+import { INPUT } from '@/components/input-styles'
 import { LibraryPicker } from '@/components/library-picker'
 import { Segmented } from '@/components/segmented'
 import { H2 } from '@/components/typography'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Text } from '@/components/ui/text'
 import type { ParsedPlan } from '@/lib/logic/plan-sheet'
 import { MUSCLE_LABEL, MUSCLES } from '@/lib/logic/stats'
@@ -107,11 +109,11 @@ export function PlanPreviewEditor({ parsed, onChange }: { parsed: ParsedPlan; on
                 {(['sets', 'repMin', 'repMax'] as const).map((key) => (
                   <View key={key} className="flex-1">
                     <Text>{key === 'sets' ? 'Sets' : key === 'repMin' ? 'Low' : 'High'}</Text>
-                    <TextInput
+                    <Input
                       value={String(exercise[key])}
                       keyboardType="number-pad"
                       accessibilityLabel={`${exercise.name}, ${key}`}
-                      className="min-h-12 rounded-lg bg-card px-3 text-lg font-normal text-foreground"
+                      className={`${INPUT} min-h-12 rounded-lg bg-card px-3 font-normal`}
                       onChangeText={(text) => patch(day.id, exercise.id, { [key]: Number(text) || 0 })}
                     />
                   </View>

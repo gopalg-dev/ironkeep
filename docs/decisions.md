@@ -243,3 +243,127 @@ The user preferred collapsing the first lift as well. Both web and mobile now in
 The deadlift 5,5,6 → 6,6,6 report exposed best-set data loss; the Dead Bug Holding/Idle screenshots exposed separate IDs for the same movement. Stats now combines exact normalized movement names and logging modes into derived histories, preserving stored data. Both clients use identical shared grouping, comparison and count logic. Trends compare the latest two sessions across matched completed sets; repetitions, mixed weights, bodyweight availability and seconds are handled explicitly. Best-set charts/PRs retain their own meaning. Stall and movement/deload checks use complete-set improvements; report attention uses the same identities. Guide definitions were updated. Full rationale, research links, thresholds and limits are in `docs/lift-trends.md`. Local light/dark Lifts artboards reflect the reported examples; shared-canvas publication remains pending.
 
 Verification: full web suite passed (327 tests, 5 pre-existing skips); the final mobile suite includes the same new boundary regressions. Both repositories pass their required checks. Six browser filter variants and four Android Maestro variants passed, including every status bucket, unique alias histories, expandable deadlift charts and Holding/Idle exclusion for Dead Bug. Browser history-update checks also verify fallback to All when the selected bucket disappears. The offline preview built and was installed over the separate Pixel debug app without replacing data. Local light/dark Lifts artboards and renders were refreshed. Research evidence and limits remain documented separately from product thresholds.
+
+
+## 2026-11-08: per-exercise training goals
+
+Ported Progress / Maintain from the current web working tree without adding a runtime dependency on it. Matching lifts across the current plan share explicit goal edits. Maintain changes progression prompts and Holding interpretation while preserving ranges, history and recovery/decline signals. SQLite storage remains backward compatible; backups and plan spreadsheets preserve optional intent. The editor exposes Training goal below Muscle. Native review also found a pre-existing workout action overflow at 360 dp; the action groups now wrap.
+
+All required checks and 363 tests pass; offline Android build and eight targeted native width/theme flows pass. The flows and refreshable synthetic fixture live in this repository. Local design artboards and renders are updated. Shared-canvas publication remains pending because browser access was unavailable. Verification and screenshots: `docs/training-goals.md`.
+
+
+## 2026-12-07: zen shows every set in a strip
+
+User: the web zen gives "a clear picture on all the sets about how many reps we'll be doing"; the app's dots did not. Three options went on the canvas (a strip of set tiles, a ladder of rows opening into the pads, and a copy of the web layout); an independent review ranked the strip first: it is the only one that shows every set's reps while keeping Zen B's fixed, large-target pads (the ladder moves the pads 56 px per set; the web copy brings back 44 px steppers, a 56 px done button and 30 px numbers). The user chose the strip with the review's changes: the strip replaces the "Set 2 of 4" line and the dots (that phrase is now its accessibility label), and a tile shows the weight only when the sets differ in weight. The review's third change, cutting the caption to the current set, was not taken: in the app the caption is the lift's hint, last time's sets plus facts, and it is what names the grey numbers in the tiles as last time's. Open sets stay grey until they are the lifter's own; more sets than fit scroll sideways. `setSummaries` in `lib/logic/sets.ts` holds the logic, with tests; `SetDots` lost its pick mode, which only zen used. Boards ZenB and ZenBAfter and their captures are updated; the three option boards were removed from the canvas once the strip was built (they are in its version history).
+
+Later the same day, on the phone at 360 dp the reps steppers sat under the pinned done button, and the user trimmed zen down. Spacing tightened first (pads 12 px top and bottom with 4 px gaps, the strip and pads 12 px apart, the title's line 36 px). Then, at the user's call: the pinned row of Undo, Swap and Previous/Next went, as it was rarely used. Undo is a tap on a done tile (the big button then reads "Undo set N"), and the big button becomes "Next lift" once a lift is done. Swap and Previous/Next now sit under Add and Remove set, below the pads, and only the big button stays pinned. The "Pull A, lift 2 of 6" line went; the lift strip still says it to a screen reader. The tiles lost their set numbers (order says which) and, at the user's call over a recommendation to keep it, the tick: a done set is shown by its green number alone, and a screen reader still hears "done". Lifts now follow a sideways swipe, the next or previous lift sliding in beside the current one. A first, hand-made pager (Animated driven by a PanResponder) stuttered: every finger move went through JavaScript, which zen's clock re-renders every second. At the user's direction it gave way to the standard approach, the one the Today alert deck already uses: React Native's horizontal `ScrollView` with `pagingEnabled` (`LiftPager`). The native scroller follows the finger, flings and snaps a lift at a time, with no new dependency. `react-native-pager-view` (in the Expo SDK) was the other option; it was not taken because it adds a native module and needs each lift in its own scroll view. Ten rapid alternating flicks on a Pixel 6a debug build landed on the right lift, with 3.8% janky frames and a 90th-percentile frame time of 11 ms. "Next lift" scrolls the same way, without animation when the system asks for less motion. With the swipe in place, the Previous and Next arrows were removed at the user's call, and Swap joined Add a set and Remove last set as one row of text buttons that share the row's width (tightened so the three fit one line at 360 wide).
+
+## 2026-12-08: text fields use the reusables Input
+
+User: in the Latte look the restore dialog's "Type replace my data" field was not clear. Every field was a raw
+`TextInput` styled by hand as a well in the page colour; Latte gives the card and the page one colour and makes muted
+text the same as the main text, so the field had no edge and its placeholder read as typed. The user asked why the
+shadcn Input was not used: no reason, so it was added (`bun x @react-native-reusables/cli add input`) and every
+standalone field moved to it, sized by `INPUT` in `src/components/input-styles.ts` (the canvas `.input`: 56 tall,
+16 radius, 18 text, no shadow). The search fields lay the icon over the Input, the shadcn pattern. Boxes that hold
+more than the text (the exercise name with its picture, the tape rows) keep their box and take the Input's
+`border-input` outline. The published Input did not fit Uniwind: it read a `placeholderClassName` prop Uniwind's
+`TextInput` lacks (a type error) and coloured the placeholder with a `placeholder:` class Uniwind ignores. At the
+user's call it carries a two-line patch, the one exception to `src/components/ui` staying as published: the colour
+goes through Uniwind's `placeholderTextColorClassName` (`accent-muted-foreground/50`, the published colour). The
+placeholder is now half-strength muted text, as shadcn draws it, lighter than the 4.5:1 the app's text keeps. The
+canvas `.input` gained the outline and the lighter placeholder.
+
+The same day the page bar was found never to learn where a big title was: every screen read `useBigTitle()` in its
+own body, outside `Screen`'s provider, so the bar ran on fixed timings and showed the small name over the big title
+after a few dp of scroll. `BigTitle` (in `page-bar.tsx`) now sits inside `Screen`, which measures it against the
+scroll content; a tab's big title, which rests in the bar's own row, is timed from where it rests; a bar with no
+buttons fades in with the name; and the crossfade runs over the title's last quarter. At 360 dp Today's short page still
+came to rest inside that quarter, so `Screen` now settles a scroll that stops with the big title part under the bar
+to the nearer of whole or gone (back to whole when the page cannot scroll that far), as an iOS large title does.
+A first cut snapped back only to where the name starts to fade in, which left the big title three-quarters cut off
+(seen on the emulator at 412 dp, dark); the targets are now the title whole and the title gone. One hook,
+`useTitleCollapse`, gives the bar and the snap the same numbers. Two more fixes from the same check: a tab's name is
+fully in about 40 dp down, before the bar behind its buttons was opaque (64 dp), so the collapsed bar showed the big
+title through it at 360 dp; the backing is now opaque by the time the name is in. And a page only slightly taller
+than the screen (the running workout at 412 dp) could not scroll as far as the collapsed point, so every scroll
+snapped back to the top and hid the page's end again; such a page now gets the few points it lacks as blank room at
+its foot, so a snap never fights a scroll.
+
+## 2026-12-08: the Today reminder and alerts sit on the notice colour
+
+User: on Today the weigh-in reminder "does not look like an alert at all". It was drawn as a card row, the same as the
+lifts under it, and in Latte the card is the page's own colour (`#eff1f5`), so nothing set it apart; the alert cards had
+the same problem. The brief allows outlines only on fields, so the user chose a tint over an outline: a `notice` token
+in `src/global.css`, the card colour in six looks and Catppuccin's mantle (`#e6e9ef`) in Latte, behind the alert cards
+and the reminder (rows take it with `tone="notice"`). The contrast check covers text on it. A first cut gave the
+reminder the alert card's layout (a large title, the date, Log on its own row); the user found it too big and pointed
+to the web, where the reminder is one compact line. It is now one row as on the web: the icon, "Weigh-in due" over
+"Last Oct 31" (two lines at the user's call, so it never wraps oddly at 360), Log and × for Not now. Several alerts
+stay a one-card deck, as on the web; the reminder sits under it, on its own.
+
+## 2026-12-08: the library picker is the Library list, as on the web
+
+User: "Pick from library" did not look good: no placeholder in the search box, filters unevenly spaced, no picture on
+each lift, a small dialog. It was its own thin copy of the Library page: a bare Input, chips wrapped in ghost buttons
+(their padding spaced them unevenly; the muscle row showed a scroll bar), a 256 px list of text rows, equipment in
+capitals, and a Cancel button. The web's picker is its `LibraryList` in a 90%-tall dialog whose title and close button
+stay put. The app now does the same: `LibraryBrowser` (`src/components/library-browser.tsx`) is the Library page's
+list, moved out of the page, and both the page and the picker use it. The picker is a `Dialog` with `fill`, 16 px from
+the sides, the title and × fixed and the list scrolling beneath; it shrinks above the keyboard (React Native's
+`KeyboardAvoidingView`, only for a filling dialog) so the end of the results stays in reach, and it hides the scroll
+bar as the web does. In it the rows and the search box take the page's colour, as the canvas draws lists in a dialog.
+A tap on a row takes the lift; there is no chevron, as nothing opens. The keyboard does not come up on open (the web
+focuses the search): on a phone it would cover the pictures. The editor's "Pick from library" button took the canvas's
+full-size soft button with the web's book icon (it was the reusables default: small text and a shadow).
+- 2026-12-08: the Settings switch is react-native-reusables' `Switch` (user: use the reusables switch), added with its
+  CLI (`@rn-primitives/switch`). React Native's own Android switch drew its thumb past the track, so in dark the dark
+  thumb vanished on the card. The published off track (`bg-input`, `input/80` in dark) read 1.2:1 against the card in
+  dark and about as faint in light. At the user's call (change the component's classes, not each use) it is the second
+  patch to `src/components/ui`, after the Input's: off, the track is `bg-muted-foreground`, at 60% in dark. Measured on
+  the phone: off, the track is 3.2:1 against the card in dark and 5.5:1 in light, and the thumb 4.7:1 and 5.1:1 against
+  the track; on is the published primary track with its foreground's thumb. The same patch sizes it for a phone
+  (user: the switch is too small): 48 by 28 with a 24 thumb, near the platforms' own switches, where the published 32
+  by 18 is a web size; its own 10 dp hit slop (a default a caller can override) makes the target 48 dp.
+
+## 2026-12-08: each lift has its own empty bar
+
+User: Settings asked for the empty bar, but a gym has more than one (a long 15 to 20 kg bar for the bench press, a
+shorter one of about 10 kg for rows), and the value seemed to be used nowhere. It was used in one place: a barbell
+lift's first session (no finished history) put the bar in set 1's weight and said "The empty bar is 20 kg." The user
+chose a bar per lift, set in the exercise editor. `Exercise.bar` is optional, in the user's units like every other
+weight (no conversion on a units change, as logged weights). The editor shows **Empty bar, kg** (or lb) under Type
+while Type is Weighted, half width like Low and High. It shows the lift's own bar, else the Settings bar when the lift
+would start on it by the old rule (library barbell, not biceps or triceps), else blank. Untouched, saving keeps the
+lift's bar as it was, so a lift without one keeps following Settings. Typed, it is checked with zod (`readBar`: over 0,
+up to 50 kg or 110 lb, a comma read as the point) and saved with the rest of the lift in the same write; a bad value
+disables Save, as a bad rep range does. Blank on a lift that would start on the Settings bar is stored as 0, "no bar",
+so it does not fall back to Settings and reappear on the next open; blank elsewhere removes the field. A lift that
+takes no weight drops it. `liftBar` in `lib/logic/progression.ts` is the one rule, used by `liftStart` and the editor:
+the lift's own bar on any weight lift (custom ones and an EZ-bar curl too), else the old rule with Settings. The hint
+keeps its words and names the lift's bar. Settings' **Empty bar** stays, now the default for lifts with none of their
+own. No migration: plan days are JSON. The backup gains an optional `bar` on plan exercises (`BACKUP_VERSION` stays 1);
+an older backup without it imports and its lifts follow Settings. The web app's backup schema (`../workout_plan_v3`,
+not changed here) does not know the field, and zod drops unknown keys, so a phone backup restored on the web loses
+the lifts' bars. Plan spreadsheets do not carry it.
+
+2026-12-08: a lift added to a day takes the goal and bar it already has. `withEditedDay` carries a goal or bar set on
+one line to the same lift (name and load type) on the other days. The editor sent its default goal, Progress, for
+every new line, so adding Bench Press to Push B turned Push A's Bench Press from Maintain back to Progress, and the new
+line did not get Push A's bar. The editor now shows, until they are changed there, the goal and bar of the same lift
+elsewhere in the plan (`sameLiftAs` in `lib/logic/lift-intent.ts`): the line itself while it stays that lift, else that
+lift on another day. Saving an untouched form therefore changes no other day, and a goal left unpicked with no same lift
+to follow is saved unset rather than as Progress. A goal or bar changed in the editor still goes to every day.
+
+2026-12-08: the current tab is a faint tint, not an ink pill. After the review asked for a cue besides colour, the
+current tab got the picked chip's ink fill behind its icon: 13 to 19:1 against the bar, the loudest thing on screen and
+a white block in dark themes. It is now Material 3's own pattern, a tonal indicator: the text colour at 12%
+(`bg-foreground/12`, 1.2 to 1.4:1 in every theme), the icon in the text colour, and a bold label. The state stays
+clear by three cues (shape, icon colour against the muted others, label weight), none of them loud.
+
+2026-12-08: an exercise moves without dragging (WCAG 2.5.7, and screen readers). Reordering a day's exercises was a
+drag on the grip only. `SortableRows` now also takes a tap on a grip: up and down arrows take the grip's place, each
+tap moving the row one place (the end arrow disabled), until another grip is tapped or the screen is left. A screen
+reader gets Move up and Move down as actions on the grip, which reads its place ("2 of 6"), and hears the new place
+after a move. Every list built on `SortableRows` gets both. Chosen over a reorder mode in the day menu and a Position
+field in the editor: nothing new on screen until asked for, and the move happens where the row is.

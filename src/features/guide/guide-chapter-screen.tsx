@@ -5,7 +5,7 @@ import { View } from 'react-native'
 import { Chip } from '@/components/chip'
 import { DAY_LABEL, DayIcon } from '@/components/day-icon'
 import { IconButton } from '@/components/icon-button'
-import { useBigTitle } from '@/components/page-bar'
+import { BigTitle } from '@/components/page-bar'
 import { Screen } from '@/components/screen'
 import { BODY, CAPTION, H3, NUMBER, SECONDARY, TITLE } from '@/components/typography'
 import { Icon } from '@/components/ui/icon'
@@ -34,7 +34,6 @@ const TREND_LINE: Record<string, string> = {
 /** One chapter of the guide (canvas: Guide): its lead, then its blocks. The `/guide/[id]` page. */
 export function GuideChapterScreen() {
   const router = useRouter()
-  const measure = useBigTitle()
   const { id } = useLocalSearchParams<{ id: string }>()
   const chapter = chapterById(id ?? '')
   if (!chapter) return <Screen>{null}</Screen>
@@ -46,9 +45,11 @@ export function GuideChapterScreen() {
       }}
     >
       <View className="min-h-11" />
-      <Text accessibilityRole="header" className={cn(TITLE, 'mt-4')} onLayout={(e) => measure(e.nativeEvent.layout)}>
-        {chapter.title}
-      </Text>
+      <BigTitle className="mt-4">
+        <Text accessibilityRole="header" className={TITLE}>
+          {chapter.title}
+        </Text>
+      </BigTitle>
       <View className="mt-4 gap-4">
         {chapter.blocks.map((block, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: a block is its place in the chapter

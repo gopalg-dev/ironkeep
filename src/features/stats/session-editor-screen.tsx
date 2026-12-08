@@ -63,9 +63,15 @@ export function SessionEditorScreen() {
         onSave={(changes) => (workout ? repo.updateWorkoutSets(workout.id, changes).then(() => {}) : Promise.resolve())}
         foot={
           data ? (
-            <Button variant="ghost" className="h-12" disabled={busy} onPress={() => setAskDelete(true)}>
+            <Button
+              variant="ghost"
+              className={cn(BTN, 'px-3')}
+              disabled={busy}
+              accessibilityLabel={DELETE}
+              onPress={() => setAskDelete(true)}
+            >
               <Icon as={Trash2} className="size-4.5 text-destructive" />
-              <Text className="text-lg font-semibold text-destructive">{DELETE}</Text>
+              <Text className="text-lg font-semibold text-destructive">Delete</Text>
             </Button>
           ) : undefined
         }

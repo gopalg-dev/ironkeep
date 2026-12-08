@@ -7,7 +7,7 @@ import { View } from 'react-native'
 import { BTN_SM, BTN_SM_TEXT } from '@/components/button-styles'
 import { DayIcon } from '@/components/day-icon'
 import { IconButton } from '@/components/icon-button'
-import { useBigTitle } from '@/components/page-bar'
+import { BigTitle } from '@/components/page-bar'
 import { Screen } from '@/components/screen'
 import { NUMBER, SECONDARY, TITLE } from '@/components/typography'
 import { Button } from '@/components/ui/button'
@@ -56,7 +56,6 @@ interface WorkoutScreenProps {
  */
 export function WorkoutScreen({ workout, settings, onChanged }: WorkoutScreenProps) {
   const router = useRouter()
-  const measure = useBigTitle()
   const now = useNow(15_000)
   const [pause, setPause] = useState<PauseState>({ pausedAt: workout.pausedAt, pausedMs: workout.pausedMs })
   useEffect(() => {
@@ -150,12 +149,12 @@ export function WorkoutScreen({ workout, settings, onChanged }: WorkoutScreenPro
     >
       {settings.keepAwake !== false ? <KeepAwake /> : null}
       <View className="min-h-11" />
-      <View className="mt-2 flex-row items-center gap-3" onLayout={(e) => measure(e.nativeEvent.layout)}>
+      <BigTitle className="mt-2 flex-row items-center gap-3">
         <DayIcon type={workout.dayType} size="lg" />
         <Text accessibilityRole="header" className={cn(TITLE, 'shrink')}>
           {workout.dayName}
         </Text>
-      </View>
+      </BigTitle>
       {sets.entries.map((entry, i) => (
         <View key={entry.exerciseId} className={i === 0 ? 'mt-6' : 'mt-2'}>
           <ExerciseCard

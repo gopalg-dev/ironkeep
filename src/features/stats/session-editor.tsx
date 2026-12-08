@@ -1,11 +1,10 @@
 import { useRouter } from 'expo-router'
-import { Check, X } from 'lucide-react-native'
+import { Check } from 'lucide-react-native'
 import { type ReactNode, useState } from 'react'
 import { View } from 'react-native'
 
 import { BTN, BTN_TEXT } from '@/components/button-styles'
 import { DayIcon } from '@/components/day-icon'
-import { IconButton } from '@/components/icon-button'
 import { SheetScroll } from '@/components/sheet'
 import { CAPTION, H2, NUMBER, SECONDARY } from '@/components/typography'
 import { Button } from '@/components/ui/button'
@@ -43,7 +42,7 @@ interface SessionEditorProps {
   /** Given, the action waits for the first tick (a session with nothing ticked would hold nothing). */
   needsTick?: boolean
   onSave: (changes: SetChange[]) => Promise<void>
-  /** Under the action: Delete session, for a stored one. */
+  /** Beside the action, on its left: Delete, for a stored session. */
   foot?: ReactNode
   /** The entries as the editor has them, for Tick all outside. */
   onEntries?: (apply: (update: (current: WorkoutEntry[]) => WorkoutEntry[]) => void) => void
@@ -85,19 +84,33 @@ export function SessionEditor({
     }
   }
 
+  // A set ticked, typed, added or dropped and not yet saved: the drawer asks before it goes.
+  const unsaved =
+    ready &&
+    !busy &&
+    JSON.stringify(sets.entries.map((e) => e.sets)) !== JSON.stringify(workout.entries.map((e) => e.sets))
+
   return (
     <SheetScroll
+      unsaved={unsaved}
       footer={
         ready ? (
           <View className="gap-1">
             <Text
               className={cn(SECONDARY, NUMBER, 'px-1 pb-2')}
             >{`${sets.doneSets} of ${sets.totalSets} sets done`}</Text>
-            <Button className={BTN} disabled={busy || (needsTick && sets.doneSets === 0)} onPress={save}>
-              <Icon as={Check} className="size-4.5 text-primary-foreground" />
-              <Text className={BTN_TEXT}>{action(sets.doneSets)}</Text>
-            </Button>
-            {foot}
+            {/* One row, as the exercise editor's footer: the drawer's other action, then the main one taking the rest. */}
+            <View className="flex-row items-center gap-2">
+              {foot}
+              <Button
+                className={cn(BTN, 'flex-1')}
+                disabled={busy || (needsTick && sets.doneSets === 0)}
+                onPress={save}
+              >
+                <Icon as={Check} className="size-4.5 text-primary-foreground" />
+                <Text className={BTN_TEXT}>{action(sets.doneSets)}</Text>
+              </Button>
+            </View>
           </View>
         ) : undefined
       }
@@ -120,7 +133,6 @@ function SessionCards({
   head?: ReactNode
   sets: ReturnType<typeof useSessionSets>
 }) {
-  const router = useRouter()
   const steps = stepsOf(settings)
   return (
     <>
@@ -134,7 +146,6 @@ function SessionCards({
             <Text className={cn(CAPTION, NUMBER)}>{line}</Text>
           </View>
         </View>
-        <IconButton as={X} accessibilityLabel="Close" onPress={() => router.back()} />
       </View>
       {head}
       <View className="gap-2">

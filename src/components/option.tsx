@@ -5,9 +5,9 @@ import { CAPTION, H3 } from '@/components/typography'
 import { Text } from '@/components/ui/text'
 import { cn } from '@/lib/utils'
 
-/** The radio dot of the design: a 22pt ring, filled to a 7pt ring when on. */
+/** The radio dot of the design: a 22pt ring in the outline colour (3:1 on the card), filled to a 7pt ink ring when on. */
 export function RadioDot({ on }: { on: boolean }) {
-  return <View className={cn('size-5.5 rounded-full border-2 border-border', on && 'border-7 border-foreground')} />
+  return <View className={cn('size-5.5 rounded-full border-2 border-outline', on && 'border-7 border-foreground')} />
 }
 
 interface OptionProps {

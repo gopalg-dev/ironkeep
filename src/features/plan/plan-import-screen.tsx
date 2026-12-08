@@ -5,7 +5,7 @@ import { View } from 'react-native'
 import * as XLSX from 'xlsx'
 import { BTN, BTN_TEXT } from '@/components/button-styles'
 import { IconButton } from '@/components/icon-button'
-import { useBigTitle } from '@/components/page-bar'
+import { BigTitle } from '@/components/page-bar'
 import { ReplaceDialog } from '@/components/replace-dialog'
 import { Group, Row, RowBody, RowSub, RowTitle, RowValue } from '@/components/row'
 import { Screen } from '@/components/screen'
@@ -53,7 +53,6 @@ function problemOf(parsed: ParsedPlan): string | null {
  */
 export function PlanImportScreen() {
   const router = useRouter()
-  const measure = useBigTitle()
   const [data, setData] = useState<{ settings: Settings; plan: Plan } | null>(null)
   const [template, setTemplate] = useState<string>(CURRENT)
   const [fileName, setFileName] = useState<string | null>(null)
@@ -182,11 +181,11 @@ export function PlanImportScreen() {
         }}
       />
       <View className="min-h-11" />
-      <View className="mt-4" onLayout={(e) => measure(e.nativeEvent.layout)}>
+      <BigTitle className="mt-4">
         <Text accessibilityRole="header" className={cn(TITLE, 'text-3xl leading-10')}>
           Bring your own plan
         </Text>
-      </View>
+      </BigTitle>
 
       <Group className="mt-6">
         <Row accessibilityLabel={`${TEMPLATE}, ${templateLabel}`} onPress={pickTemplate}>

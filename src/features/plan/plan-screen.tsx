@@ -8,7 +8,7 @@ import { DayIcon } from '@/components/day-icon'
 import { Dialog } from '@/components/dialog'
 import { ExerciseThumb } from '@/components/exercise-thumb'
 import { IconButton } from '@/components/icon-button'
-import { useBigTitle } from '@/components/page-bar'
+import { BigTitle } from '@/components/page-bar'
 import { Group, Row, RowBody, RowSub, RowTitle, RowValue } from '@/components/row'
 import { Screen } from '@/components/screen'
 import { SortableRows } from '@/components/sortable-rows'
@@ -39,7 +39,6 @@ const OWN_PLAN = 'Bring your own plan'
  */
 export function PlanScreen() {
   const router = useRouter()
-  const measure = useBigTitle()
   const openExercise = useOpenExercise()
   const [data, setData] = useState<{ plan: Plan; settings: Settings; activeDayId: string | null } | null>(null)
   const [openDay, setOpenDay] = useState<string | null>(null)
@@ -89,11 +88,11 @@ export function PlanScreen() {
         title: 'Plan',
       }}
     >
-      <View className="min-h-11 flex-row items-center" onLayout={(e) => measure(e.nativeEvent.layout)}>
+      <BigTitle className="min-h-11 flex-row items-center">
         <Text accessibilityRole="header" className={TITLE}>
           Plan
         </Text>
-      </View>
+      </BigTitle>
       <Text className={cn(SECONDARY, NUMBER, 'mt-1')}>{subtitle}</Text>
       {plan.days.map((day, i) => {
         const open = openDay === day.id
@@ -110,7 +109,7 @@ export function PlanScreen() {
               <RowBody>
                 <RowTitle>
                   {day.name}
-                  {data.activeDayId === day.id ? ' ? In progress' : ''}
+                  {data.activeDayId === day.id ? ' · In progress' : ''}
                 </RowTitle>
                 <RowSub>{sub}</RowSub>
               </RowBody>
@@ -129,11 +128,19 @@ export function PlanScreen() {
                   {(e, grip) => {
                     const value = `${plannedSetsFor(e.sets, settings.trainingAge)} × ${targetOf(e)}`
                     return (
-                      <Row tall onPress={() => edit(day, e.id)} accessibilityLabel={`${e.name}, ${value}. Edit`}>
+                      // As the web's plan row: the grip at the card's edge, tighter gaps and a base-size name, so the
+                      // name keeps its room on a narrow phone.
+                      <Row
+                        tall
+                        className="gap-2 pr-2 pl-0.5"
+                        onPress={() => edit(day, e.id)}
+                        accessibilityLabel={`${e.name}, ${value}${e.intent === 'maintain' ? ', Maintain' : ''}. Edit`}
+                      >
                         {grip}
                         <ExerciseThumb name={e.name} onPress={openExercise(e.name)} />
                         <RowBody>
-                          <RowTitle>{e.name}</RowTitle>
+                          <RowTitle className="text-base">{e.name}</RowTitle>
+                          {e.intent === 'maintain' ? <Text className={CAPTION}>Maintain</Text> : null}
                           {e.note ? <RowSub numberOfLines={2}>{e.note}</RowSub> : null}
                         </RowBody>
                         <RowValue>{value}</RowValue>

@@ -1,6 +1,15 @@
-import { GripVertical } from 'lucide-react-native'
-import { type ReactNode, useContext, useEffect, useRef, useState } from 'react'
-import { Animated, Easing, PanResponder, type PanResponderInstance, View } from 'react-native'
+import { useFocusEffect } from 'expo-router'
+import { ChevronDown, ChevronUp, GripVertical } from 'lucide-react-native'
+import { type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  PanResponder,
+  type PanResponderInstance,
+  Pressable,
+  View,
+} from 'react-native'
 
 import { ScrollLockContext } from '@/components/screen'
 import { Icon } from '@/components/ui/icon'
@@ -72,9 +81,18 @@ function nodeFor(nodes: Nodes, id: string, top: number): Animated.Value {
   return v
 }
 
+/** How far a finger may travel on a grip and still count as a tap, in dp. */
+const TAP_SLOP = 4
+
+/** A screen reader's two ways to move a row without dragging, offered on its grip where they apply. */
+const MOVE_ACTIONS = { up: { name: 'moveUp', label: 'Move up' }, down: { name: 'moveDown', label: 'Move down' } }
+
 /**
  * A list reordered by holding a row's grip and dragging it. Only the grip starts a drag, so a swipe
  * on the rest of the row still scrolls the page; the page's scroll is held while a row is in the hand.
+ * A row also moves without a drag (WCAG 2.5.7): a tap on its grip puts up and down arrows in the grip's place, each
+ * tap of one moving the row a place, until another grip is tapped or the screen is left. A screen reader has the same
+ * as actions on the grip, Move up and Move down, and hears where the row now is.
  *
  * The rows are laid out by hand (the pattern of react-native-sortable-list): each measures its own
  * height, then sits at an absolute offset held by one Animated value that stays attached to it for
@@ -97,6 +115,9 @@ export function SortableRows<T extends { id: string }>({
   // The order after a drop, until `items` comes back in it.
   const [shown, setShown] = useState<string[] | null>(null)
   const [drag, setDrag] = useState<{ id: string; slot: number } | null>(null)
+  // The row whose grip was tapped: it shows arrows in its grip's place.
+  const [picked, setPicked] = useState<string | null>(null)
+  useFocusEffect(useCallback(() => () => setPicked(null), []))
   const nodes = useRef<Nodes>({ pos: new Map(), placedAt: new Map() })
 
   const ids = items.map((i) => i.id)
@@ -134,6 +155,7 @@ export function SortableRows<T extends { id: string }>({
     const made = responders.get(id)
     if (made) return made
     let startTop = 0
+    let moved = false
     const r = PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onStartShouldSetPanResponderCapture: () => true,
@@ -143,10 +165,12 @@ export function SortableRows<T extends { id: string }>({
         const { base: b, heights: h, gap: g, lockScroll: lock } = live.current
         lock(true)
         startTop = layoutOf(b, h, g).tops.get(id) ?? 0
+        moved = false
         setDrag({ id, slot: b.indexOf(id) })
       },
       onPanResponderMove: (_e, g) => {
         const { base: b, heights: h, gap: gp, drag: d, total: t } = live.current
+        if (Math.abs(g.dy) > TAP_SLOP) moved = true
         const height = h[id] ?? 0
         const y = Math.max(0, Math.min(t - height, startTop + g.dy))
         posOf(id).setValue(y)
@@ -154,11 +178,27 @@ export function SortableRows<T extends { id: string }>({
         const slot = slotAt(others, h, gp, y + height / 2)
         if (d && slot !== d.slot) setDrag({ id, slot })
       },
-      onPanResponderRelease: () => finish(id),
+      onPanResponderRelease: () => {
+        finish(id)
+        // A tap, not a drag: the row's arrows come up in the grip's place.
+        if (!moved) setPicked(id)
+      },
       onPanResponderTerminate: () => finish(id),
     })
     responders.set(id, r)
     return r
+  }
+
+  /** A move by an arrow or a screen reader: the row goes one place up or down, the others glide, the save follows. */
+  function step(id: string, by: -1 | 1) {
+    const { base: b } = live.current
+    const at = b.indexOf(id) + by
+    if (at < 0 || at >= b.length) return
+    const next = placed(b, id, at)
+    setShown(next)
+    void live.current.onReorder(next)
+    const item = items.find((i) => i.id === id)
+    if (item) AccessibilityInfo.announceForAccessibility(`${nameOf(item)}, ${at + 1} of ${b.length}`)
   }
 
   /** The held row glides into its slot; the order then takes it, and the save follows. */
@@ -183,18 +223,48 @@ export function SortableRows<T extends { id: string }>({
         const item = items.find((i) => i.id === id)
         if (!item) return null
         const held = drag?.id === id
-        const grip = (
-          <View
-            {...responderFor(id).panHandlers}
-            accessibilityRole="button"
-            accessibilityLabel={`Move ${nameOf(item)}`}
-            accessibilityHint="Hold and drag to reorder"
-            hitSlop={8}
-            className="-ml-2 h-11 w-8 items-center justify-center"
-          >
-            <Icon as={GripVertical} className="size-4.5 text-muted-foreground" />
-          </View>
-        )
+        const name = nameOf(item)
+        const first = index === 0
+        const last = index === base.length - 1
+        const arrow = (by: -1 | 1) => {
+          const end = by < 0 ? first : last
+          return (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Move ${name} ${by < 0 ? 'up' : 'down'}`}
+              accessibilityState={{ disabled: end }}
+              disabled={end}
+              onPress={() => step(id, by)}
+              hitSlop={{ left: 12, right: 12 }}
+              className={cn('h-8 w-6 items-center justify-center', end && 'opacity-30')}
+            >
+              <Icon as={by < 0 ? ChevronUp : ChevronDown} className="size-5 text-foreground" />
+            </Pressable>
+          )
+        }
+        const grip =
+          picked === id ? (
+            <View>
+              {arrow(-1)}
+              {arrow(1)}
+            </View>
+          ) : (
+            <View
+              {...responderFor(id).panHandlers}
+              accessibilityRole="button"
+              accessibilityLabel={`Move ${name}`}
+              accessibilityValue={{ text: `${index + 1} of ${base.length}` }}
+              accessibilityActions={[...(first ? [] : [MOVE_ACTIONS.up]), ...(last ? [] : [MOVE_ACTIONS.down])]}
+              onAccessibilityAction={(e) => {
+                if (e.nativeEvent.actionName === MOVE_ACTIONS.up.name) step(id, -1)
+                if (e.nativeEvent.actionName === MOVE_ACTIONS.down.name) step(id, 1)
+              }}
+              hitSlop={8}
+              className="h-11 w-6 items-center justify-center"
+            >
+              <Icon as={GripVertical} className="size-4.5 text-muted-foreground" />
+            </View>
+          )
         return (
           <Animated.View
             key={id}

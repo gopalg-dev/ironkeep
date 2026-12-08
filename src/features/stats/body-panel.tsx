@@ -109,7 +109,6 @@ export function BodyPanel({
         {bodyweights.length > 0 ? (
           <>
             <Segmented
-              inverted
               className="mt-4"
               options={RANGES.map((r) => ({ value: r, label: RANGE_LABEL[r] }))}
               value={range}
@@ -167,7 +166,6 @@ export function BodyPanel({
             </View>
             {tapeWords ? <Text className={cn(SECONDARY, NUMBER, 'mt-3')}>{tapeWords}</Text> : null}
             <Segmented
-              inverted
               className="mt-4"
               options={TAPES.map((t) => ({ value: t, label: TAPE_LABEL[t] }))}
               value={tape}

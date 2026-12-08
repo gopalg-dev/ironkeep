@@ -78,12 +78,13 @@
     @variant light {
       --chart-1: hsla(216, 72%, 44%, 1); /* #1f60c1 */
       --chart-2: hsla(146, 65%, 34%, 1); /* #1e8f4f */
-      --chart-3: hsla(48, 96%, 45%, 1); /* #e1b505 */
+      --chart-3: oklch(0.587 0.12 88); /* #9a7700, 3:1 or more on the card as a line */
       --color-background: oklch(0.973 0.003 106.4); /* #f6f6f4 */
       --color-logo-background: oklch(0 0 0); /* #000000 */
       --color-foreground: oklch(0.213 0.007 258.4); /* #17191c */
       --color-card: oklch(1 0 0); /* #ffffff */
       --color-card-foreground: oklch(0.213 0.007 258.4); /* #17191c */
+      --color-notice: oklch(1 0 0); /* #ffffff, alert cards on Today: the card */
       --color-popover: oklch(1 0 0); /* #ffffff */
       --color-popover-foreground: oklch(0.213 0.007 258.4); /* #17191c */
       --color-primary: oklch(0.213 0.007 258.4); /* #17191c */
@@ -98,6 +99,7 @@
       --color-destructive-surface: oklch(0.551 0.187 27.1); /* #c8322e */
       --color-border: oklch(0.915 0.005 106.5); /* #e3e3df */
       --color-input: oklch(0.915 0.005 106.5); /* #e3e3df */
+      --color-outline: oklch(0.629 0.01 258.3); /* #85898f */
       --color-ring: oklch(0.523 0.169 262); /* #2f63c9 */
       --color-scrim: oklch(0 0 0 / 0.5); /* the sheet and dialog backdrop */
 
@@ -109,6 +111,12 @@
       --color-day-legs-ink: oklch(0.213 0.007 258.4); /* #17191c */
       --color-day-mixed: oklch(0.52 0.014 259.8); /* #646971 */
       --color-day-mixed-ink: oklch(0.973 0.003 106.4); /* #f6f6f4 */
+      --color-day-push-line: oklch(0.578 0.188 25.3); /* #d23b3b */
+      --color-day-pull-line: oklch(0.523 0.169 262); /* #2f63c9 */
+      --color-day-legs-line: oklch(
+        0.619 0.127 85.8
+      ); /* #a87f00, the legs colour darkened to 3.4:1 or more on the card and page */
+      --color-day-mixed-line: oklch(0.52 0.014 259.8); /* #646971 */
       --color-success: oklch(0.52 0.134 152.5); /* #047e40, white ink reads 5.17:1 */
       --color-success-foreground: oklch(1 0 0); /* #ffffff */
     }
@@ -122,6 +130,7 @@
       --color-foreground: oklch(0.96 0.004 106.5); /* #f2f2ef */
       --color-card: oklch(0.234 0.007 258.4); /* #1c1e21 */
       --color-card-foreground: oklch(0.96 0.004 106.5); /* #f2f2ef */
+      --color-notice: oklch(0.234 0.007 258.4); /* #1c1e21 */
       --color-popover: oklch(0.234 0.007 258.4); /* #1c1e21 */
       --color-popover-foreground: oklch(0.96 0.004 106.5); /* #f2f2ef */
       --color-primary: oklch(0.96 0.004 106.5); /* #f2f2ef */
@@ -136,6 +145,7 @@
       --color-destructive-surface: oklch(0.56 0.19 25.7); /* #cc3334, white button text reads 5.1:1 */
       --color-border: oklch(0.312 0.01 260.7); /* #2e3136 */
       --color-input: oklch(0.312 0.01 260.7); /* #2e3136 */
+      --color-outline: oklch(0.544 0.014 259.8); /* #6b7078 */
       --color-ring: oklch(0.644 0.15 262.8); /* #5b8ae8 */
       --color-scrim: oklch(0 0 0 / 0.5); /* the sheet and dialog backdrop */
 
@@ -147,6 +157,10 @@
       --color-day-legs-ink: oklch(0.186 0.004 264.5); /* #121315 */
       --color-day-mixed: oklch(0.703 0.014 255.5); /* #9aa0a8 */
       --color-day-mixed-ink: oklch(0.186 0.004 264.5); /* #121315 */
+      --color-day-push-line: oklch(0.58 0.168 23.1); /* #cb4649 */
+      --color-day-pull-line: oklch(0.57 0.15 262.8); /* #4673cf */
+      --color-day-legs-line: oklch(0.814 0.155 90.7); /* #e8bd2e */
+      --color-day-mixed-line: oklch(0.703 0.014 255.5); /* #9aa0a8 */
       --color-success: oklch(0.684 0.146 153.6); /* #3fb36e */
       --color-success-foreground: oklch(0.186 0.004 264.5); /* #121315 */
     }
@@ -158,12 +172,13 @@
     @variant you-light {
       --chart-1: hsla(216, 72%, 44%, 1); /* #1f60c1 */
       --chart-2: hsla(146, 65%, 34%, 1); /* #1e8f4f */
-      --chart-3: hsla(48, 96%, 45%, 1); /* #e1b505 */
+      --chart-3: oklch(0.587 0.12 88); /* #9a7700, 3:1 or more on the card as a line */
       --color-background: oklch(0.973 0.003 106.4); /* #f6f6f4 */
       --color-logo-background: oklch(0 0 0); /* #000000 */
       --color-foreground: oklch(0.213 0.007 258.4); /* #17191c */
       --color-card: oklch(1 0 0); /* #ffffff */
       --color-card-foreground: oklch(0.213 0.007 258.4); /* #17191c */
+      --color-notice: oklch(1 0 0); /* #ffffff */
       --color-popover: oklch(1 0 0); /* #ffffff */
       --color-popover-foreground: oklch(0.213 0.007 258.4); /* #17191c */
       --color-primary: oklch(0.213 0.007 258.4); /* #17191c */
@@ -178,6 +193,7 @@
       --color-destructive-surface: oklch(0.551 0.187 27.1); /* #c8322e */
       --color-border: oklch(0.915 0.005 106.5); /* #e3e3df */
       --color-input: oklch(0.915 0.005 106.5); /* #e3e3df */
+      --color-outline: oklch(0.629 0.01 258.3); /* #85898f */
       --color-ring: oklch(0.523 0.169 262); /* #2f63c9 */
       --color-scrim: oklch(0 0 0 / 0.5); /* the sheet and dialog backdrop */
 
@@ -189,6 +205,12 @@
       --color-day-legs-ink: oklch(0.213 0.007 258.4); /* #17191c */
       --color-day-mixed: oklch(0.52 0.014 259.8); /* #646971 */
       --color-day-mixed-ink: oklch(0.973 0.003 106.4); /* #f6f6f4 */
+      --color-day-push-line: oklch(0.578 0.188 25.3); /* #d23b3b */
+      --color-day-pull-line: oklch(0.523 0.169 262); /* #2f63c9 */
+      --color-day-legs-line: oklch(
+        0.619 0.127 85.8
+      ); /* #a87f00, the legs colour darkened to 3.4:1 or more on the card and page */
+      --color-day-mixed-line: oklch(0.52 0.014 259.8); /* #646971 */
       --color-success: oklch(0.52 0.134 152.5); /* #047e40, white ink reads 5.17:1 */
       --color-success-foreground: oklch(1 0 0); /* #ffffff */
     }
@@ -201,6 +223,7 @@
       --color-foreground: oklch(0.96 0.004 106.5); /* #f2f2ef */
       --color-card: oklch(0.234 0.007 258.4); /* #1c1e21 */
       --color-card-foreground: oklch(0.96 0.004 106.5); /* #f2f2ef */
+      --color-notice: oklch(0.234 0.007 258.4); /* #1c1e21 */
       --color-popover: oklch(0.234 0.007 258.4); /* #1c1e21 */
       --color-popover-foreground: oklch(0.96 0.004 106.5); /* #f2f2ef */
       --color-primary: oklch(0.96 0.004 106.5); /* #f2f2ef */
@@ -215,6 +238,7 @@
       --color-destructive-surface: oklch(0.56 0.19 25.7); /* #cc3334, white button text reads 5.1:1 */
       --color-border: oklch(0.312 0.01 260.7); /* #2e3136 */
       --color-input: oklch(0.312 0.01 260.7); /* #2e3136 */
+      --color-outline: oklch(0.544 0.014 259.8); /* #6b7078 */
       --color-ring: oklch(0.644 0.15 262.8); /* #5b8ae8 */
       --color-scrim: oklch(0 0 0 / 0.5); /* the sheet and dialog backdrop */
 
@@ -226,6 +250,10 @@
       --color-day-legs-ink: oklch(0.186 0.004 264.5); /* #121315 */
       --color-day-mixed: oklch(0.703 0.014 255.5); /* #9aa0a8 */
       --color-day-mixed-ink: oklch(0.186 0.004 264.5); /* #121315 */
+      --color-day-push-line: oklch(0.58 0.168 23.1); /* #cb4649 */
+      --color-day-pull-line: oklch(0.57 0.15 262.8); /* #4673cf */
+      --color-day-legs-line: oklch(0.814 0.155 90.7); /* #e8bd2e */
+      --color-day-mixed-line: oklch(0.703 0.014 255.5); /* #9aa0a8 */
       --color-success: oklch(0.684 0.146 153.6); /* #3fb36e */
       --color-success-foreground: oklch(0.186 0.004 264.5); /* #121315 */
     }
@@ -236,13 +264,14 @@
   :root {
     @variant latte {
       --chart-1: hsla(220, 91%, 54%, 1); /* #1f66f4 */
-      --chart-2: hsla(109, 58%, 40%, 1); /* #41a12b */
-      --chart-3: hsla(35, 77%, 49%, 1); /* #dd8d1d */
+      --chart-2: oklch(0.522 0.148 140.7); /* #2f7d20, 3:1 or more on the card as a line */
+      --chart-3: oklch(0.577 0.122 69.3); /* #a76a0c, 3:1 or more on the card as a line */
       --color-background: hsla(220, 23%, 95%, 1); /* #eff1f5 */
       --color-logo-background: oklch(0 0 0); /* #000000 */
       --color-foreground: hsla(234, 16%, 35%, 1); /* #4b4e68 */
       --color-card: hsla(220, 23%, 95%, 1); /* #eff1f5 */
       --color-card-foreground: hsla(234, 16%, 35%, 1); /* #4b4e68 */
+      --color-notice: hsla(220, 22%, 92%, 1); /* #e6e9ef, mantle: the card is the page here */
       --color-popover: hsla(220, 22%, 92%, 1); /* #e6e9ef */
       --color-popover-foreground: hsla(234, 16%, 35%, 1); /* #4b4e68 */
       --color-primary: hsla(220, 91%, 54%, 1); /* #1f66f4 */
@@ -257,6 +286,7 @@
       --color-destructive-surface: oklch(0.551 0.187 27.1); /* #c8322e */
       --color-border: hsla(225, 14%, 77%, 1); /* #bcc0cd */
       --color-input: hsla(228, 11%, 65%, 1); /* #9ca0b0 */
+      --color-outline: oklch(0.601 0.03 278.7); /* #7c7f93 */
       --color-ring: hsla(220, 91%, 54%, 1); /* #1f66f4 */
       --color-scrim: oklch(0 0 0 / 0.5); /* the sheet and dialog backdrop */
 
@@ -268,6 +298,10 @@
       --color-day-legs-ink: oklch(0.213 0.007 258.4); /* #17191c */
       --color-day-mixed: oklch(0.52 0.014 259.8); /* #646971 */
       --color-day-mixed-ink: oklch(0.973 0.003 106.4); /* #f6f6f4 */
+      --color-day-push-line: oklch(0.578 0.188 25.3); /* #d23b3b */
+      --color-day-pull-line: oklch(0.523 0.169 262); /* #2f63c9 */
+      --color-day-legs-line: oklch(0.557 0.115 82.9); /* #946c00, the legs colour darkened to 4.2:1 on the card */
+      --color-day-mixed-line: oklch(0.52 0.014 259.8); /* #646971 */
       --color-success: oklch(0.52 0.134 152.5); /* #047e40, white ink reads 5.17:1 */
       --color-success-foreground: oklch(1 0 0); /* #ffffff */
     }
@@ -279,12 +313,13 @@
     @variant lime {
       --chart-1: oklch(0.87 0 0); /* #d4d4d4 */
       --chart-2: oklch(0.556 0 0); /* #737373 */
-      --chart-3: oklch(0.439 0 0); /* #525252 */
+      --chart-3: oklch(0.633 0 0); /* #8a8a8a, 3:1 or more on the card as a line */
       --color-background: oklch(0.145 0 0); /* #0a0a0a */
       --color-logo-background: oklch(0 0 0); /* #000000 */
       --color-foreground: oklch(0.985 0 0); /* #fafafa */
       --color-card: oklch(0.205 0 0); /* #171717 */
       --color-card-foreground: oklch(0.985 0 0); /* #fafafa */
+      --color-notice: oklch(0.205 0 0); /* #171717 */
       --color-popover: oklch(0.205 0 0); /* #171717 */
       --color-popover-foreground: oklch(0.985 0 0); /* #fafafa */
       --color-primary: oklch(0.768 0.233 130.85); /* #7ccf00 */
@@ -299,6 +334,7 @@
       --color-destructive-surface: oklch(0.56 0.19 25.7); /* #cc3334, white button text reads 5.1:1 */
       --color-border: oklch(1 0 0 / 10%); /* oklch(1 0 0 / 10%) */
       --color-input: oklch(1 0 0 / 15%); /* oklch(1 0 0 / 15%) */
+      --color-outline: oklch(0.528 0 0); /* #6b6b6b */
       --color-ring: oklch(0.556 0 0); /* #737373 */
       --color-scrim: oklch(0 0 0 / 0.5); /* the sheet and dialog backdrop */
 
@@ -310,6 +346,10 @@
       --color-day-legs-ink: oklch(0.186 0.004 264.5); /* #121315 */
       --color-day-mixed: oklch(0.703 0.014 255.5); /* #9aa0a8 */
       --color-day-mixed-ink: oklch(0.186 0.004 264.5); /* #121315 */
+      --color-day-push-line: oklch(0.58 0.168 23.1); /* #cb4649 */
+      --color-day-pull-line: oklch(0.57 0.15 262.8); /* #4673cf */
+      --color-day-legs-line: oklch(0.814 0.155 90.7); /* #e8bd2e */
+      --color-day-mixed-line: oklch(0.703 0.014 255.5); /* #9aa0a8 */
       --color-success: oklch(0.684 0.146 153.6); /* #3fb36e */
       --color-success-foreground: oklch(0.186 0.004 264.5); /* #121315 */
     }
@@ -327,6 +367,7 @@
       --color-foreground: hsla(60, 30%, 96%, 1); /* #f8f8f2 */
       --color-card: hsla(230, 15%, 24%, 1); /* #343746 */
       --color-card-foreground: hsla(60, 30%, 96%, 1); /* #f8f8f2 */
+      --color-notice: hsla(230, 15%, 24%, 1); /* #343746 */
       --color-popover: hsla(230, 15%, 24%, 1); /* #343746 */
       --color-popover-foreground: hsla(60, 30%, 96%, 1); /* #f8f8f2 */
       --color-primary: hsla(265, 89%, 78%, 1); /* #bf95f9 */
@@ -341,6 +382,7 @@
       --color-destructive-surface: oklch(0.56 0.19 25.7); /* #cc3334, white button text reads 5.1:1 */
       --color-border: hsla(232, 14%, 31%, 1); /* #44475a */
       --color-input: hsla(225, 27%, 51%, 1); /* #6071a4 */
+      --color-outline: oklch(0.616 0.055 278.5); /* #7d82a6 */
       --color-ring: hsla(265, 89%, 78%, 1); /* #bf95f9 */
       --color-scrim: oklch(0 0 0 / 0.5); /* the sheet and dialog backdrop */
 
@@ -352,7 +394,11 @@
       --color-day-legs-ink: oklch(0.186 0.004 264.5); /* #121315 */
       --color-day-mixed: oklch(0.703 0.014 255.5); /* #9aa0a8 */
       --color-day-mixed-ink: oklch(0.186 0.004 264.5); /* #121315 */
-      --color-success: oklch(0.684 0.146 153.6); /* #3fb36e */
+      --color-day-push-line: oklch(0.716 0.178 22.6); /* #ff6e6e, the push colour lightened to 4.3:1 on the card */
+      --color-day-pull-line: oklch(0.745 0.131 268.7); /* #8aa8ff, the pull colour lightened to 5.1:1 on the card */
+      --color-day-legs-line: oklch(0.814 0.155 90.7); /* #e8bd2e */
+      --color-day-mixed-line: oklch(0.703 0.014 255.5); /* #9aa0a8 */
+      --color-success: oklch(0.871 0.22 148); /* #50fa7b, 8.6:1 on the card as text */
       --color-success-foreground: oklch(0.186 0.004 264.5); /* #121315 */
     }
   }

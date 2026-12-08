@@ -90,7 +90,7 @@ describe('alerts', () => {
         key: 'stall:bench',
         title: 'bench has not moved in 4 weeks.',
         detail:
-          'Plateaus are normal. More reps, smaller steps, a lighter week or an alternate on Plan all keep it going.',
+          'Plateaus are normal. Keeping the same challenging weight and rep range can maintain your capacity. Changes are optional.',
         to: '/plan',
       },
     ])

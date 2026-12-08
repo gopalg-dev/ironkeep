@@ -34,6 +34,12 @@ describe('swapLine', () => {
     expect(out.ramp).toEqual(squat.ramp)
   })
 
+  it('drops the old lift’s empty bar, known to the library or not', () => {
+    const rowOnShortBar: Exercise = { ...squat, bar: 10 }
+    expect(swapLine(rowOnShortBar, 'Hack Squat', LIBRARY, []).bar).toBeUndefined()
+    expect(swapLine(rowOnShortBar, 'Belt Squat', LIBRARY, []).bar).toBeUndefined()
+  })
+
   it('keeps the id clear of the ones taken', () => {
     expect(swapLine(squat, 'Hack Squat', LIBRARY, ['hack-squat']).id).toBe('hack-squat-2')
   })
