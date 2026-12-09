@@ -107,6 +107,8 @@ export const dayLineClass = (type: DayType): string => line[DAY_FAMILY[type]]
 export const familyColourClass = (family: Family): string => colour[family]
 export const familyAccentClass = (family: Family): string => accent[family]
 export const familyInkAccentClass = (family: Family): string => inkAccent[family]
+/** The family's line colour as an `accent-` class: an outline that reads 3:1 on the card. */
+export const familyLineClass = (family: Family): string => line[family]
 /** A day type of each family, for a tile that stands for the family itself. */
 export const FAMILY_DAY: Record<Family, DayType> = { push: 'push', pull: 'pull', legs: 'legs', mixed: 'full' }
 
@@ -125,7 +127,15 @@ const SIZE: Record<Size, { tile: string; icon: string }> = {
 export function DayIcon({ type, size = 'md', className }: { type: DayType; size?: Size; className?: string }) {
   return (
     <View aria-hidden className={cn('items-center justify-center', dayColourClass(type), SIZE[size].tile, className)}>
-      <Icon as={icon[type]} strokeWidth={2} className={cn(dayInkClass(type), SIZE[size].icon)} />
+      <DayGlyph type={type} className={SIZE[size].icon} />
     </View>
   )
+}
+
+/**
+ * The day's glyph alone, in the ink of its plate, for a cell already painted in the plate colour (a calendar day, the
+ * week shape), so the day's kind never rests on its colour alone.
+ */
+export function DayGlyph({ type, className }: { type: DayType; className?: string }) {
+  return <Icon as={icon[type]} strokeWidth={2} aria-hidden className={cn(dayInkClass(type), className)} />
 }

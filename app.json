@@ -14,7 +14,7 @@
         "foregroundImage": "./assets/branding/fold/adaptive-foreground.png",
         "monochromeImage": "./assets/branding/fold/adaptive-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": true
     },
     "plugins": [
       "expo-router",

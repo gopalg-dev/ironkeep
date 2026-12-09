@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals'
 
 import type { Exercise, PlanDay, Settings } from '@/lib/types'
-import { dayAfter, sizeOf, todayView, weekCells, weekLine } from './today-model'
+import { dayAfter, sizeOf, spokenTarget, todayView, weekCells, weekLine } from './today-model'
 
 const lift = (name: string, sets = 3): Exercise => ({
   id: name.toLowerCase().replace(/\s+/g, '-'),
@@ -120,5 +120,19 @@ describe('weekCells', () => {
       now,
     )
     expect(weekLine(some)).toBe('2 of 3 planned days done.')
+  })
+})
+
+describe('spokenTarget', () => {
+  it('says the sets and the range in words', () => {
+    expect(spokenTarget(4, { repMin: 6, repMax: 10, loadType: 'weight' })).toBe('4 sets of 6 to 10')
+  })
+
+  it('says one set and a single count plainly', () => {
+    expect(spokenTarget(1, { repMin: 5, repMax: 5, loadType: 'bodyweight' })).toBe('1 set of 5')
+  })
+
+  it('names seconds for a timed lift', () => {
+    expect(spokenTarget(3, { repMin: 30, repMax: 45, loadType: 'time' })).toBe('3 sets of 30 to 45 seconds')
   })
 })

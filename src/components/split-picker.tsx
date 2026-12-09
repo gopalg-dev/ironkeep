@@ -7,10 +7,12 @@ import { ChipChoices } from '@/components/chip'
 import { DAY_LABEL, DayIcon } from '@/components/day-icon'
 import { IconButton } from '@/components/icon-button'
 import { Option } from '@/components/option'
+import { CARD_FILL, useSurface } from '@/components/surface'
 import { CAPTION, H3, NUMBER } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
+import { useRipple } from '@/components/use-ripple'
 import { WeekShape } from '@/components/week-shape'
 import { type SplitTemplate, splitInfos } from '@/lib/content'
 import { buildCustomDays } from '@/lib/day-blocks'
@@ -52,6 +54,9 @@ export function OwnDaysEditor({
   className?: string
 }) {
   const [open, setOpen] = useState<number | null>(null)
+  const ripple = useRipple()
+  // The days sit in the "Your own" option's card: they take the colour that stands out on it, on the page and in Settings' drawer.
+  const fill = CARD_FILL[useSurface()]
   return (
     <View className={cn('gap-2', className)}>
       {days.map((type, i) => (
@@ -63,7 +68,9 @@ export function OwnDaysEditor({
               accessibilityRole="button"
               accessibilityLabel={`Day ${i + 1}, ${DAY_LABEL[type]}. Change its kind`}
               onPress={() => setOpen(open === i ? null : i)}
-              className="h-11 flex-1 flex-row items-center gap-3 rounded-md bg-background px-3"
+              android_ripple={ripple}
+              // Clips the ripple to the rounded day.
+              className={cn('min-h-11 flex-1 flex-row items-center gap-3 overflow-hidden rounded-md px-3 py-1', fill)}
             >
               <DayIcon type={type} size="sm" />
               <Text className={H3}>{DAY_LABEL[type]}</Text>
@@ -97,6 +104,7 @@ export function OwnDaysEditor({
         <Button
           variant="ghost"
           size="sm"
+          className="h-auto min-h-9"
           disabled={days.length >= MAX_OWN_DAYS}
           onPress={() => onChange([...days, days[days.length - 1] ?? 'full'])}
         >
@@ -183,7 +191,7 @@ export function SplitPicker({
             <Button
               variant="ghost"
               size="sm"
-              className="mt-3 self-start"
+              className="mt-3 h-auto min-h-9 self-start"
               onPress={() => onOwnModeChange(keeping ? 'build' : 'keep')}
             >
               <Text className="font-semibold text-muted-foreground">

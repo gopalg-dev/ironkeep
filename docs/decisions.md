@@ -367,3 +367,85 @@ tap moving the row one place (the end arrow disabled), until another grip is tap
 reader gets Move up and Move down as actions on the grip, which reads its place ("2 of 6"), and hears the new place
 after a move. Every list built on `SortableRows` gets both. Chosen over a reorder mode in the day menu and a Position
 field in the editor: nothing new on screen until asked for, and the move happens where the row is.
+
+2026-12-08: done sets are filled, not tinted. The review measured Zen's done and open set tiles at 1.07:1 (green ink
+against grey ink on the same surface), so a lifter who cannot tell red from green could not tell them apart. At the
+user's call a done tile is filled with `success` and its numbers take `success-foreground` (4.57:1 or more against an
+open tile), rather than bringing back the tick. The workout card's set dots had the same fault (open dots 1.16:1 on the
+card), so each state got its own shape: done a filled green dot, the set being worked a wider ink pill, the rest a 2px
+outline ring. The ink "now" tile in Zen stays as approved; against a done tile it is 1.3 to 3.4:1 by theme, left for a
+later call. The swap drawer had drifted back to eight library lifts and 92% of the screen; it lists four again (as on
+2026-10-22). Zen's Weight and Reps pads became one adjustable control each, as the card's pads already were, through
+`adjustable()` in `src/components/stepper.ts`.
+
+2026-12-08: a screen reader reads a page in the order it is laid out. Android sorts views for TalkBack by where they are
+laid out, ignoring transforms: top first, then left, then the taller first. A day's exercises, all laid out at the top
+and moved by `translateY`, were read tallest first, and the page bar's buttons, drawn over a scroll view as high as the
+bar and taller, were read after the whole page. `SortableRows` now moves each row by its animated `top` (the glide runs
+in JS, 160 ms, only while a row moves), and the page bar is laid out a pixel above the scroll view and padded back by the
+same pixel, so nothing moves on screen. The bar's small name repeats the page's big title, so a screen reader skips it
+when the page has one. React Native's `experimental_accessibilityOrder` would say the order outright, but it sits behind
+a feature flag that is off.
+
+2026-12-08: a card knows what it sits on. A drawer and a dialog are card-coloured, so a card, a group's rows or an
+option in one took the same colour and vanished unless each caller remembered `tone="page"`. `NativeSheet` and `Dialog`
+now say they are raised (`src/components/surface.ts`), and `Row`, `Option`, `Card` and the library browser take the
+page's colour there by themselves, as the canvas's `.sheet .group` and `.sheet .option` already drew it. A card turns
+the surface over for what it holds, so a control in a card still stands out from it.
+
+2026-12-08: at a large font size a row puts its value under its name. From Android's 1.3 font scale (`useLargeText`), a
+row's body asks for three fifths of the width, and what follows it (a value, a button, the chevron) moves to a line of
+its own, aligned right, once it no longer fits beside it; a title may take three lines. Before, the value never shrank,
+so a name was squeezed to a few letters or broken mid-word. Today's two quiet buttons share one row in halves and drop
+their icons rather than stack, and the exercise editor's Save moves above Remove rather than breaking its words. Quiet
+text buttons (`BTN_GHOST`) and Zen's action buttons take a minimum height, not a fixed one. At the default size nothing
+changes.
+
+2026-12-08: Stats, Report and Share read the same to the eye and the ear. A calendar day says its type twice: the colour
+fills the cell, and the day type's glyph sits under the date, split in two when there were two sessions. Days before the
+user joined, and days ahead, show a faded number, so they no longer look like missed days; today's ring is drawn inside
+the cell, so its week keeps the grid. A screen reader hears each day as a date and the sessions done on it. On the body
+map, "partly" is stripes and "planned, not yet" an outline in the family's line colour, so the states differ by shape and
+not only by shade. Numbers are read with their labels, and arrows as "up" and "down", through one helper, `spoken()`.
+The lift table stacks the change under the best set so neither splits at large font sizes. The share card is a picture
+that leaves the app, so its two looks, Ink and Paper, come from their own tokens (`share-ink`, `share-paper`) that are
+the same in every theme: Ink stays dark when the app is light and the other way round, and its text keeps its size at
+any phone font size.
+
+2026-12-08: predictive back is on (`android.predictiveBackGestureEnabled: true`). It had been off since the first
+commit only because the Expo template writes `false`; no reason was recorded. Android 16 makes predictive back the
+default for apps targeting API 36 and calls the manifest opt-out temporary. React Native 0.88's `ReactActivity` takes
+back through an `OnBackPressedCallback`, so `BackHandler` (setup's step back), the Expo Router stacks, the `Dialog`
+modal and the native sheet's unsaved-changes guard still get back on release. react-native-screens 4 has no predictive
+back at the screen level, so stack pages show no peek; the Material bottom sheet follows the gesture.
+
+2026-12-08: Android touch feedback is the platform ripple, as Material expects. `useRipple` gives the shared pressables
+(Row, Option, IconButton, CheckOption, DayCell, DayField, the own-day rows, ChipChoices, Segmented, the reusables Button,
+patched in place, and the tab buttons) a bounded ripple drawn over the content. Its colour is a token: the text colour
+at 12%, or the page colour at 12% on ink and red fills, resolved through Uniwind so it follows the look. On Android it
+replaces the opacity dim and the reusables press tints; other platforms keep the dim. Rounded controls clip it with
+`overflow-hidden`; rows rely on their group. The system draws it only during a touch, and as an instant highlight when
+animations are removed, so it adds no motion at rest and no battery cost. Pressables inside feature files (set tiles,
+the report period, chart taps and a few others) keep the dim for now.
+
+2026-12-08: haptics proposed, not built. A short confirm when a set is ticked done, and a tick when a drag picks up or
+drops a row, through `View.performHapticFeedback` in a local module (no permission, no new dependency, follows the
+system touch-feedback setting), behind a Haptics switch in Settings. Waiting for the user's call.
+
+2026-12-08: fixes from the phone pass (Pixel 6a, Android 17). A drawer with unsaved edits now holds on a back gesture.
+Material's sheet hides itself before it asks, and with predictive back the gesture's shrink stayed on the sheet once
+the guard brought it back up, so Keep editing and Discard no longer sat under what was drawn. Expo UI is patched
+(`patches/@expo%2Fui@58.1.1.patch`, `askOnBackPress`): for such a drawer, back goes straight to the guard through the
+dialog's own back callback, with no shrink. A drawer with nothing to lose keeps Material's predictive back. A drawer
+now leaves by popping its own route, not the top one. A link opened while the Share drawer was up (from a
+notification or the widget) put a page above it; Back then popped that page and left the drawer's empty, see-through
+window over the app, eating every touch. A row glide that is cut short puts the row straight in its slot, and rows
+return to their slots when the screen is shown again: once, the Plan list drew a row at its old place while the order
+and every label had it at the new one. Large text starts at Android's 1.3 preset, which the phone reports as a float a
+hair under 1.3. The Finish effort tiles go two to a line at large text, so no label breaks mid-word. The Swap drawer's
+library list, before a search, shows lifts for the same muscle, as the canvas draws it. The Menu's Report row names the
+week the report opens on, the last finished one. Leaving the app during a workout no longer logs a keep-awake rejection. At 2× text, Today's lifts and its weigh-in row kept their value
+beside a name squeezed to a few letters: a row's body could shrink, and Yoga then narrows a shrinkable body on the line
+beside a value that cannot shrink instead of wrapping the value (Settings wrapped only because its values shrink). The
+body no longer shrinks at large text, so it holds three fifths of the row in every list. Expo and five packages moved to
+the patch releases Expo Doctor asks for, and the Expo UI patch moved with `@expo/ui` to 58.1.1.

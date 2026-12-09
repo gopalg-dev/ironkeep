@@ -14,6 +14,7 @@ import { Text } from '@/components/ui/text'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { errorMessage } from '@/lib/format'
 import { highlights, shareCardContent } from '@/lib/logic/share-card'
+import { spoken } from '@/lib/spoken'
 import { cn } from '@/lib/utils'
 import { getShare } from './share-handoff'
 import { shareReportImage } from './share-report-image'
@@ -21,12 +22,28 @@ import { shareReportImage } from './share-report-image'
 type Look = 'ink' | 'paper'
 
 /**
- * The card's two looks, as round swatches. The picked one is ringed outside its edge, so the ring shows on the ink
- * swatch too; the paper swatch keeps a muted outline so it stands off the drawer in a dark theme.
+ * The card's two looks: dark ink and white paper, the same in every theme (the share tokens), since the card is a
+ * picture that leaves the app. Each is offered as a round swatch with a muted outline, so both stand off the drawer in
+ * a light and a dark theme; the picked one is ringed outside its edge. `card` is the card's surface (paper keeps an
+ * edge on a white drawer), `ink` its text, `empty` a day's tick without a session.
  */
-const LOOKS: readonly { value: Look; label: string; className: string }[] = [
-  { value: 'ink', label: 'Ink', className: 'bg-foreground' },
-  { value: 'paper', label: 'Paper', className: 'border border-muted-foreground bg-card' },
+const LOOKS: readonly { value: Look; label: string; swatch: string; card: string; ink: string; empty: string }[] = [
+  {
+    value: 'ink',
+    label: 'Ink',
+    swatch: 'bg-share-ink',
+    card: 'bg-share-ink',
+    ink: 'text-share-ink-foreground',
+    empty: 'bg-share-ink-foreground opacity-30',
+  },
+  {
+    value: 'paper',
+    label: 'Paper',
+    swatch: 'bg-share-paper',
+    card: 'border border-border bg-share-paper',
+    ink: 'text-share-paper-foreground',
+    empty: 'bg-share-paper-foreground opacity-10',
+  },
 ]
 
 /** Preview and share the selected report card as a PNG through the phone's share sheet. */
@@ -47,9 +64,17 @@ export function ShareScreen() {
     who: '',
   }
   const unit = period.kind === 'week' ? 'week' : 'month'
-  const ink = look === 'ink'
-  const fg = ink ? 'text-background' : 'text-foreground'
-  const dim = ink ? 'text-background opacity-70' : 'text-muted-foreground'
+  const style = LOOKS.find((l) => l.value === look) ?? LOOKS[0]
+  const fg = style.ink
+  const dim = cn(style.ink, 'opacity-70')
+  const corner = card.bodyweight ? card.bodyweight.value : `${report.sets.now} hard sets`
+  // The preview is one picture to a screen reader: what the card says, in words.
+  const said = [
+    card.title,
+    `${card.sessions.value} ${card.sessions.label}`,
+    ...(card.win ? [card.win.caption, card.win.big, card.win.small] : []),
+    corner,
+  ]
 
   async function share(): Promise<void> {
     if (sharingRef.current || !ready || !cardRef.current) return
@@ -69,50 +94,59 @@ export function ShareScreen() {
     <SheetBody>
       <SheetHeader title={`Share your ${unit}`} />
       <View className="items-center">
+        {/* The card is a picture of a fixed size, so its text keeps its size at any phone font size. */}
         <View
           ref={cardRef}
           collapsable={false}
           onLayout={() => setReady(true)}
+          accessible
           accessibilityRole="image"
-          accessibilityLabel="Share card preview"
-          className={cn(
-            'h-67.5 w-54 justify-between rounded-xl p-5',
-            ink ? 'bg-foreground' : 'border border-border bg-card',
-          )}
+          accessibilityLabel={`Share card: ${spoken(said.join(', '))}`}
+          className={cn('h-67.5 w-54 justify-between rounded-xl p-5', style.card)}
         >
           <View className="gap-1">
-            <Text className={cn('text-xs font-semibold', dim)}>{card.title}</Text>
+            <Text allowFontScaling={false} className={cn('text-xs font-semibold', dim)}>
+              {card.title}
+            </Text>
             <View className="flex-row items-baseline">
-              <Text className={cn('text-5xl font-condensed-semibold leading-none tabular-nums', fg)}>
+              <Text
+                allowFontScaling={false}
+                className={cn('text-5xl font-condensed-semibold leading-none tabular-nums', fg)}
+              >
                 {card.sessions.value}
               </Text>
-              <Text className={cn('ml-1.5 text-base font-semibold', dim)}>{card.sessions.label}</Text>
+              <Text allowFontScaling={false} className={cn('ml-1.5 text-base font-semibold', dim)}>
+                {card.sessions.label}
+              </Text>
             </View>
             <View className="mt-1 flex-row gap-1">
               {days.map((d) => (
                 <View
                   key={d.key}
-                  className={cn(
-                    'h-1.5 flex-1 rounded-sm',
-                    d.dayType ? dayColourClass(d.dayType) : ink ? 'bg-background opacity-30' : 'bg-secondary',
-                  )}
+                  className={cn('h-1.5 flex-1 rounded-sm', d.dayType ? dayColourClass(d.dayType) : style.empty)}
                 />
               ))}
             </View>
           </View>
           {card.win ? (
             <View className="gap-1">
-              <Text className={cn('text-xs font-semibold', dim)}>{card.win.caption}</Text>
-              <Text className={cn('text-2xl font-condensed-semibold', fg)} numberOfLines={2}>
+              <Text allowFontScaling={false} className={cn('text-xs font-semibold', dim)}>
+                {card.win.caption}
+              </Text>
+              <Text allowFontScaling={false} className={cn('text-2xl font-condensed-semibold', fg)} numberOfLines={2}>
                 {card.win.big}
               </Text>
-              <Text className={cn('text-xs font-semibold', dim)}>{card.win.small}</Text>
+              <Text allowFontScaling={false} className={cn('text-xs font-semibold', dim)}>
+                {card.win.small}
+              </Text>
             </View>
           ) : null}
           <View className="flex-row items-center justify-between">
-            <Text className={cn('text-xs font-bold', fg)}>IronKeep</Text>
-            <Text className={cn('text-xs font-semibold', dim)}>
-              {card.bodyweight ? card.bodyweight.value : `${report.sets.now} hard sets`}
+            <Text allowFontScaling={false} className={cn('text-xs font-bold', fg)}>
+              IronKeep
+            </Text>
+            <Text allowFontScaling={false} className={cn('text-xs font-semibold', dim)}>
+              {corner}
             </Text>
           </View>
         </View>
@@ -137,7 +171,7 @@ export function ShareScreen() {
               look === l.value ? 'border-foreground' : 'border-transparent',
             )}
           >
-            <View className={cn('size-11 rounded-full', l.className)} />
+            <View className={cn('size-11 rounded-full border border-muted-foreground', l.swatch)} />
           </ToggleGroupItem>
         ))}
       </ToggleGroup>

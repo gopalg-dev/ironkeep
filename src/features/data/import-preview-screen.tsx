@@ -4,14 +4,16 @@ import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 
 import { BTN, BTN_TEXT } from '@/components/button-styles'
+import { Card } from '@/components/card'
 import { DayIcon } from '@/components/day-icon'
 import { IconButton } from '@/components/icon-button'
 import { BigTitle } from '@/components/page-bar'
 import { ReplaceDialog } from '@/components/replace-dialog'
 import { Group, Row, RowBody, RowSub, RowTitle, RowValue } from '@/components/row'
 import { Screen } from '@/components/screen'
+import { SectionTitle } from '@/components/section-title'
 import { Stat } from '@/components/stat-tile'
-import { BODY, CAPTION, NUMBER, SECONDARY, TITLE } from '@/components/typography'
+import { BODY, NUMBER, SECONDARY, TITLE } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
@@ -169,14 +171,14 @@ export function ImportPreviewScreen() {
       </BigTitle>
       <Text className={cn(SECONDARY, NUMBER, 'mt-2')}>{subtitle}</Text>
 
-      <Group className="mt-4 p-4">
+      <Card className="mt-4">
         <View className="flex-row gap-2">
           <Stat value={preview.sessions.toLocaleString()} label="sessions" />
           <Stat value={preview.sets.toLocaleString()} label="sets" />
           <Stat value={preview.weighIns.toLocaleString()} label="weigh-ins" />
           <Stat value={preview.tapeDays.toLocaleString()} label="tapes" />
         </View>
-      </Group>
+      </Card>
 
       <Group className="mt-2">
         {!isBackup ? (
@@ -213,7 +215,7 @@ export function ImportPreviewScreen() {
 
       {warnings.length > 0 ? (
         <>
-          <Text className={cn(CAPTION, 'mt-6 px-1')}>Check these rows</Text>
+          <SectionTitle className="mt-6">Check these rows</SectionTitle>
           <Group className="mt-2">
             {warnings.slice(0, 20).map((w) => {
               const row = `Row ${w.row.toLocaleString()}`

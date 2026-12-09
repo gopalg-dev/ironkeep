@@ -3,7 +3,7 @@ import { Trash2 } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 
-import { BTN, BTN_DANGER, BTN_TEXT } from '@/components/button-styles'
+import { BTN, BTN_DANGER, BTN_GHOST, BTN_GHOST_TEXT, BTN_TEXT } from '@/components/button-styles'
 import { Dialog } from '@/components/dialog'
 import { BODY, H2 } from '@/components/typography'
 import { Button } from '@/components/ui/button'
@@ -86,8 +86,8 @@ export function SessionEditorScreen() {
             <Icon as={Trash2} className="size-4.5 text-white" />
             <Text className={cn(BTN_TEXT, 'text-white')}>{DELETE}</Text>
           </Button>
-          <Button variant="ghost" className="h-12" onPress={() => setAskDelete(false)}>
-            <Text className="text-lg font-semibold text-foreground">Keep it</Text>
+          <Button variant="ghost" className={BTN_GHOST} onPress={() => setAskDelete(false)}>
+            <Text className={BTN_GHOST_TEXT}>Keep it</Text>
           </Button>
         </View>
       </Dialog>

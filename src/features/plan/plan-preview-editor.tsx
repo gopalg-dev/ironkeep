@@ -69,6 +69,7 @@ export function PlanPreviewEditor({ parsed, onChange }: { parsed: ParsedPlan; on
               <Button
                 key={type}
                 variant={type === day.type ? 'default' : 'ghost'}
+                className="h-auto min-h-10"
                 accessibilityState={{ selected: type === day.type }}
                 onPress={() =>
                   onChange({ ...parsed, days: parsed.days.map((d) => (d.id === day.id ? { ...d, type } : d)) })
@@ -134,6 +135,7 @@ export function PlanPreviewEditor({ parsed, onChange }: { parsed: ParsedPlan; on
                   <Button
                     key={muscle}
                     variant={exercise.muscle === muscle ? 'default' : 'ghost'}
+                    className="h-auto min-h-10"
                     onPress={() => patch(day.id, exercise.id, { muscle })}
                   >
                     <Text>{MUSCLE_LABEL[muscle]}</Text>

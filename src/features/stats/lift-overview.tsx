@@ -10,14 +10,10 @@ import { chartDay, chartPosition, timeAxis, valueAxis } from '@/lib/chart-scale'
 import { shortDate } from '@/lib/format'
 import { liftTrendDuration, TREND_LABEL, type Trend } from '@/lib/logic/trend'
 import { fmtSet, fmtWeight } from '@/lib/logic/units'
+import { spoken } from '@/lib/spoken'
 import type { Units } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { bigSet, changeOf, type LiftData, liftValue, weekLabel } from './stats-model'
-
-/** The history table's columns: the week, the best set, and the change, right-aligned. */
-const WEEK_COL = 'flex-[1.2]'
-const SET_COL = 'flex-1'
-const CHANGE_COL = 'w-20 text-right'
 
 export function LiftOverview({
   lifts,
@@ -55,20 +51,20 @@ function LiftCard({ lift, trend, units, now }: { lift: LiftData; trend: Trend; u
     .join(' ')
   const duration = liftTrendDuration(weeks, now)
   const intentLabel = ex.intent === 'maintain' ? (trend === 'stuck' ? 'Maintaining' : 'Maintain goal') : ''
+  const latestSet = fmtSet(ex.loadType, latest, units)
+  const weeksText = `${duration} ${duration === 1 ? 'week' : 'weeks'}`
   return (
     <View className="rounded-xl bg-card p-4">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${ex.name}, ${TREND_LABEL[trend]} for ${duration} weeks${intentLabel ? `, ${intentLabel}` : ''}`}
+        accessibilityLabel={`${ex.name}, ${spoken(latestSet)}, ${TREND_LABEL[trend]} for ${weeksText}${intentLabel ? `, ${intentLabel}` : ''}`}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((v) => !v)}
         className="min-h-14 flex-row items-center justify-between gap-3"
       >
         <View className="min-w-0 flex-1">
           <Text className={H2}>{ex.name}</Text>
-          <Text
-            className={CAPTION}
-          >{`${fmtSet(ex.loadType, latest, units)} · ${TREND_LABEL[trend]} ${duration} ${duration === 1 ? 'week' : 'weeks'}`}</Text>
+          <Text className={CAPTION}>{`${latestSet} · ${TREND_LABEL[trend]} ${weeksText}`}</Text>
           {intentLabel ? <Text className={CAPTION}>{intentLabel}</Text> : null}
         </View>
         <Svg width={72} height={32} aria-hidden>
@@ -77,8 +73,10 @@ function LiftCard({ lift, trend, units, now }: { lift: LiftData; trend: Trend; u
       </Pressable>
       {open ? (
         <View className="mt-3 gap-3">
-          <Text className="text-4xl font-condensed-semibold tabular-nums text-foreground">{`${big.value} ${big.unit}`}</Text>
-          <Text className={SECONDARY}>{big.line}</Text>
+          <View accessible accessibilityLabel={`${big.value} ${big.unit}, ${spoken(big.line)}`} className="gap-3">
+            <Text className="text-4xl font-condensed-semibold tabular-nums text-foreground">{`${big.value} ${big.unit}`}</Text>
+            <Text className={SECONDARY}>{big.line}</Text>
+          </View>
           <LineChart
             points={weeks.map((p) => ({ date: p.date, value: liftValue(ex.loadType, p) }))}
             accentClassName={dayLineClass(ex.type)}
@@ -87,12 +85,15 @@ function LiftCard({ lift, trend, units, now }: { lift: LiftData; trend: Trend; u
             format={ex.loadType === 'weight' ? fmtWeight : String}
             accessibilityLabel={`${ex.name}, ${weeks.length} weeks of history`}
           />
-          {/* The web's table: a head, then a week a row, with fixed columns so the figures line up. */}
+          {/*
+           * The web's table, a week a row: the week and its date on the left, the best set and its change against the
+           * week before on the right. Two lines on each side, so the set never breaks at a large font size; each row
+           * is read as one line.
+           */}
           <View>
-            <View className="flex-row items-end gap-3 border-border border-b pb-2">
-              <Text className={cn(CAPTION, WEEK_COL)}>Week</Text>
-              <Text className={cn(CAPTION, SET_COL)}>Best set</Text>
-              <Text className={cn(CAPTION, CHANGE_COL)}>Change</Text>
+            <View className="flex-row items-end justify-between gap-3 border-border border-b pb-2">
+              <Text className={CAPTION}>Week</Text>
+              <Text className={cn(CAPTION, 'text-right')}>Best set</Text>
             </View>
             {weeks
               .slice(-8)
@@ -100,21 +101,26 @@ function LiftCard({ lift, trend, units, now }: { lift: LiftData; trend: Trend; u
               .map((point, i, all) => {
                 const before = all[i + 1]
                 const change = before ? changeOf(ex.loadType, before, point, units) : null
+                const when = weekLabel(point.week, now)
+                const date = shortDate(`${point.week}T12:00:00`)
+                const set = fmtSet(ex.loadType, point, units)
                 return (
                   <View
                     key={point.week}
+                    accessible
+                    accessibilityLabel={`${when}, ${date}, ${spoken(set)}${change ? `, ${change.text}` : ''}`}
                     className={cn('flex-row items-center gap-3 py-2.5', i < all.length - 1 && 'border-border border-b')}
                   >
-                    <View className={WEEK_COL}>
-                      <Text className={BODY}>{weekLabel(point.week, now)}</Text>
-                      <Text className={CAPTION}>{shortDate(`${point.week}T12:00:00`)}</Text>
+                    <View className="min-w-0 flex-1">
+                      <Text className={BODY}>{when}</Text>
+                      <Text className={CAPTION}>{date}</Text>
                     </View>
-                    <Text className={cn(BODY, NUMBER, SET_COL)}>{fmtSet(ex.loadType, point, units)}</Text>
-                    <Text
-                      className={cn(BODY, NUMBER, CHANGE_COL, change?.up ? 'text-success' : 'text-muted-foreground')}
-                    >
-                      {change ? change.text : '–'}
-                    </Text>
+                    <View className="shrink-0 items-end">
+                      <Text className={cn(BODY, NUMBER)}>{set}</Text>
+                      <Text className={cn(CAPTION, NUMBER, change?.up && 'text-success')}>
+                        {change ? change.text : '–'}
+                      </Text>
+                    </View>
                   </View>
                 )
               })}

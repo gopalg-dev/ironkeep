@@ -15,15 +15,17 @@ import {
 import { useCallback, useState } from 'react'
 import { View } from 'react-native'
 
-import { BTN, BTN_SM2, BTN_SM2_TEXT, BTN_TEXT } from '@/components/button-styles'
+import { BTN, BTN_GHOST, BTN_GHOST_TEXT, BTN_SM2, BTN_SM2_TEXT, BTN_TEXT } from '@/components/button-styles'
+import { Card } from '@/components/card'
 import { Dialog } from '@/components/dialog'
 import { IconButton } from '@/components/icon-button'
 import { INPUT } from '@/components/input-styles'
 import { BigTitle } from '@/components/page-bar'
 import { Group, Row, RowBody, RowSub, RowTitle } from '@/components/row'
 import { Screen } from '@/components/screen'
+import { SectionTitle } from '@/components/section-title'
 import { Stat } from '@/components/stat-tile'
-import { BODY, CAPTION, H2, NUMBER, SECONDARY, TITLE } from '@/components/typography'
+import { BODY, H2, NUMBER, SECONDARY, TITLE } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Input } from '@/components/ui/input'
@@ -179,17 +181,17 @@ export function DataScreen() {
         </Text>
       </BigTitle>
 
-      <Group className="mt-4 p-4">
+      <Card className="mt-4">
         <View className="flex-row gap-2">
           <Stat value={counts.sessions.toLocaleString()} label="sessions" />
           <Stat value={counts.sets.toLocaleString()} label="sets" />
           <Stat value={String(counts.months)} label="months" />
         </View>
         <Text className={cn(SECONDARY, NUMBER, 'mt-3')}>{backupLine}</Text>
-      </Group>
+      </Card>
       {problem ? <Text className={cn(BODY, 'mt-3 px-1 text-destructive')}>{problem}</Text> : null}
 
-      <Text className={cn(CAPTION, 'mt-6 px-1')}>Export</Text>
+      <SectionTitle className="mt-6">Export</SectionTitle>
       <Group className="mt-2">
         <ExportRow
           icon={FileJson}
@@ -242,7 +244,7 @@ export function DataScreen() {
         </Row>
       </Group>
 
-      <Text className={cn(CAPTION, 'mt-6 px-1')}>Import</Text>
+      <SectionTitle className="mt-6">Import</SectionTitle>
       <Group className="mt-2">
         <Row tall accessibilityLabel={IMPORT_FILE} onPress={importFile}>
           <Icon as={Upload} strokeWidth={1.75} className="size-5.5 text-foreground" />
@@ -282,8 +284,8 @@ export function DataScreen() {
             <Icon as={Mail} className="size-4.5 text-primary-foreground" />
             <Text className={BTN_TEXT}>Send the backup</Text>
           </Button>
-          <Button variant="ghost" className="h-12" onPress={() => setAskEmail(false)}>
-            <Text className="text-lg font-semibold text-foreground">Cancel</Text>
+          <Button variant="ghost" className={BTN_GHOST} onPress={() => setAskEmail(false)}>
+            <Text className={BTN_GHOST_TEXT}>Cancel</Text>
           </Button>
         </View>
       </Dialog>
@@ -314,7 +316,13 @@ function ExportRow({
         <RowTitle>{title}</RowTitle>
         <RowSub>{sub}</RowSub>
       </RowBody>
-      <Button variant={primary ? 'default' : 'secondary'} className={BTN_SM2} disabled={busy} onPress={onPress}>
+      <Button
+        variant={primary ? 'default' : 'secondary'}
+        className={BTN_SM2}
+        accessibilityLabel={`Share ${title}`}
+        disabled={busy}
+        onPress={onPress}
+      >
         <Icon as={Share2} className={cn('size-4', primary ? 'text-primary-foreground' : 'text-foreground')} />
         <Text className={cn(BTN_SM2_TEXT, !primary && 'text-foreground')}>Share</Text>
       </Button>

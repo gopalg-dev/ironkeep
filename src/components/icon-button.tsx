@@ -1,7 +1,9 @@
 import type { LucideIcon } from 'lucide-react-native'
 import { Pressable, type PressableProps } from 'react-native'
 
+import { pressDim } from '@/components/press-feedback'
 import { Icon } from '@/components/ui/icon'
+import { useRipple } from '@/components/use-ripple'
 import { cn } from '@/lib/utils'
 
 type Tone = 'surface' | 'soft' | 'ghost'
@@ -39,13 +41,17 @@ export function IconButton({
   iconClassName,
   ...props
 }: IconButtonProps) {
+  const ripple = useRipple()
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       hitSlop={size === 'lg' ? 0 : size === 'md' ? 4 : 8}
+      android_ripple={ripple}
+      // Clips the ripple to the circle.
       className={cn(
-        'items-center justify-center rounded-full active:opacity-70',
+        'items-center justify-center overflow-hidden rounded-full',
+        pressDim('active:opacity-70'),
         TONE[tone],
         SIZE[size].button,
         className,

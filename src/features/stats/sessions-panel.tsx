@@ -4,18 +4,22 @@ import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react-native'
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import Svg from 'react-native-svg'
-import { dayColourClass, dayInkClass, familyColourClass } from '@/components/day-icon'
+import { DayCell } from '@/components/day-cell'
+import { familyColourClass } from '@/components/day-icon'
 import { IconButton } from '@/components/icon-button'
+import { pressDim } from '@/components/press-feedback'
 import { Stat } from '@/components/stat-tile'
 import { TokenLine, TokenRect } from '@/components/svg-tokens'
 import { BIG_NUMBER, CAPTION, H2, HERO_FONT_CAP, NUMBER, SECONDARY } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
+import { useRipple } from '@/components/use-ripple'
 import type { StatsData } from '@/db/repo'
 import * as repo from '@/db/repo'
 import { axisNumber, valueAxis } from '@/lib/chart-scale'
 import { monthYear, shortDate } from '@/lib/format'
+import { sessionNamesByDay } from '@/lib/logic/day-names'
 import { DELOAD_NOTE, deloadHint, effortThisWeek } from '@/lib/logic/effort'
 import {
   type CalendarDay,
@@ -28,6 +32,7 @@ import {
   weekTotals,
 } from '@/lib/logic/stats'
 import { plannedPerWeek } from '@/lib/logic/summary'
+import { spokenDay } from '@/lib/spoken'
 import type { Muscle } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { BodyMap } from './body-map'
@@ -55,6 +60,7 @@ export function SessionsPanel({ data, onChanged }: { data: StatsData; onChanged:
   const now = new Date()
   const { plan, workouts, settings } = data
   const [offset, setOffset] = useState(0)
+  const ripple = useRipple()
   const [week, setWeek] = useState<string | null>(null)
   const weekAt = week ? new Date(`${week}T12:00:00`) : now
   const ramped = plan.days.reduce((n, d) => n + d.exercises.filter((e) => e.ramp).length, 0)
@@ -81,6 +87,7 @@ export function SessionsPanel({ data, onChanged }: { data: StatsData; onChanged:
   const weeks = monthCalendar(workouts, now, month, settings.joinedAt)
   const done = sessionsInWeek(workouts, weekAt)
   const planned = plannedPerWeek(plan, settings)
+  const ofPlanned = `of ${planned} ${planned === 1 ? 'session' : 'sessions'}`
   const totals = weekTotals(workouts, weekAt)
   const line = thisWeekLine(weeklyStreak(workouts, now), effortThisWeek(workouts, weekAt))
   const rows = hardSetRows(volumeByMuscleInWeek(workouts, weekAt), plannedVolumeByMuscle(plan, settings.trainingAge))
@@ -92,6 +99,7 @@ export function SessionsPanel({ data, onChanged }: { data: StatsData; onChanged:
   )
   const volumeMaximum = volumeAxis.domain[1]
   const todayKey = dayKey(now)
+  const names = sessionNamesByDay(workouts)
 
   const daySessions = dayOpen ? sessionsOnDay(workouts, dayOpen) : []
   const openSession = (id: string) => {
@@ -120,13 +128,11 @@ export function SessionsPanel({ data, onChanged }: { data: StatsData; onChanged:
             <Text>Back to this week</Text>
           </Button>
         ) : null}
-        <View className="flex-row items-baseline">
+        <View accessible accessibilityLabel={`${done} ${ofPlanned}`} className="flex-row items-baseline">
           <Text maxFontSizeMultiplier={HERO_FONT_CAP} className={BIG_NUMBER}>
             {done}
           </Text>
-          <Text className={cn('ml-1 text-xl font-semibold text-muted-foreground', NUMBER)}>
-            {`of ${planned} ${planned === 1 ? 'session' : 'sessions'}`}
-          </Text>
+          <Text className={cn('ml-1 shrink text-xl font-semibold text-muted-foreground', NUMBER)}>{ofPlanned}</Text>
         </View>
         {line ? <Text className={cn(SECONDARY, NUMBER, 'mt-2')}>{line}</Text> : null}
         <View className="mt-4 flex-row gap-2">
@@ -151,9 +157,10 @@ export function SessionsPanel({ data, onChanged }: { data: StatsData; onChanged:
           accessibilityRole="button"
           accessibilityLabel={`${monthYear(month)}, change month`}
           onPress={jumpToMonth}
-          className="flex-row items-center gap-2 active:opacity-70"
+          android_ripple={ripple}
+          className={cn('shrink flex-row items-center gap-2 overflow-hidden rounded-md', pressDim('active:opacity-70'))}
         >
-          <Text className={H2}>{monthYear(month)}</Text>
+          <Text className={cn(H2, 'shrink')}>{monthYear(month)}</Text>
           <Icon as={CalendarDays} className="size-4.5 text-muted-foreground" />
         </Pressable>
         <View className="flex-row gap-2">
@@ -178,30 +185,44 @@ export function SessionsPanel({ data, onChanged }: { data: StatsData; onChanged:
         </View>
       </View>
       <View className="mt-3 gap-1.5">
-        <View className="flex-row gap-1.5">
+        {/* Each day says its weekday, so the letters are left out of what a screen reader reads. */}
+        <View className="flex-row gap-1.5" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {WEEKDAYS.map((w, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: two Tuesdays and two Saturdays share a letter
-            <Text key={i} className="h-5 flex-1 text-center text-xs font-semibold text-muted-foreground">
+            <Text key={i} className="min-h-5 flex-1 text-center text-xs font-semibold text-muted-foreground">
               {w}
             </Text>
           ))}
         </View>
         {weeks.map((week) => (
           <View key={week.start} className="flex-row gap-1.5">
-            {week.days.map((day, i) =>
-              day ? (
-                <Cell key={day.date} day={day} today={day.date === todayKey} onPress={() => openDay(day)} />
-              ) : (
+            {week.days.map((day, i) => {
+              if (!day)
                 // biome-ignore lint/suspicious/noArrayIndexKey: an empty slot before the 1st or after the last day
-                <View key={`blank-${i}`} className="h-10 flex-1" />
-              ),
-            )}
+                return <View key={`blank-${i}`} className="flex-1" />
+              const today = day.date === todayKey
+              return (
+                <DayCell
+                  key={day.date}
+                  day={day.dayOfMonth}
+                  types={day.types}
+                  today={today}
+                  out={day.future || day.before}
+                  label={spokenDay(new Date(day.iso), names.get(day.date) ?? [], {
+                    today,
+                    before: day.before,
+                    ahead: day.future,
+                  })}
+                  onPress={() => openDay(day)}
+                />
+              )
+            })}
           </View>
         ))}
       </View>
 
       <View className="mt-8 flex-row items-center justify-between gap-3">
-        <Text accessibilityRole="header" className={H2}>
+        <Text accessibilityRole="header" className={cn(H2, 'shrink')}>
           {week ? `Hard sets, week of ${shortDate(weekAt.toISOString())}` : 'Hard sets this week'}
         </Text>
         <Text className={cn(SECONDARY, NUMBER)}>{hardSetsTotal(rows)}</Text>
@@ -274,43 +295,5 @@ export function SessionsPanel({ data, onChanged }: { data: StatsData; onChanged:
         </View>
       ) : null}
     </View>
-  )
-}
-
-/**
- * One day of the month (canvas `.cal .c`): quiet when nothing happened, on the surface with one
- * session, painted in the day's colour (two colours for two sessions), outlined for today, dimmed
- * before the user joined; days ahead are out of reach.
- */
-function Cell({ day, today, onPress }: { day: CalendarDay; today: boolean; onPress: () => void }) {
-  const first = day.types[0]
-  const second = day.types[1]
-  const off = day.future || day.before
-  const label = `${day.dayOfMonth}${day.types.length > 0 ? `, ${day.types.length === 1 ? 'session' : `${day.types.length} sessions`}` : ''}`
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: off }}
-      disabled={off}
-      onPress={onPress}
-      className={cn(
-        'h-11 flex-1 items-center justify-center overflow-hidden rounded-sm',
-        first ? dayColourClass(first) : day.types.length > 0 && 'bg-card',
-        today && 'border-2 border-foreground',
-        !off && 'active:opacity-80',
-      )}
-    >
-      {second ? <View className={cn('absolute inset-x-0 bottom-0 h-1/2', dayColourClass(second))} /> : null}
-      <Text
-        className={cn(
-          'text-base font-semibold',
-          NUMBER,
-          first ? dayInkClass(first) : day.before ? 'text-border' : 'text-muted-foreground',
-        )}
-      >
-        {day.dayOfMonth}
-      </Text>
-    </Pressable>
   )
 }

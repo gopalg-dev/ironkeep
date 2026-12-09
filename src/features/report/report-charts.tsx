@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import Svg from 'react-native-svg'
 import { BarChart } from '@/components/bar-chart'
-import { dayColourClass, dayInkClass } from '@/components/day-icon'
+import { DayCell } from '@/components/day-cell'
 import { LineChart } from '@/components/line-chart'
 import { Segmented } from '@/components/segmented'
 import { TokenRect } from '@/components/svg-tokens'
@@ -13,10 +13,12 @@ import { EFFORT_LABEL, EFFORTS } from '@/lib/logic/effort'
 import { beforeLabel, type HistoryPoint, type PeriodDay, type PeriodKind, type Report } from '@/lib/logic/report'
 import { MUSCLE_LABEL } from '@/lib/logic/stats'
 import { fmtWeight } from '@/lib/logic/units'
+import { spokenDay } from '@/lib/spoken'
 import type { Units } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
-export function ReportCalendar({ days }: { days: PeriodDay[] }) {
+/** The period's days as a calendar on the card: the slots before the first day and after the last stay blank. */
+export function ReportCalendar({ days, names }: { days: PeriodDay[]; names: Map<string, string[]> }) {
   const offset = ((days[0]?.date.getDay() ?? 1) + 6) % 7
   const cells = [
     ...Array.from({ length: offset }, (_, i) => ({ key: `padding-${i}`, day: null })),
@@ -28,23 +30,19 @@ export function ReportCalendar({ days }: { days: PeriodDay[] }) {
     <View className="mt-4 gap-1.5">
       {weeks.map((week) => (
         <View key={week[0].key} className="flex-row gap-1.5">
-          {week.map(({ key, day }) => (
-            <View
-              key={key}
-              className={cn(
-                'h-10 flex-1 items-center justify-center rounded-sm',
-                day?.dayType ? dayColourClass(day.dayType) : 'bg-secondary',
-              )}
-              accessible
-              accessibilityLabel={
-                day ? `${day.key}, ${day.dayTypes.length} sessions${day.dayName ? `, ${day.dayName}` : ''}` : undefined
-              }
-            >
-              <Text className={cn(CAPTION, NUMBER, day?.dayType ? dayInkClass(day.dayType) : 'text-foreground')}>
-                {day?.date.getDate() ?? ''}
-              </Text>
-            </View>
-          ))}
+          {week.map(({ key, day }) =>
+            day ? (
+              <DayCell
+                key={key}
+                on="card"
+                day={day.date.getDate()}
+                types={day.dayTypes}
+                label={spokenDay(day.date, names.get(day.key) ?? [])}
+              />
+            ) : (
+              <View key={key} className="flex-1" importantForAccessibility="no" />
+            ),
+          )}
         </View>
       ))}
     </View>
@@ -75,7 +73,9 @@ export function ReportCharts({
   return (
     <View className="mt-6 gap-6">
       <View className="gap-3 rounded-xl bg-card p-4">
-        <Text className={H2}>{kind === 'week' ? 'Last 8 weeks' : 'Last 6 months'}</Text>
+        <Text accessibilityRole="header" className={H2}>
+          {kind === 'week' ? 'Last 8 weeks' : 'Last 6 months'}
+        </Text>
         <Segmented
           options={[
             { value: 'sessions', label: 'Sessions' },
@@ -96,7 +96,10 @@ export function ReportCharts({
         />
       </View>
       <View className="gap-3 rounded-xl bg-card p-4">
-        <Text className={H2}>{`Hard sets${kind === 'month' ? ' a week' : ''} per muscle`}</Text>
+        <Text
+          accessibilityRole="header"
+          className={H2}
+        >{`Hard sets${kind === 'month' ? ' a week' : ''} per muscle`}</Text>
         <Text className={CAPTION}>{`This period / ${beforeLabel(kind)}`}</Text>
         <View className="flex-row justify-between">
           {muscleAxis.ticks.map((tick) => (
@@ -133,15 +136,23 @@ export function ReportCharts({
         })}
       </View>
       <View className="gap-3 rounded-xl bg-card p-4">
-        <Text className={H2}>Effort</Text>
-        {EFFORTS.map((effort, i) => (
-          <View key={effort} className="flex-row justify-between">
-            <Text className={SECONDARY}>{EFFORT_LABEL[effort]}</Text>
-            <Text
-              className={NUMBER}
-            >{`${report.effort.counts[i]}, ${beforeLabel(kind)} ${report.effort.prevCounts[i]}`}</Text>
-          </View>
-        ))}
+        <Text accessibilityRole="header" className={H2}>
+          Effort
+        </Text>
+        {EFFORTS.map((effort, i) => {
+          const counts = `${report.effort.counts[i]}, ${beforeLabel(kind)} ${report.effort.prevCounts[i]}`
+          return (
+            <View
+              key={effort}
+              accessible
+              accessibilityLabel={`${EFFORT_LABEL[effort]}, ${counts}`}
+              className="flex-row items-baseline justify-between gap-3"
+            >
+              <Text className={cn(SECONDARY, 'shrink')}>{EFFORT_LABEL[effort]}</Text>
+              <Text className={cn(NUMBER, 'shrink text-right')}>{counts}</Text>
+            </View>
+          )
+        })}
         {report.effort.left !== undefined ? (
           <Text
             className={SECONDARY}
@@ -150,7 +161,9 @@ export function ReportCharts({
       </View>
       {weights.length > 0 ? (
         <View className="gap-3 rounded-xl bg-card p-4">
-          <Text className={H2}>Bodyweight</Text>
+          <Text accessibilityRole="header" className={H2}>
+            Bodyweight
+          </Text>
           <LineChart
             points={weights}
             unit={units}

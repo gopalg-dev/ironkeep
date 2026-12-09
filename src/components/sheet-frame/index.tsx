@@ -3,7 +3,10 @@ import { useEffect, useState } from 'react'
 
 import type { SheetFrameProps } from './types'
 
-/** Other platforms: Expo UI's universal bottom sheet. A drawer that may not close yet is presented again. */
+/**
+ * Other platforms: Expo UI's universal bottom sheet. A drawer that may not close yet is presented again, so
+ * `holdOnBack` needs nothing more here.
+ */
 export function SheetFrame({ onDismiss, hideRef, color, children }: SheetFrameProps) {
   const [shown, setShown] = useState(true)
   useEffect(() => {

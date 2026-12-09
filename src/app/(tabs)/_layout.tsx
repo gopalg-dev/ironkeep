@@ -1,9 +1,11 @@
 import { Redirect, useRouter } from 'expo-router'
-import { Tabs } from 'expo-router/js-tabs'
+import { type BottomTabBarButtonProps, Tabs } from 'expo-router/js-tabs'
 import { BicepsFlexed, ChartNoAxesColumn, LayoutGrid, ListTodo, type LucideIcon } from 'lucide-react-native'
 import { Pressable, Text, View } from 'react-native'
 import { useResolveClassNames } from 'uniwind'
 
+import type { Ripple } from '@/components/press-feedback'
+import { useRipple } from '@/components/use-ripple'
 import { useSettings } from '@/db/hooks'
 import { cn } from '@/lib/utils'
 
@@ -21,6 +23,28 @@ const TABS: { name: string; title: string; icon: LucideIcon }[] = [
 
 const asColor = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined)
 
+/**
+ * A tab's button: the navigator's own, minus its borderless grey ripple, which ignored the theme. Ours is bounded to the
+ * tab and in the theme's ink. The link and hover props only matter on the web, which this app does not ship.
+ */
+function TabButton({
+  ripple,
+  href: _href,
+  pressColor: _pressColor,
+  pressOpacity: _pressOpacity,
+  hoverEffect: _hoverEffect,
+  android_ripple: _navigatorRipple,
+  ref: _ref,
+  children,
+  ...props
+}: BottomTabBarButtonProps & { ripple: Ripple | undefined }) {
+  return (
+    <Pressable {...props} android_ripple={ripple}>
+      {children}
+    </Pressable>
+  )
+}
+
 export default function TabsLayout() {
   const router = useRouter()
   const settings = useSettings()
@@ -31,6 +55,7 @@ export default function TabsLayout() {
   const active = useResolveClassNames('text-foreground')
   const inactive = useResolveClassNames('text-muted-foreground')
   const icon = useResolveClassNames('size-6.5')
+  const ripple = useRipple()
   if (!settings) return null
   // Not set up yet: the questions first.
   if (!settings.setupDone) return <Redirect href="/setup" />
@@ -51,6 +76,7 @@ export default function TabsLayout() {
           </Text>
         ),
         tabBarItemStyle: { gap: 4 },
+        tabBarButton: (props) => <TabButton {...props} ripple={ripple} />,
       }}
     >
       {TABS.map((tab) => (
@@ -75,6 +101,7 @@ export default function TabsLayout() {
                       accessibilityRole="button"
                       accessibilityLabel={accessibilityLabel ?? 'Menu'}
                       style={style}
+                      android_ripple={ripple}
                       onPress={() => router.push('/menu')}
                     >
                       {children}

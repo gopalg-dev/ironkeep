@@ -241,6 +241,23 @@ and a Pixel 6a pass.
 - [x] Move an exercise without dragging: a tap on the grip gives up and down arrows (phone).
 - [ ] TalkBack Move up / Move down on the grip: not yet tried with TalkBack on a device.
 - [ ] These changes at 412 dp and at large font sizes; the Maestro flows not yet re-run.
-- [ ] Remaining review batches: the rest of C (done Zen tiles, set dots, calendar labels, body map), D (screen
-  reader), E (large text), F (polish); predictive back, native ripple, haptics.
+- [ ] Rest of the review, in code with `check` and tests clean, not yet seen on a device:
+  - [ ] C: Zen done tiles filled green, set dots by shape, calendar glyphs and pre-join days, body map patterns.
+  - [ ] D: reading order of a day's exercises and the page bar, headings, numbers read with their labels, calendar days
+    and the Report period spoken, adjustable steppers (Zen pads, editor Sets).
+  - [ ] E: rows wrap their value at 1.3x, Today's footer on one row, workout footer and editor footer wrap, minimum
+    heights on quiet buttons, lift table stacked.
+  - [ ] F: cards in drawers, Your data card, today's cell keeps the grid, Effort baselines, Share Ink stays dark, Guide
+    says Look is in Settings, Look drawer's last option, Swap drawer back to four lifts.
+  - [ ] Device pass: 360 and 412 dp, light and dark, 1.3 and 2.0 font scale, TalkBack, Maestro flows.
+  - [x] Canvas boards changed (ZenB, ZenBAfter, WorkoutSwap, StatsSessions, Report, ReportShare, SetupSplit,
+    DesignColors, ik.css) published 2026-12-08 and `docs/design/screens/` refreshed.
+- [ ] Predictive back on and the native ripple in the shared pressables (`check` and tests clean): device pass pending
+  (back gesture on stacks, setup, drawers with unsaved edits, dialogs; ripple clipped to rounded controls, light and
+  dark, with animations removed).
+- [ ] Haptics: proposal in `docs/decisions.md` (2026-12-08), waiting for the user's call.
+- [ ] Fixes from the 2026-12-08 phone pass (`check` and tests clean, `docs/decisions.md`): back on a drawer with unsaved
+  edits, Back after a link over the Share drawer, rows after drag then arrows, rows wrap at 2.0 (Today, Plan, weigh-in),
+  Finish effort tiles at 2.0, Swap list by muscle, Menu report week; re-check on the phone with a new debug build.
+- [ ] Swap drawer pictures blank on the phone: cause not found yet.
 - [x] Canvas published and `docs/design/screens/` refreshed.

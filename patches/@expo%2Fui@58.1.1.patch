@@ -1,0 +1,97 @@
+diff --git a/android/src/main/java/expo/modules/ui/ModalBottomSheetView.kt b/android/src/main/java/expo/modules/ui/ModalBottomSheetView.kt
+index d43f4db808c2c61427a3b425241db4e7d5bb33c9..5531aba33062ee869263ee73bddd19272967c1e0 100644
+--- a/android/src/main/java/expo/modules/ui/ModalBottomSheetView.kt
++++ b/android/src/main/java/expo/modules/ui/ModalBottomSheetView.kt
+@@ -8,6 +8,8 @@ import android.content.Context
+ import android.graphics.Color
+ import android.view.KeyEvent
+ import android.view.inputmethod.InputMethodManager
++import androidx.activity.ComponentDialog
++import androidx.activity.OnBackPressedCallback
+ import androidx.compose.foundation.layout.WindowInsets
+ import androidx.compose.material3.BottomSheetDefaults
+ import androidx.compose.material3.ExperimentalMaterial3Api
+@@ -20,6 +22,7 @@ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.rememberUpdatedState
+ import androidx.compose.ui.graphics.Color as ComposeColor
+ import androidx.compose.ui.graphics.luminance
+ import androidx.compose.ui.graphics.takeOrElse
+@@ -39,7 +42,9 @@ import kotlin.coroutines.cancellation.CancellationException
+ @OptimizedRecord
+ data class ModalBottomSheetPropertiesRecord(
+   @Field val shouldDismissOnBackPress: Boolean = true,
+-  @Field val shouldDismissOnClickOutside: Boolean = true
++  @Field val shouldDismissOnClickOutside: Boolean = true,
++  // Patched (Ironkeep): see `AskOnBack`.
++  @Field val askOnBackPress: Boolean = false
+ ) : Record
+ 
+ @OptimizedComposeProps
+@@ -97,6 +102,32 @@ private fun ForwardKeyEventsToActivity(activity: Activity?) {
+   }
+ }
+ 
++/**
++ * Patched (Ironkeep): the back key and the back gesture only ask, through `onDismissRequest`, and leave the sheet where
++ * it is. Material's own back handling hides the sheet first and, with predictive back on, leaves the sheet scaled down
++ * by the gesture when it is then expanded again, its touch areas no longer under what it draws.
++ */
++@Composable
++private fun AskOnBack(enabled: Boolean, onBack: () -> Unit) {
++  val dialog = (LocalView.current.parent as? DialogWindowProvider)?.window?.callback as? ComponentDialog
++  val latest = rememberUpdatedState(onBack)
++  if (dialog == null) {
++    return
++  }
++
++  DisposableEffect(dialog, enabled) {
++    val callback = object : OnBackPressedCallback(enabled) {
++      override fun handleOnBackPressed() {
++        latest.value()
++      }
++    }
++    dialog.onBackPressedDispatcher.addCallback(callback)
++    onDispose {
++      callback.remove()
++    }
++  }
++}
++
+ @Composable
+ fun FunctionalComposableScope.ModalBottomSheetContent(
+   props: ModalBottomSheetViewProps,
+@@ -184,12 +215,13 @@ fun FunctionalComposableScope.ModalBottomSheetContent(
+     },
+     contentWindowInsets = { contentWindowInsets ?: BottomSheetDefaults.modalWindowInsets },
+     properties = ModalBottomSheetProperties(
+-      shouldDismissOnBackPress = props.properties.shouldDismissOnBackPress,
++      shouldDismissOnBackPress = props.properties.shouldDismissOnBackPress && !props.properties.askOnBackPress,
+       shouldDismissOnClickOutside = props.properties.shouldDismissOnClickOutside
+     ),
+     modifier = ModifierRegistry.applyModifiers(props.modifiers, appContext, composableScope, globalEventDispatcher)
+   ) {
+     ForwardKeyEventsToActivity(appContext.currentActivity)
++    AskOnBack(props.properties.askOnBackPress, onDismissRequest)
+     Children(UIComposableScope(), filter = { !isSlotView(it) })
+   }
+ 
+diff --git a/build/jetpack-compose/ModalBottomSheet/index.d.ts b/build/jetpack-compose/ModalBottomSheet/index.d.ts
+index c2297b5e4b5b0d5ae066658219b338c15610f8c9..21c27de3654fd973ecfc7ffda4805f2f12eb15ca 100644
+--- a/build/jetpack-compose/ModalBottomSheet/index.d.ts
++++ b/build/jetpack-compose/ModalBottomSheet/index.d.ts
+@@ -30,6 +30,12 @@ export type ModalBottomSheetProperties = {
+      * @default true
+      */
+     shouldDismissOnClickOutside?: boolean;
++    /**
++     * Patched (Ironkeep): the back key and gesture call `onDismissRequest` and leave the sheet up, without
++     * Material's predictive back animation.
++     * @default false
++     */
++    askOnBackPress?: boolean;
+ };
+ export interface ModalBottomSheetProps {
+     /**

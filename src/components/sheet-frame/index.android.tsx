@@ -12,7 +12,7 @@ import type { SheetFrameProps } from './types'
  * pads its content for the keyboard, so it neither moves nor resizes when a field takes focus (it replayed its
  * opening slide each time); the content clears the keyboard and the navigation bar itself (`NativeSheet`).
  */
-export function SheetFrame({ onDismiss, hideRef, color, children }: SheetFrameProps) {
+export function SheetFrame({ onDismiss, holdOnBack, hideRef, color, children }: SheetFrameProps) {
   const insets = useSafeAreaInsets()
   const sheet = useRef<ModalBottomSheetRef>(null)
   useEffect(() => {
@@ -32,6 +32,8 @@ export function SheetFrame({ onDismiss, hideRef, color, children }: SheetFramePr
         skipPartiallyExpanded
         containerColor={color}
         contentWindowInsets={{ top: insets.top }}
+        // Patched in Expo UI (patches/@expo%2Fui@58.1.1.patch): back only asks, without the predictive shrink.
+        properties={{ askOnBackPress: holdOnBack }}
       >
         {/* React Native content goes in an RNHostView (Expo UI's documented setup): without it a scroll view inside
             the sheet's own window found no React root and crashed on the first drag. */}

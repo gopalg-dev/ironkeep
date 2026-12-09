@@ -112,7 +112,7 @@ export function Screen({ children, footer, centered = false, contentClassName, f
             </Animated.ScrollView>
           </ScrollLockContext.Provider>
         </BigTitleContext.Provider>
-        {bar ? <PageBar scrollY={scrollY} nameRange={nameRange} {...bar} /> : null}
+        {bar ? <PageBar scrollY={scrollY} nameRange={nameRange} echo={bigTitle !== null} {...bar} /> : null}
       </View>
       {footer ? <View className={cn('gap-1 px-5 pt-2 pb-10', footerClassName)}>{footer}</View> : null}
     </SafeAreaView>

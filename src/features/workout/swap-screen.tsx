@@ -21,8 +21,15 @@ import { MUSCLE_LABEL } from '@/lib/logic/stats'
 import type { Plan, Workout } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
-/** How many library lifts the sheet lists at once; the search narrows them. */
-const SHOWN = 8
+/** A library lift's muscle and equipment, as the rows say it: "Back, dumbbell". */
+const describe = (row: LibraryRow): string =>
+  `${MUSCLE_LABEL[row.muscle]}, ${EQUIPMENT_LABEL[row.equipment].toLowerCase()}`
+
+/**
+ * How many library lifts the sheet lists at once; the search narrows them. Four, so the drawer, sized to its content,
+ * stays well short of the screen's height with the plan's alternates above them (decisions, 2026-10-22).
+ */
+const SHOWN = 4
 
 /**
  * Another lift takes this one's place today (canvas: Workout, swap lift): the plan line's alternates
@@ -51,14 +58,17 @@ export function SwapScreen() {
 
   const entry = workout?.entries.find((e) => e.exerciseId === id)
   const line = plan?.days.find((d) => d.id === workout?.dayId)?.exercises.find((e) => e.id === id)
-  const alternates = (line?.alternates ?? []).flatMap((name) => {
+  const alternates = (line?.alternates ?? []).map((name) => {
     const row = findLibraryByName(LIBRARY, name)
-    return [{ name, detail: row ? `${MUSCLE_LABEL[row.muscle]}, ${EQUIPMENT_LABEL[row.equipment]}` : 'Custom' }]
+    return { name, detail: row ? describe(row) : 'Custom' }
   })
   const skip = new Set([entry?.name, ...alternates.map((a) => a.name)])
-  const rows = searchLibrary({ query: query.trim() }, LIBRARY)
+  // Before a search, the lifts for the same muscle; a search looks through the whole library.
+  const muscle = query.trim() === '' && entry ? findLibraryByName(LIBRARY, entry.name)?.muscle : undefined
+  const rows = searchLibrary({ query: query.trim(), muscle }, LIBRARY)
     .filter((r) => !skip.has(r.name))
     .slice(0, SHOWN)
+    .map((r) => ({ name: r.name, detail: describe(r) }))
 
   async function use(name: string) {
     if (!workout || !entry || busy) return
@@ -71,21 +81,21 @@ export function SwapScreen() {
     }
   }
 
-  const lift = (row: LibraryRow, primary: boolean) => {
-    const what = `${MUSCLE_LABEL[row.muscle]}, ${EQUIPMENT_LABEL[row.equipment].toLowerCase()}`
+  /** One lift to take instead (canvas: the plan's alternates with an ink Use, the library's soft). */
+  const lift = ({ name, detail }: { name: string; detail: string }, primary: boolean) => {
     return (
-      <Row key={row.id} tone="page" tall>
-        <ExerciseThumb name={row.name} />
+      <Row key={name} tone="page" tall>
+        <ExerciseThumb name={name} />
         <RowBody>
-          <RowTitle>{row.name}</RowTitle>
-          <RowSub>{what}</RowSub>
+          <RowTitle>{name}</RowTitle>
+          <RowSub>{detail}</RowSub>
         </RowBody>
         <Button
           variant={primary ? 'default' : 'secondary'}
           className={BTN_SM2}
           disabled={busy}
-          accessibilityLabel={`Use ${row.name}`}
-          onPress={() => use(row.name)}
+          accessibilityLabel={`Use ${name}`}
+          onPress={() => use(name)}
         >
           <Icon as={Check} className={cn('size-4.5', primary ? 'text-primary-foreground' : 'text-foreground')} />
           <Text className={cn(BTN_SM2_TEXT, primary ? 'text-primary-foreground' : 'text-foreground')}>Use</Text>
@@ -112,24 +122,16 @@ export function SwapScreen() {
       </View>
       {alternates.length > 0 && !query.trim() ? (
         <View className="gap-2">
-          <Text className={CAPTION}>Alternates on the plan</Text>
-          <Group>
-            {alternates.map((a) => (
-              <Row key={a.name} onPress={() => void use(a.name)} accessibilityLabel={`Use ${a.name}`}>
-                <RowBody>
-                  <RowTitle>{a.name}</RowTitle>
-                  <RowSub>{a.detail}</RowSub>
-                </RowBody>
-                <Button disabled={busy} onPress={() => void use(a.name)}>
-                  <Text>Use</Text>
-                </Button>
-              </Row>
-            ))}
-          </Group>
+          <Text accessibilityRole="header" className={CAPTION}>
+            Alternates on the plan
+          </Text>
+          <Group>{alternates.map((a) => lift(a, true))}</Group>
         </View>
       ) : null}
       <View className="gap-2">
-        <Text className={CAPTION}>Library</Text>
+        <Text accessibilityRole="header" className={CAPTION}>
+          Library
+        </Text>
         <Group>{rows.map((r) => lift(r, false))}</Group>
       </View>
       {line ? <CheckOption checked={alsoPlan} onChange={setAlsoPlan} label="Also on the plan" /> : null}

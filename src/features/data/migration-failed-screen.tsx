@@ -5,7 +5,7 @@ import { View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { BTN, BTN_TEXT } from '@/components/button-styles'
-import { Group } from '@/components/row'
+import { Card } from '@/components/card'
 import { BODY, CAPTION, NUMBER, TITLE } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
@@ -40,11 +40,11 @@ export function MigrationFailedScreen({ error, onRetry }: { error: Error; onRetr
         <Text className={cn(BODY, 'mt-3')}>
           Nothing was changed. Your sessions are still in the database file on this phone.
         </Text>
-        <Group className="mt-6 p-4">
+        <Card className="mt-6">
           <Text className={CAPTION}>What happened</Text>
           <Text className={cn(BODY, NUMBER, 'mt-1 font-mono text-sm leading-5')}>{error.message}</Text>
           {version ? <Text className={cn(CAPTION, NUMBER, 'mt-3')}>{`IronKeep ${version}`}</Text> : null}
-        </Group>
+        </Card>
       </View>
       <View className="gap-2 px-5 pb-5">
         <Button className={BTN} onPress={onRetry}>

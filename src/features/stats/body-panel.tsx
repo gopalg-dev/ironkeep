@@ -20,6 +20,7 @@ import { CHART_DAY, chartDay } from '@/lib/chart-scale'
 import { signed } from '@/lib/format'
 import { bodyweightTrend } from '@/lib/logic/stats'
 import { fmtWeight } from '@/lib/logic/units'
+import { spoken } from '@/lib/spoken'
 import type { MeasurementLog } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { LogTapeDialog } from './log-tape-dialog'
@@ -90,9 +91,15 @@ export function BodyPanel({
       <View className="mt-4 rounded-xl bg-card px-4 pt-5 pb-3">
         <View className="flex-row items-start justify-between gap-3">
           <View className="shrink">
-            <Text className={SECONDARY}>Bodyweight</Text>
+            <Text accessibilityRole="header" className={SECONDARY}>
+              Bodyweight
+            </Text>
             {trend.latest !== undefined ? (
-              <View className="flex-row items-baseline">
+              <View
+                accessible
+                accessibilityLabel={`${fmtWeight(trend.latest)} ${units}`}
+                className="flex-row items-baseline"
+              >
                 <Text maxFontSizeMultiplier={HERO_FONT_CAP} className={BIG_NUMBER}>
                   {fmtWeight(trend.latest)}
                 </Text>
@@ -101,7 +108,12 @@ export function BodyPanel({
             ) : null}
             {weightLine ? <Text className={cn(SECONDARY, NUMBER, 'mt-2')}>{weightLine}</Text> : null}
           </View>
-          <Button variant="secondary" className={BTN_SM2} onPress={() => setPanel('weigh')}>
+          <Button
+            variant="secondary"
+            className={BTN_SM2}
+            accessibilityLabel="Log bodyweight"
+            onPress={() => setPanel('weigh')}
+          >
             <Icon as={Plus} className="size-4.5 text-foreground" />
             <Text className={cn(BTN_SM2_TEXT, 'text-foreground')}>Log</Text>
           </Button>
@@ -136,8 +148,15 @@ export function BodyPanel({
 
       <View className="mt-2 rounded-xl bg-card px-4 pt-5 pb-4">
         <View className="flex-row items-start justify-between gap-3">
-          <Text className={SECONDARY}>Measurements</Text>
-          <Button variant="secondary" className={BTN_SM2} onPress={() => setPanel('tape')}>
+          <Text accessibilityRole="header" className={SECONDARY}>
+            Measurements
+          </Text>
+          <Button
+            variant="secondary"
+            className={BTN_SM2}
+            accessibilityLabel="Log measurements"
+            onPress={() => setPanel('tape')}
+          >
             <Icon as={Plus} className="size-4.5 text-foreground" />
             <Text className={cn(BTN_SM2_TEXT, 'text-foreground')}>Log</Text>
           </Button>
@@ -145,24 +164,31 @@ export function BodyPanel({
         {measurements.length > 0 ? (
           <>
             <View className="mt-2 flex-row gap-2">
-              {TAPES.map((t) => (
-                <View key={t} className="flex-1 gap-1">
-                  <View className="flex-row items-baseline">
-                    <Text maxFontSizeMultiplier={HERO_FONT_CAP} className={cn(MID_NUMBER, 'text-3xl')}>
-                      {latest[t] !== undefined ? fmtWeight(latest[t]) : '–'}
-                    </Text>
-                    {latest[t] !== undefined ? (
-                      <Text className="ml-1 text-sm font-semibold text-muted-foreground">{unit}</Text>
-                    ) : null}
+              {TAPES.map((t) => {
+                const value = latest[t]
+                const before = measurements[measurements.length - 2]?.[t]
+                const change =
+                  last?.[t] !== undefined && before !== undefined ? `${signed(last[t] - before, 1)} vs last` : undefined
+                const said = [
+                  TAPE_LABEL[t],
+                  value !== undefined ? `${fmtWeight(value)} ${unit}` : 'none',
+                  ...(change ? [spoken(change)] : []),
+                ]
+                return (
+                  <View key={t} accessible accessibilityLabel={said.join(', ')} className="flex-1 gap-1">
+                    <View className="flex-row items-baseline">
+                      <Text maxFontSizeMultiplier={HERO_FONT_CAP} className={cn(MID_NUMBER, 'text-3xl')}>
+                        {value !== undefined ? fmtWeight(value) : '–'}
+                      </Text>
+                      {value !== undefined ? (
+                        <Text className="ml-1 text-sm font-semibold text-muted-foreground">{unit}</Text>
+                      ) : null}
+                    </View>
+                    <Text className={CAPTION}>{TAPE_LABEL[t]}</Text>
+                    {change ? <Text className={CAPTION}>{change}</Text> : null}
                   </View>
-                  <Text className={CAPTION}>{TAPE_LABEL[t]}</Text>
-                  {last?.[t] !== undefined && measurements[measurements.length - 2]?.[t] !== undefined ? (
-                    <Text
-                      className={CAPTION}
-                    >{`${signed(last[t] - (measurements[measurements.length - 2]?.[t] ?? 0), 1)} vs last`}</Text>
-                  ) : null}
-                </View>
-              ))}
+                )
+              })}
             </View>
             {tapeWords ? <Text className={cn(SECONDARY, NUMBER, 'mt-3')}>{tapeWords}</Text> : null}
             <Segmented

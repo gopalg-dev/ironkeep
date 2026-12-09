@@ -1,9 +1,11 @@
+import { X } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
-import { BTN, BTN_TEXT } from './button-styles'
+import { BTN, BTN_GHOST, BTN_GHOST_TEXT, BTN_TEXT } from './button-styles'
 import { Dialog } from './dialog'
 import { INPUT } from './input-styles'
 import { BODY, H2 } from './typography'
 import { Button } from './ui/button'
+import { Icon } from './ui/icon'
 import { Input } from './ui/input'
 import { Text } from './ui/text'
 
@@ -82,8 +84,10 @@ export function ReplaceDialog({
       >
         <Text className={BTN_TEXT}>{actionLabel}</Text>
       </Button>
-      <Button variant="ghost" disabled={busy} onPress={onClose}>
-        <Text>Cancel</Text>
+      {/* As the canvas's `.btn-ghost` (DataReplace): 48px at least, so a large font size grows it instead of cutting it. */}
+      <Button variant="ghost" className={BTN_GHOST} disabled={busy} onPress={onClose}>
+        <Icon as={X} className="size-4.5 text-foreground" />
+        <Text className={BTN_GHOST_TEXT}>Cancel</Text>
       </Button>
     </Dialog>
   )

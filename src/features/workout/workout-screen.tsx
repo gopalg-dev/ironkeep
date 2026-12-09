@@ -23,8 +23,11 @@ import { ExerciseCard } from './exercise-card'
 import { useSessionPersist } from './use-session-persist'
 import { useSessionSets } from './use-session-sets'
 
-/** The footer with the tab bar under it, as a row: the count on the left, Finish on the right. */
-const FOOTER = 'flex-row items-center justify-between gap-4 pb-5'
+/**
+ * The footer with the tab bar under it, as a row: the count on the left, Finish on the right. At a large font size
+ * they no longer fit side by side, so Finish wraps under the count, still at the right.
+ */
+const FOOTER = 'flex-row flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-5'
 
 /** The time, refreshed every so often: the clock reads it. */
 function useNow(everyMs: number): Date {
@@ -38,7 +41,8 @@ function useNow(everyMs: number): Date {
 
 /** The phone stays awake between sets. Rendered only when Settings allow it. */
 function KeepAwake() {
-  useKeepAwake()
+  // Leaving the app takes the activity, and with it the hold on the screen: the release then has nothing to release.
+  useKeepAwake(undefined, { suppressDeactivateWarnings: true })
   return null
 }
 
@@ -139,8 +143,8 @@ export function WorkoutScreen({ workout, settings, onChanged }: WorkoutScreenPro
       }}
       footer={
         <>
-          <Text className={cn(SECONDARY, NUMBER)}>{`${sets.doneSets} of ${sets.totalSets} sets done`}</Text>
-          <Button className={BTN_SM} disabled={busy} onPress={onFinish}>
+          <Text className={cn(SECONDARY, NUMBER, 'shrink')}>{`${sets.doneSets} of ${sets.totalSets} sets done`}</Text>
+          <Button className={cn(BTN_SM, 'ml-auto')} disabled={busy} onPress={onFinish}>
             <Icon as={CircleCheckBig} className="size-4.5 text-primary-foreground" />
             <Text className={BTN_SM_TEXT}>Finish workout</Text>
           </Button>

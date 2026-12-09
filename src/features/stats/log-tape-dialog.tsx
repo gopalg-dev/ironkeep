@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { TextInput, View } from 'react-native'
 import { useResolveClassNames } from 'uniwind'
 
-import { BTN, BTN_TEXT } from '@/components/button-styles'
+import { BTN, BTN_GHOST, BTN_GHOST_TEXT, BTN_TEXT } from '@/components/button-styles'
 import { DayField } from '@/components/day-field'
 import { Dialog } from '@/components/dialog'
 import { H2, NUMBER, SECONDARY } from '@/components/typography'
@@ -78,8 +78,8 @@ export function LogTapeDialog({ open, onClose, unit, initial, onSave }: LogTapeD
         >
           <Text className={BTN_TEXT}>Save</Text>
         </Button>
-        <Button variant="ghost" className="h-12" onPress={onClose}>
-          <Text className="text-lg font-semibold text-foreground">Cancel</Text>
+        <Button variant="ghost" className={BTN_GHOST} onPress={onClose}>
+          <Text className={BTN_GHOST_TEXT}>Cancel</Text>
         </Button>
       </View>
     </Dialog>

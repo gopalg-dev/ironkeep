@@ -415,7 +415,7 @@ export const CHAPTERS: Chapter[] = [
             text: '**Under a year** or **A year or more**. It does not count up on its own, so change it once you pass a year.',
           },
           { term: 'Bodyweight goal', text: 'Gain, hold or cut. Today reads the scale against it.' },
-          { term: 'Look', text: 'The app’s colours, under **Look** in the menu.' },
+          { term: 'Look', text: 'The app’s colours, under **Look** in Settings.' },
         ],
       },
     ],

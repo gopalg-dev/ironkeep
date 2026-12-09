@@ -12,6 +12,9 @@ export const BTN_SM = 'h-auto min-h-11 rounded-md px-4 shadow-none'
 export const BTN_SM_TEXT = 'text-base font-bold'
 export const BTN_SM2 = 'h-auto min-h-11 rounded-sm px-3.5 shadow-none'
 export const BTN_SM2_TEXT = 'text-sm font-bold'
+/** The quiet text button (canvas `.btn-ghost`, the `ghost` variant): Cancel, Keep going, Skip. 48 tall, or taller with the font. */
+export const BTN_GHOST = 'h-auto min-h-12 shadow-none'
+export const BTN_GHOST_TEXT = 'text-lg font-semibold text-foreground'
 
 /**
  * Overrides the destructive button's fill to the solid `destructive-surface` token in both themes, so

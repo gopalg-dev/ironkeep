@@ -3,7 +3,7 @@ import { BookOpen, Check, ChevronDown, Minus, Plus, Trash2, X } from 'lucide-rea
 import { useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
 
-import { BTN, BTN_DANGER, BTN_SM2, BTN_SM2_TEXT, BTN_TEXT } from '@/components/button-styles'
+import { BTN, BTN_DANGER, BTN_GHOST, BTN_GHOST_TEXT, BTN_SM2, BTN_SM2_TEXT, BTN_TEXT } from '@/components/button-styles'
 import { ChipChoices, Chips } from '@/components/chip'
 import { Dialog } from '@/components/dialog'
 import { ExerciseThumb } from '@/components/exercise-thumb'
@@ -49,6 +49,9 @@ const LOAD_OPTIONS = (['weight', 'bodyweight', 'time'] as const).map((value) => 
 
 /** How many library names show under the box while typing. */
 const SUGGESTIONS = 5
+/** The fewest and the most sets a line can ask for. */
+const MIN_SETS = 1
+const MAX_SETS = 10
 
 /** A field that is not a text box (the sets' steppers, the muscle) wears the Input's outline, so it reads as a field. */
 const FIELD =
@@ -258,8 +261,10 @@ function EditorForm({
   }
 
   // One row, as the web's footer: Remove on the left, Save taking the rest, so the pinned footer stays one button tall.
+  // When a large font size leaves Save too little room for its words, it wraps whole onto its own line above Remove
+  // instead of breaking "Save changes" over two lines.
   const footer = (
-    <View className="flex-row items-center gap-2">
+    <View className="flex-row flex-wrap-reverse items-center gap-2">
       {exercise ? (
         <Button
           variant="ghost"
@@ -272,7 +277,7 @@ function EditorForm({
         </Button>
       ) : null}
       <Button
-        className={cn(BTN, 'flex-1')}
+        className={cn(BTN, 'grow')}
         disabled={!valid || busy || (!exercise && day.exercises.length >= MAX_EXERCISES_PER_DAY)}
         onPress={save}
       >
@@ -322,7 +327,7 @@ function EditorForm({
             {suggestions.map((s) => {
               const kind = `${MUSCLE_LABEL[s.muscle]}, ${EQUIPMENT_LABEL[s.equipment].toLowerCase()}`
               return (
-                <Row key={s.id} tone="page" accessibilityLabel={`Use ${s.name}`} onPress={() => take(s)}>
+                <Row key={s.id} accessibilityLabel={`Use ${s.name}`} onPress={() => take(s)}>
                   <ExerciseThumb name={s.name} />
                   <RowBody>
                     <RowTitle>{s.name}</RowTitle>
@@ -336,23 +341,36 @@ function EditorForm({
       </View>
       <View className="gap-2">
         <Text className={FIELD_LABEL}>Sets</Text>
-        {/* An outlined box like every field here, the number and its steppers in it, as the web's number field. */}
-        <View className={FIELD}>
+        {/* An outlined box like every field here, the number and its steppers in it, as the web's number field. For a
+            screen reader it is one adjustable control, as the workout's set pad: it reads "Sets, 4" and a swipe up or
+            down steps it, saying the new number; the two buttons stay for touch. */}
+        <View
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel="Sets"
+          accessibilityValue={{ min: MIN_SETS, max: MAX_SETS, now: sets, text: String(sets) }}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={(e) => {
+            if (e.nativeEvent.actionName === 'increment') setSets((n) => Math.min(MAX_SETS, n + 1))
+            if (e.nativeEvent.actionName === 'decrement') setSets((n) => Math.max(MIN_SETS, n - 1))
+          }}
+          className={FIELD}
+        >
           <Text className={cn(VALUE, NUMBER)}>{sets}</Text>
           <View className="flex-row items-center gap-2">
             <IconButton
               as={Minus}
               size="sm"
               accessibilityLabel="Fewer sets"
-              disabled={sets <= 1}
-              onPress={() => setSets((n) => Math.max(1, n - 1))}
+              disabled={sets <= MIN_SETS}
+              onPress={() => setSets((n) => Math.max(MIN_SETS, n - 1))}
             />
             <IconButton
               as={Plus}
               size="sm"
               accessibilityLabel="More sets"
-              disabled={sets >= 10}
-              onPress={() => setSets((n) => Math.min(10, n + 1))}
+              disabled={sets >= MAX_SETS}
+              onPress={() => setSets((n) => Math.min(MAX_SETS, n + 1))}
             />
           </View>
         </View>
@@ -463,7 +481,7 @@ function EditorForm({
             {alternates.map((alt) => {
               const lib = findLibraryByName(LIBRARY, alt)
               return (
-                <Row key={alt} tone="page" className="pr-2">
+                <Row key={alt} className="pr-2">
                   <RowBody>
                     <RowTitle>{alt}</RowTitle>
                     <RowSub>
@@ -476,7 +494,7 @@ function EditorForm({
                       variant="secondary"
                       className={BTN_SM2}
                       disabled={busy}
-                      accessibilityLabel={`Use ${alt} instead`}
+                      accessibilityLabel={`Use this, ${alt}`}
                       onPress={() => swapTo(alt)}
                     >
                       <Text className={cn(BTN_SM2_TEXT, 'text-foreground')}>Use this</Text>
@@ -523,8 +541,8 @@ function EditorForm({
               <Icon as={Trash2} className="size-4.5 text-white" />
               <Text className={cn(BTN_TEXT, 'text-white')}>Remove</Text>
             </Button>
-            <Button variant="ghost" className="h-12" onPress={() => setRemoveOpen(false)}>
-              <Text className="text-lg font-semibold text-foreground">Keep it</Text>
+            <Button variant="ghost" className={BTN_GHOST} onPress={() => setRemoveOpen(false)}>
+              <Text className={BTN_GHOST_TEXT}>Keep it</Text>
             </Button>
           </View>
         </Dialog>

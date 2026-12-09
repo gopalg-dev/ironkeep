@@ -1,6 +1,7 @@
 import { type ComponentRef, type ReactNode, useRef } from 'react'
 import { AccessibilityInfo, findNodeHandle, KeyboardAvoidingView, Modal, Pressable, View } from 'react-native'
 
+import { SurfaceContext } from '@/components/surface'
 import { cn } from '@/lib/utils'
 
 interface DialogProps {
@@ -47,7 +48,8 @@ export function Dialog({ open, onClose, children, className, fill = false }: Dia
           accessibilityViewIsModal
           className={cn('rounded-2xl bg-card', fill ? 'flex-1 overflow-hidden' : 'gap-4 px-5 pt-6 pb-5', className)}
         >
-          {children}
+          {/* The card is the card colour: the cards and groups in it take the page's colour (see `Surface`). */}
+          <SurfaceContext.Provider value="raised">{children}</SurfaceContext.Provider>
         </View>
       </KeyboardAvoidingView>
     </Modal>

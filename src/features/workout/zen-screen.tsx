@@ -8,6 +8,7 @@ import { ExerciseThumb } from '@/components/exercise-thumb'
 import { IconButton } from '@/components/icon-button'
 import { Screen } from '@/components/screen'
 import { Segmented } from '@/components/segmented'
+import { adjustable, fmtStep, stepValue } from '@/components/stepper'
 import { BIG_NUMBER, CAPTION, H3, HERO_FONT_CAP, NUMBER, SECONDARY } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
@@ -27,6 +28,13 @@ import { SetStrip } from './set-strip'
 import { useSessionPersist } from './use-session-persist'
 import { useSessionSets } from './use-session-sets'
 
+/**
+ * Zen's row of small text buttons, sharing the row's width: tighter than the canvas's small ghost button so Add, Remove
+ * and Swap fit one line at 360 wide. The height is a minimum (44, the touch target), so a large font size grows the
+ * button instead of cutting its words.
+ */
+const ZEN_ACTION = 'h-auto min-h-11 grow px-3 shadow-none'
+
 const LEFT_OPTIONS = [
   { value: '0', label: '0' },
   { value: '1', label: '1 to 2' },
@@ -42,8 +50,6 @@ function useNow(everyMs: number): Date {
   }, [everyMs])
   return now
 }
-
-const fmt = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, ''))
 
 /**
  * Zen mode (canvas: Zen mode B): one lift, one set at a time. The lift strip (which lift, read out too), the name and
@@ -266,7 +272,9 @@ function LiftPage({
     <>
       <View className="mt-4 flex-row items-center justify-between gap-4">
         <View className="shrink gap-1">
-          <Text className="text-3xl font-condensed-semibold leading-9 text-foreground">{entry.name}</Text>
+          <Text accessibilityRole="header" className="text-3xl font-condensed-semibold leading-9 text-foreground">
+            {entry.name}
+          </Text>
           {entry.intent === 'maintain' ? <Text className={CAPTION}>Maintain</Text> : null}
         </View>
         <ExerciseThumb name={entry.name} className="size-14 rounded-lg" onPress={onOpenExercise} />
@@ -310,22 +318,27 @@ function LiftPage({
         </>
       )}
       {entry.hint ? <Text className={cn(CAPTION, NUMBER, 'mt-3 text-center')}>{entry.hint}</Text> : null}
-      {/* The buttons share the row; tighter than default so Add, Remove and Swap fit one line at 360 wide. */}
+      {/* At a large font size the buttons wrap to more lines rather than cut their words. */}
       <View className="mt-3 flex-row flex-wrap gap-2">
-        <Button variant="ghost" className="grow px-3" onPress={() => sets.addSet(entry.exerciseId)}>
+        <Button variant="ghost" className={ZEN_ACTION} onPress={() => sets.addSet(entry.exerciseId)}>
           <Text>Add a set</Text>
         </Button>
         {entry.sets.length > 1 && !entry.sets[entry.sets.length - 1]?.done ? (
-          <Button variant="ghost" className="grow px-3" onPress={() => sets.removeSet(entry.exerciseId)}>
+          <Button
+            variant="ghost"
+            className={ZEN_ACTION}
+            accessibilityLabel={`Remove last set, set ${entry.sets.length}`}
+            onPress={() => sets.removeSet(entry.exerciseId)}
+          >
             <Text>Remove last set</Text>
           </Button>
         ) : null}
         {entry.rampOffer ? (
-          <Button variant="ghost" className="grow px-3" onPress={onAcceptRamp}>
+          <Button variant="ghost" className={ZEN_ACTION} onPress={onAcceptRamp}>
             <Text>+1 set to plan</Text>
           </Button>
         ) : null}
-        <Button variant="ghost" className="grow px-3" accessibilityLabel={`Swap ${entry.name}`} onPress={onSwap}>
+        <Button variant="ghost" className={ZEN_ACTION} accessibilityLabel={`Swap ${entry.name}`} onPress={onSwap}>
           <Icon as={ArrowLeftRight} className="size-4 text-foreground" />
           <Text>Swap</Text>
         </Button>
@@ -356,13 +369,17 @@ function Pad({
   moreLabel: string
   className?: string
 }) {
-  const round = (n: number) => Number(Math.max(0, n).toFixed(2))
+  const less = () => onChange(stepValue(value, -step))
+  const more = () => onChange(stepValue(value, step))
   return (
-    <View className={cn('items-center gap-1 rounded-xl bg-card px-4 pt-3 pb-3', className)}>
+    <View
+      {...adjustable({ label, value, unit, onLess: less, onMore: more })}
+      className={cn('items-center gap-1 rounded-xl bg-card px-4 pt-3 pb-3', className)}
+    >
       <Text className={CAPTION}>{label}</Text>
       <View className="flex-row items-baseline">
         <Text maxFontSizeMultiplier={HERO_FONT_CAP} className={cn(BIG_NUMBER, muted && 'text-muted-foreground')}>
-          {fmt(value)}
+          {fmtStep(value)}
         </Text>
         {unit ? <Text className="ml-1 text-xl font-semibold text-muted-foreground">{unit}</Text> : null}
       </View>
@@ -372,7 +389,7 @@ function Pad({
           variant="secondary"
           className={cn(BTN, 'min-h-16 flex-1')}
           accessibilityLabel={lessLabel}
-          onPress={() => onChange(round(value - step))}
+          onPress={less}
         >
           <Icon as={Minus} strokeWidth={2} className="size-6 text-foreground" />
         </Button>
@@ -380,7 +397,7 @@ function Pad({
           variant="secondary"
           className={cn(BTN, 'min-h-16 flex-1')}
           accessibilityLabel={moreLabel}
-          onPress={() => onChange(round(value + step))}
+          onPress={more}
         >
           <Icon as={Plus} strokeWidth={2} className="size-6 text-foreground" />
         </Button>
