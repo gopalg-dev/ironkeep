@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, ChevronUp, Ellipsis, Plus, RotateCcw, Trash2
 import { useCallback, useState } from 'react'
 import { View } from 'react-native'
 
-import { BTN, BTN_DANGER, BTN_SM2, BTN_SM2_TEXT, BTN_TEXT } from '@/components/button-styles'
+import { BTN, BTN_DANGER, BTN_GHOST, BTN_GHOST_TEXT, BTN_SM2, BTN_SM2_TEXT, BTN_TEXT } from '@/components/button-styles'
 import { DayIcon } from '@/components/day-icon'
 import { Dialog } from '@/components/dialog'
 import { ExerciseThumb } from '@/components/exercise-thumb'
@@ -18,12 +18,13 @@ import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
 import * as repo from '@/db/repo'
 import { useOpenExercise } from '@/features/library/open-exercise'
-import { sizeOf } from '@/features/today/today-model'
+import { sizeOf, spokenTarget } from '@/features/today/today-model'
 import { planSourceInfo } from '@/lib/content'
 import { targetOf } from '@/lib/format'
 import { WEEKDAY_LONG } from '@/lib/logic/schedule'
 import { plannedSetsFor } from '@/lib/logic/stats'
 import { BUNDLED_SPLITS } from '@/lib/splits'
+import { sentences, spoken } from '@/lib/spoken'
 import { MAX_DAYS, MAX_EXERCISES_PER_DAY, type Plan, type PlanDay, type Settings } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { TodaySyncDialog, touchesToday } from './today-sync-dialog'
@@ -96,20 +97,21 @@ export function PlanScreen() {
       <Text className={cn(SECONDARY, NUMBER, 'mt-1')}>{subtitle}</Text>
       {plan.days.map((day, i) => {
         const open = openDay === day.id
+        const running = data.activeDayId === day.id
         const sub = `${sizeOf(day, settings.trainingAge)}${byWeekday && day.weekday !== undefined ? `, ${WEEKDAY_LONG[day.weekday]}s` : ''}`
         return (
           <Group key={day.id} className={i === 0 ? 'mt-6' : 'mt-2'}>
             <Row
               tall
               onPress={() => setOpenDay(open ? null : day.id)}
-              accessibilityLabel={`${day.name}, ${sub}`}
+              accessibilityLabel={`${day.name}${running ? ', in progress' : ''}, ${sub}`}
               accessibilityState={{ expanded: open }}
             >
               <DayIcon type={day.type} />
               <RowBody>
                 <RowTitle>
                   {day.name}
-                  {data.activeDayId === day.id ? ' · In progress' : ''}
+                  {running ? ' · In progress' : ''}
                 </RowTitle>
                 <RowSub>{sub}</RowSub>
               </RowBody>
@@ -126,7 +128,8 @@ export function PlanScreen() {
               <>
                 <SortableRows items={day.exercises} nameOf={(e) => e.name} onReorder={(order) => reorder(day, order)}>
                   {(e, grip) => {
-                    const value = `${plannedSetsFor(e.sets, settings.trainingAge)} × ${targetOf(e)}`
+                    const sets = plannedSetsFor(e.sets, settings.trainingAge)
+                    const value = `${sets} × ${targetOf(e)}`
                     return (
                       // As the web's plan row: the grip at the card's edge, tighter gaps and a base-size name, so the
                       // name keeps its room on a narrow phone.
@@ -134,7 +137,11 @@ export function PlanScreen() {
                         tall
                         className="gap-2 pr-2 pl-0.5"
                         onPress={() => edit(day, e.id)}
-                        accessibilityLabel={`${e.name}, ${value}${e.intent === 'maintain' ? ', Maintain' : ''}. Edit`}
+                        accessibilityLabel={sentences(
+                          `${e.name}, ${spokenTarget(sets, e)}${e.intent === 'maintain' ? ', Maintain' : ''}`,
+                          e.note && spoken(e.note),
+                          'Edit',
+                        )}
                       >
                         {grip}
                         <ExerciseThumb name={e.name} onPress={openExercise(e.name)} />
@@ -172,7 +179,7 @@ export function PlanScreen() {
       })}
       <Group className="mt-6">
         <Row
-          accessibilityLabel={ADD_DAY}
+          accessibilityLabel={`${ADD_DAY}, ${plan.days.length} of ${MAX_DAYS}`}
           disabled={plan.days.length >= MAX_DAYS}
           onPress={() => router.push('/add-day')}
           className={cn(plan.days.length >= MAX_DAYS && 'opacity-40')}
@@ -214,8 +221,8 @@ export function PlanScreen() {
             <Icon as={Trash2} className="size-4.5 text-white" />
             <Text className={cn(BTN_TEXT, 'text-white')}>Reset</Text>
           </Button>
-          <Button variant="ghost" className="h-12" onPress={() => setResetOpen(false)}>
-            <Text className="text-lg font-semibold text-foreground">Keep my edits</Text>
+          <Button variant="ghost" className={BTN_GHOST} onPress={() => setResetOpen(false)}>
+            <Text className={BTN_GHOST_TEXT}>Keep my edits</Text>
           </Button>
         </View>
       </Dialog>

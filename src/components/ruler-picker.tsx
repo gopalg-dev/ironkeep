@@ -186,6 +186,8 @@ export function RulerPicker({
       <View
         className="h-15 w-full"
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        // One focusable control on Android, or the role is dropped and only the tick numbers are read.
+        accessible
         accessibilityRole="adjustable"
         accessibilityLabel={label}
         accessibilityValue={{ min, max, now: value, text: `${shown}${unit ? ` ${unit}` : ''}` }}

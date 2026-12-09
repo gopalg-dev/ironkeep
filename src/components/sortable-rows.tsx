@@ -28,10 +28,13 @@ interface SortableRowsProps<T extends { id: string }> {
   gap?: number
 }
 
-/** How long a row takes to glide to its slot; 0 when the system asks for less motion. */
+/**
+ * How long a row takes to glide to its slot; 0 when the system asks for less motion. The glide moves the row's `top`,
+ * a layout prop, which the native driver cannot take, so it runs in JS: 160ms, and only when a row is moved.
+ */
 const SLIDE_MS = 160
 const glide = (v: Animated.Value, to: number, ms: number) =>
-  Animated.timing(v, { toValue: to, duration: ms, easing: Easing.out(Easing.quad), useNativeDriver: true })
+  Animated.timing(v, { toValue: to, duration: ms, easing: Easing.out(Easing.quad), useNativeDriver: false })
 
 /** Where each row's top sits when the rows stand in `order`, and the height of the lot. */
 function layoutOf(order: string[], heights: Record<string, number>, gap: number) {
@@ -65,10 +68,28 @@ function slotAt(others: string[], heights: Record<string, number>, gap: number, 
 
 const joined = (ids: string[]): string => ids.join('|')
 
-/** Each row's offset node and the slot it was last sent to. */
+/** Each row's offset node, the slot it was last sent to, and the count of glides it was sent on. */
 interface Nodes {
   pos: Map<string, Animated.Value>
   placedAt: Map<string, number>
+  glides: Map<string, number>
+}
+
+/**
+ * Sends a row gliding to `top`. A glide cut short by anything but a later glide of the same row (one stopped without
+ * finishing, unless the row is in the hand) puts the row straight in its slot: a stopped glide once left a row drawn
+ * at its old slot while the order, and every label, had it at the new one.
+ */
+function slide(n: Nodes, id: string, top: number, ms: number, inHand: () => boolean, done?: () => void) {
+  const count = (n.glides.get(id) ?? 0) + 1
+  n.glides.set(id, count)
+  n.placedAt.set(id, top)
+  const v = nodeFor(n, id, top)
+  glide(v, top, ms).start(({ finished }) => {
+    if (n.glides.get(id) !== count) return
+    if (!finished && !inHand()) v.setValue(top)
+    done?.()
+  })
 }
 
 /** The row's offset node, made at its first absolute layout with the row already in place. */
@@ -98,9 +119,12 @@ const MOVE_ACTIONS = { up: { name: 'moveUp', label: 'Move up' }, down: { name: '
  * height, then sits at an absolute offset held by one Animated value that stays attached to it for
  * good. A drag moves the held row with the finger and glides the others to the slots of the live
  * order; a drop glides the held row into its slot, and the new order changes nothing on screen, as
- * every row is already where that order puts it. Nothing is reset or re-based, so the native-driven
- * transforms and React's renders never fall out of step (which left rows stuck off their place on
+ * every row is already where that order puts it. Nothing is reset or re-based, so the animated
+ * offsets and React's renders never fall out of step (which left rows stuck off their place on
  * the new architecture whenever a transform was switched between an animated value and a plain number).
+ *
+ * The offset is the row's `top`, not a transform: Android orders a screen reader's walk by where views are laid out,
+ * not where a transform draws them, so rows all laid out at the top and moved by `translateY` were read tallest first.
  */
 export function SortableRows<T extends { id: string }>({
   items,
@@ -118,7 +142,7 @@ export function SortableRows<T extends { id: string }>({
   // The row whose grip was tapped: it shows arrows in its grip's place.
   const [picked, setPicked] = useState<string | null>(null)
   useFocusEffect(useCallback(() => () => setPicked(null), []))
-  const nodes = useRef<Nodes>({ pos: new Map(), placedAt: new Map() })
+  const nodes = useRef<Nodes>({ pos: new Map(), placedAt: new Map(), glides: new Map() })
 
   const ids = items.map((i) => i.id)
   const idsKey = joined(ids)
@@ -144,10 +168,19 @@ export function SortableRows<T extends { id: string }>({
     const n = nodes.current
     for (const [id, top] of tops) {
       if (id === dragId || n.placedAt.get(id) === top) continue
-      n.placedAt.set(id, top)
-      glide(nodeFor(n, id, top), top, slideMs).start()
+      slide(n, id, top, slideMs, () => live.current.drag?.id === id)
     }
   }, [measured, tops, dragId, slideMs])
+
+  // Back on the screen, every row not in the hand stands in its slot, whatever became of a glide while it was away.
+  useFocusEffect(
+    useCallback(() => {
+      const n = nodes.current
+      for (const [id, top] of n.placedAt) {
+        if (live.current.drag?.id !== id) n.pos.get(id)?.setValue(top)
+      }
+    }, []),
+  )
 
   // One responder per row, made the first time the row renders; the handlers read everything else through `live`.
   const responders = useRef(new Map<string, PanResponderInstance>()).current
@@ -208,13 +241,19 @@ export function SortableRows<T extends { id: string }>({
     if (!d) return
     const next = placed(b, id, d.slot)
     const top = layoutOf(next, h, g).tops.get(id) ?? 0
-    nodes.current.placedAt.set(id, top)
-    glide(posOf(id), top, slideMs).start(() => {
-      setDrag(null)
-      if (joined(next) === joined(b)) return
-      setShown(next)
-      void save(next)
-    })
+    slide(
+      nodes.current,
+      id,
+      top,
+      slideMs,
+      () => false,
+      () => {
+        setDrag(null)
+        if (joined(next) === joined(b)) return
+        setShown(next)
+        void save(next)
+      },
+    )
   }
 
   return (
@@ -275,7 +314,7 @@ export function SortableRows<T extends { id: string }>({
             style={
               measured
                 ? [
-                    { position: 'absolute', left: 0, right: 0, top: 0, transform: [{ translateY: posOf(id) }] },
+                    { position: 'absolute', left: 0, right: 0, top: posOf(id) },
                     held ? { zIndex: 1, elevation: 1 } : null,
                   ]
                 : undefined

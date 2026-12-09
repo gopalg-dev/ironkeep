@@ -2,9 +2,11 @@ import { DateTimePickerAndroid } from '@react-native-community/datetimepicker'
 import { CalendarDays } from 'lucide-react-native'
 import { Platform, Pressable } from 'react-native'
 
+import { pressDim } from '@/components/press-feedback'
 import { NUMBER, SECONDARY } from '@/components/typography'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
+import { useRipple } from '@/components/use-ripple'
 import { relativeDay, weekdayDate } from '@/lib/format'
 import { dayKey, noon } from '@/lib/logic/stats'
 import { cn } from '@/lib/utils'
@@ -39,6 +41,7 @@ function dayWords(day: string, max: string): string {
  */
 export function DayField({ value, onChange, max, className }: DayFieldProps) {
   const words = dayWords(value, max)
+  const ripple = useRipple()
   const pickDay = () => {
     if (Platform.OS !== 'android') return
     DateTimePickerAndroid.open({
@@ -53,8 +56,11 @@ export function DayField({ value, onChange, max, className }: DayFieldProps) {
       accessibilityRole="button"
       accessibilityLabel={`Day, ${words}. Pick a day`}
       onPress={pickDay}
+      android_ripple={ripple}
+      // Clips the ripple to the rounded field.
       className={cn(
-        'min-h-14 flex-row items-center justify-between gap-3 rounded-xl bg-background px-4 active:opacity-70',
+        'min-h-14 flex-row items-center justify-between gap-3 overflow-hidden rounded-xl bg-background px-4',
+        pressDim('active:opacity-70'),
         className,
       )}
     >

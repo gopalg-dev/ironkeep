@@ -39,7 +39,6 @@ export function LibraryPicker({ open, onClose, onPick }: LibraryPickerProps) {
             onClose()
           }}
           rowLabel={(row) => `Use ${row.name}`}
-          tone="page"
         />
       </ScrollView>
     </Dialog>

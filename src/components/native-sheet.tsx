@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router'
+import { useNavigation, useRoute } from 'expo-router'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Keyboard, Pressable, ScrollView, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -6,6 +6,7 @@ import { useResolveClassNames } from 'uniwind'
 
 import { BTN_DANGER, BTN_SM, BTN_SM_TEXT } from '@/components/button-styles'
 import { SheetFrame } from '@/components/sheet-frame'
+import { SurfaceContext } from '@/components/surface'
 import { H3 } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Text } from '@/components/ui/text'
@@ -61,7 +62,8 @@ export function NativeSheet({
   /** A short drawer's action, kept under its scroll: with the keyboard up it sits on the keyboard, always in reach. */
   footer?: ReactNode
 }) {
-  const router = useRouter()
+  const navigation = useNavigation()
+  const route = useRoute()
   const [asking, setAsking] = useState(false)
   // Edits undone put the question away: edits made again later do not bring it back unasked.
   useEffect(() => {
@@ -90,7 +92,9 @@ export function NativeSheet({
   const leave = () => {
     if (left.current) return
     left.current = true
-    router.back()
+    // This drawer's own route, not the top one: a link opened while the drawer was up (a notification, the widget)
+    // puts its page above this route, and a plain back took that page and left the drawer's empty window on top.
+    navigation.dispatch({ type: 'POP', payload: { count: 1 }, source: route.key, target: navigation.getState()?.key })
   }
   // A drag, a tap outside and the back key have already slid the sheet away; the grab bar and Discard slide it first.
   const slideAway = () => {
@@ -122,43 +126,47 @@ export function NativeSheet({
   return (
     <SheetFrame
       onDismiss={close}
+      holdOnBack={unsaved}
       hideRef={hide}
       color={typeof card.backgroundColor === 'string' ? card.backgroundColor : undefined}
     >
-      <View
-        style={{ width, height, paddingBottom: end }} // style: sizes from the window and the keyboard at run time
-        onLayout={(e) => {
-          if (!tall && keyboard === 0) setFitted(e.nativeEvent.layout.height)
-        }}
-      >
-        {grab}
-        {tall ? (
-          <View className="flex-1">{children}</View>
-        ) : (
-          <ScrollView
-            className={height === undefined ? undefined : 'flex-1'}
-            style={{ maxHeight: Math.round(screen * MOST) }} // style: a cap from the window at run time
-            nestedScrollEnabled
-            keyboardShouldPersistTaps="handled"
-          >
-            {children}
-          </ScrollView>
-        )}
-        {!tall && footer ? <View className="px-5 pb-6">{footer}</View> : null}
-        {asking && unsaved ? (
-          <View accessibilityLiveRegion="polite" className="gap-3 border-border border-t px-5 pt-3 pb-2">
-            <Text className={H3}>Discard changes?</Text>
-            <View className="flex-row gap-2">
-              <Button variant="secondary" className={cn(BTN_SM, 'flex-1')} onPress={() => setAsking(false)}>
-                <Text className={BTN_SM_TEXT}>Keep editing</Text>
-              </Button>
-              <Button variant="destructive" className={cn(BTN_SM, BTN_DANGER, 'flex-1')} onPress={slideAway}>
-                <Text className={BTN_SM_TEXT}>Discard</Text>
-              </Button>
+      {/* The sheet is card-coloured: the cards and groups in it take the page's colour (see `Surface`). */}
+      <SurfaceContext.Provider value="raised">
+        <View
+          style={{ width, height, paddingBottom: end }} // style: sizes from the window and the keyboard at run time
+          onLayout={(e) => {
+            if (!tall && keyboard === 0) setFitted(e.nativeEvent.layout.height)
+          }}
+        >
+          {grab}
+          {tall ? (
+            <View className="flex-1">{children}</View>
+          ) : (
+            <ScrollView
+              className={height === undefined ? undefined : 'flex-1'}
+              style={{ maxHeight: Math.round(screen * MOST) }} // style: a cap from the window at run time
+              nestedScrollEnabled
+              keyboardShouldPersistTaps="handled"
+            >
+              {children}
+            </ScrollView>
+          )}
+          {!tall && footer ? <View className="px-5 pb-6">{footer}</View> : null}
+          {asking && unsaved ? (
+            <View accessibilityLiveRegion="polite" className="gap-3 border-border border-t px-5 pt-3 pb-2">
+              <Text className={H3}>Discard changes?</Text>
+              <View className="flex-row gap-2">
+                <Button variant="secondary" className={cn(BTN_SM, 'flex-1')} onPress={() => setAsking(false)}>
+                  <Text className={BTN_SM_TEXT}>Keep editing</Text>
+                </Button>
+                <Button variant="destructive" className={cn(BTN_SM, BTN_DANGER, 'flex-1')} onPress={slideAway}>
+                  <Text className={BTN_SM_TEXT}>Discard</Text>
+                </Button>
+              </View>
             </View>
-          </View>
-        ) : null}
-      </View>
+          ) : null}
+        </View>
+      </SurfaceContext.Provider>
     </SheetFrame>
   )
 }

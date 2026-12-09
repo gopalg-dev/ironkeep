@@ -10,7 +10,7 @@ import {
   weekdayView,
 } from '@/lib/logic/schedule'
 import { plannedSetsFor, weeklyStreakOf } from '@/lib/logic/stats'
-import type { DayType, PlanDay, TrainingAge } from '@/lib/types'
+import type { DayType, Exercise, PlanDay, TrainingAge } from '@/lib/types'
 
 /*
  * What Today shows, worked out from the data: the day to start (or none, on a rest day or once
@@ -72,6 +72,12 @@ export function sizeOf(day: PlanDay, age: TrainingAge): string {
   if (day.exercises.length === 0) return 'No lifts yet'
   const sets = day.exercises.reduce((n, e) => n + plannedSetsFor(e.sets, age), 0)
   return `${day.exercises.length} exercises, ${sets} sets`
+}
+
+/** A line's sets and range as a screen reader says them, in words, not the signs: "4 sets of 6 to 10". */
+export function spokenTarget(sets: number, e: Pick<Exercise, 'repMin' | 'repMax' | 'loadType'>): string {
+  const range = e.repMin === e.repMax ? `${e.repMin}` : `${e.repMin} to ${e.repMax}`
+  return `${sets} ${sets === 1 ? 'set' : 'sets'} of ${range}${e.loadType === 'time' ? ' seconds' : ''}`
 }
 
 /** The day Next up moves to when this one is skipped: the one after it in the rolling order. */

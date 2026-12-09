@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { ScrollView, View } from 'react-native'
 
+import { rippleOnly } from '@/components/press-feedback'
 import { Text } from '@/components/ui/text'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { useRipple } from '@/components/use-ripple'
 import { cn } from '@/lib/utils'
 
 /** A small round label (canvas `.chip`): a muscle, a piece of equipment, a level. */
@@ -19,7 +21,9 @@ export function Chip({
   textClassName?: string
 }) {
   return (
-    <View className={cn('h-8.5 justify-center rounded-full px-3.5', on ? 'bg-foreground' : 'bg-secondary', className)}>
+    <View
+      className={cn('min-h-8.5 justify-center rounded-full px-3.5', on ? 'bg-foreground' : 'bg-secondary', className)}
+    >
       <Text className={cn('text-sm font-semibold', on ? 'text-background' : 'text-foreground', textClassName)}>
         {children}
       </Text>
@@ -63,6 +67,8 @@ export function ChipChoices<T extends string>({
   accessibilityLabel,
   className,
 }: ChipChoicesProps<T>) {
+  const ripple = useRipple()
+  const inverseRipple = useRipple('inverse')
   return (
     <ToggleGroup
       type="single"
@@ -81,7 +87,13 @@ export function ChipChoices<T extends string>({
             key={o.value}
             value={o.value}
             hitSlop={8}
-            className={cn('h-auto min-h-8.5 rounded-full px-3.5', on ? 'bg-foreground' : 'bg-secondary')}
+            android_ripple={on ? inverseRipple : ripple}
+            // The clip keeps the ripple in the pill.
+            className={cn(
+              'h-auto min-h-8.5 overflow-hidden rounded-full px-3.5',
+              on ? 'bg-foreground' : 'bg-secondary',
+              rippleOnly(on ? 'active:bg-foreground' : 'active:bg-secondary'),
+            )}
           >
             <Text numberOfLines={1} className={cn('text-sm font-semibold', on ? 'text-background' : 'text-foreground')}>
               {o.label}

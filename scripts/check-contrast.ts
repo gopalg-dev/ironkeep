@@ -34,6 +34,8 @@ const PAIRS: [string, string][] = [
   ['day-mixed-ink', 'day-mixed'],
   ['success', 'card'],
   ['success', 'background'],
+  ['share-ink-foreground', 'share-ink'],
+  ['share-paper-foreground', 'share-paper'],
 ]
 
 /** The lines and edges that carry meaning, each on the surfaces it is drawn on: [stroke token, surface token]. */

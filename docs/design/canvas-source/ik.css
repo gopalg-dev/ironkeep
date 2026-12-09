@@ -4,7 +4,7 @@
   --bg: #F6F6F4; --surface: #FFFFFF; --surface-2: #EEEEEB; --notice: var(--surface); --fg: #17191C; --muted: #646971; --border: #E3E3DF;
   --outline: #85898F; --ring: #2F63C9; --legs-line: #A87F00;
   --day-push: #D23B3B; --day-pull: #2F63C9; --day-legs: #D9A400; --day-mixed: #646971;
-  --success: #047E40; --destructive: #C8322E; --legs-ink: #17191C; --push-ink: #FFFFFF; --pull-ink: #FFFFFF;
+  --success: #047E40; --success-ink: #FFFFFF; --destructive: #C8322E; --legs-ink: #17191C; --push-ink: #FFFFFF; --pull-ink: #FFFFFF;
   --day: var(--fg); --day-ink: var(--bg);
   position: relative; width: 390px; min-height: 844px; height: auto; overflow: visible; box-sizing: border-box;
   display: flex; flex-direction: column;
@@ -16,7 +16,7 @@
   --bg: #121315; --surface: #1C1E21; --surface-2: #26292D; --fg: #F2F2EF; --muted: #9AA0A8; --border: #2E3136;
   --outline: #6B7078; --ring: #5B8AE8; --legs-line: #E8BD2E;
   --day-push: #CB4649; --day-pull: #4673CF; --day-legs: #E8BD2E; --day-mixed: #9AA0A8;
-  --success: #3FB36E; --destructive: #E0514C; --legs-ink: #121315; --push-ink: #FFFFFF; --pull-ink: #FFFFFF;
+  --success: #3FB36E; --success-ink: #121315; --destructive: #E0514C; --legs-ink: #121315; --push-ink: #FFFFFF; --pull-ink: #FFFFFF;
 }
 .screen * { box-sizing: border-box; }
 .d-push { --day: var(--day-push); --day-ink: var(--push-ink); }
@@ -139,9 +139,9 @@
 .prog { height: 4px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
 .prog > i { display: block; height: 100%; background: var(--fg); border-radius: 2px; }
 .sdots { display: flex; gap: 10px; align-items: center; }
-.sdots .sd { width: 14px; height: 14px; border-radius: 999px; background: var(--surface-2); }
-.sdots .sd.done { background: var(--success); }
-.sdots .sd.cur { background: var(--fg); }
+.sdots .sd { width: 14px; height: 14px; border-radius: 999px; background: transparent; border: 2px solid var(--outline); }
+.sdots .sd.done { background: var(--success); border: 0; }
+.sdots .sd.cur { width: 24px; background: var(--fg); border: 0; }
 .stack { display: flex; flex-direction: column; }
 .hstack { display: flex; align-items: center; }
 .gap4 { gap: 4px; } .gap8 { gap: 8px; } .gap12 { gap: 12px; } .gap16 { gap: 16px; } .gap24 { gap: 24px; } .gap32 { gap: 32px; }

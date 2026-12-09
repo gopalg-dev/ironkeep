@@ -1,5 +1,7 @@
+import { rippleOnly } from '@/components/press-feedback'
 import { Text } from '@/components/ui/text'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { useRipple } from '@/components/use-ripple'
 import { cn } from '@/lib/utils'
 
 interface SegmentedProps<T extends string> {
@@ -24,6 +26,8 @@ export function Segmented<T extends string>({
   accessibilityLabel,
   className,
 }: SegmentedProps<T>) {
+  const ripple = useRipple()
+  const inverseRipple = useRipple('inverse')
   return (
     <ToggleGroup
       type="single"
@@ -41,7 +45,13 @@ export function Segmented<T extends string>({
           <ToggleGroupItem
             key={o.value}
             value={o.value}
-            className={cn('h-auto min-h-11 shrink-0 grow basis-auto rounded-sm px-3', on && 'bg-foreground')}
+            android_ripple={on ? inverseRipple : ripple}
+            // The clip keeps the ripple in the choice.
+            className={cn(
+              'h-auto min-h-11 shrink-0 grow basis-auto overflow-hidden rounded-sm px-3',
+              on && 'bg-foreground',
+              rippleOnly(on ? 'active:bg-foreground' : 'active:bg-transparent'),
+            )}
           >
             <Text
               numberOfLines={1}

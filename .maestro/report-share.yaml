@@ -15,7 +15,7 @@ name: Report image sharing and cancellation
       - extendedWaitUntil:
           visible: "Share your ${PERIOD}"
           timeout: 10000
-- assertVisible: "Share card preview"
+- assertVisible: "Share card: .*"
 - takeScreenshot: "${ARTIFACTS}-ink"
 - tapOn: "Share"
 - extendedWaitUntil:

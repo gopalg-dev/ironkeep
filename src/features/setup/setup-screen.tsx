@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useState } from 'react'
 import { BackHandler, View } from 'react-native'
 
 import { AppMark } from '@/components/app-mark'
-import { BTN, BTN_TEXT } from '@/components/button-styles'
+import { BTN, BTN_GHOST, BTN_GHOST_TEXT, BTN_TEXT } from '@/components/button-styles'
 import { IconButton } from '@/components/icon-button'
 import { Option } from '@/components/option'
 import { BigTitle } from '@/components/page-bar'
@@ -219,14 +219,14 @@ export function SetupScreen({ initial, startAt = 'welcome' }: { initial: Setting
           <View className="gap-2">
             <Button
               variant="ghost"
-              className="h-12"
+              className={BTN_GHOST}
               onPress={() => {
                 setBodyweight(undefined)
                 setStep(3)
               }}
             >
               <Icon as={SkipForward} className="size-4.5 text-foreground" />
-              <Text className="text-lg font-semibold text-foreground">Skip</Text>
+              <Text className={BTN_GHOST_TEXT}>Skip</Text>
             </Button>
             {continueButton()}
           </View>

@@ -12,15 +12,13 @@ import { SheetBody } from '@/components/sheet'
 import { Icon } from '@/components/ui/icon'
 import { shortDate } from '@/lib/format'
 import { LIBRARY } from '@/lib/library-data'
+import { lastFinished } from '@/lib/logic/report'
 
 export type MenuEntry = 'report' | 'library' | 'guide' | 'settings'
 
-/** Monday of the week `now` is in: the week the report opens on. */
+/** The week the report opens on: the last finished one, not the week running now. */
 function weekOf(now: Date): string {
-  const monday = new Date(now)
-  monday.setHours(0, 0, 0, 0)
-  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7))
-  return `Week of ${shortDate(monday.toISOString())}`
+  return `Week of ${shortDate(lastFinished('week', now).toISOString())}`
 }
 
 const entries = (now: Date): { key: MenuEntry; label: string; sub?: string; icon: LucideIcon }[] => [
@@ -35,13 +33,18 @@ interface MenuSheetProps {
   onPick: (entry: MenuEntry) => void
 }
 
-/** The header's menu: the screens that are not tabs, and the look. The body of the `/menu` sheet. */
+/** The tab bar's menu: the screens that are not tabs. The body of the `/menu` sheet. */
 export function MenuSheet({ onPick }: MenuSheetProps) {
   return (
     <SheetBody>
       <Group>
         {entries(new Date()).map((e) => (
-          <Row key={e.key} tone="page" tall accessibilityLabel={e.label} onPress={() => onPick(e.key)}>
+          <Row
+            key={e.key}
+            tall
+            accessibilityLabel={e.sub ? `${e.label}, ${e.sub}` : e.label}
+            onPress={() => onPick(e.key)}
+          >
             <Icon as={e.icon} strokeWidth={1.75} className="size-5.5 text-foreground" />
             <RowBody>
               <RowTitle>{e.label}</RowTitle>

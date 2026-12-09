@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Pencil, RotateCcw, Trash2 } from 'lucide-react-nati
 import { useCallback, useEffect, useState } from 'react'
 import { View } from 'react-native'
 
-import { BTN, BTN_DANGER, BTN_TEXT } from '@/components/button-styles'
+import { BTN, BTN_DANGER, BTN_GHOST, BTN_GHOST_TEXT, BTN_TEXT } from '@/components/button-styles'
 import { ChipChoices, Chips } from '@/components/chip'
 import { Dialog } from '@/components/dialog'
 import { Group, Row, RowBody, RowTitle } from '@/components/row'
@@ -75,7 +75,6 @@ export function DayOptionsScreen() {
       <SheetHeader title={day.name} />
       <Group>
         <Row
-          tone="page"
           tall
           accessibilityLabel={RENAME}
           onPress={() => router.replace({ pathname: '/edit-day', params: { id: day.id } })}
@@ -86,7 +85,6 @@ export function DayOptionsScreen() {
           </RowBody>
         </Row>
         <Row
-          tone="page"
           tall
           accessibilityLabel={UP}
           disabled={at === 0 || busy}
@@ -99,7 +97,6 @@ export function DayOptionsScreen() {
           </RowBody>
         </Row>
         <Row
-          tone="page"
           tall
           accessibilityLabel={DOWN}
           disabled={at === plan.days.length - 1 || busy}
@@ -112,7 +109,7 @@ export function DayOptionsScreen() {
           </RowBody>
         </Row>
         {!ordered ? (
-          <Row tone="page" tall accessibilityLabel={RESTORE} disabled={busy} onPress={() => run(restore, 'reload')}>
+          <Row tall accessibilityLabel={RESTORE} disabled={busy} onPress={() => run(restore, 'reload')}>
             <Icon as={RotateCcw} strokeWidth={1.75} className="size-5.5 text-foreground" />
             <RowBody>
               <RowTitle>{RESTORE}</RowTitle>
@@ -120,7 +117,6 @@ export function DayOptionsScreen() {
           </Row>
         ) : null}
         <Row
-          tone="page"
           tall
           accessibilityLabel={REMOVE}
           disabled={plan.days.length <= 1 || busy}
@@ -164,8 +160,8 @@ export function DayOptionsScreen() {
             <Icon as={Trash2} className="size-4.5 text-white" />
             <Text className={cn(BTN_TEXT, 'text-white')}>Remove day</Text>
           </Button>
-          <Button variant="ghost" className="h-12" onPress={() => setRemoveOpen(false)}>
-            <Text className="text-lg font-semibold text-foreground">Keep it</Text>
+          <Button variant="ghost" className={BTN_GHOST} onPress={() => setRemoveOpen(false)}>
+            <Text className={BTN_GHOST_TEXT}>Keep it</Text>
           </Button>
         </View>
       </Dialog>

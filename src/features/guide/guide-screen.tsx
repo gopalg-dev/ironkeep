@@ -6,10 +6,10 @@ import { IconButton } from '@/components/icon-button'
 import { BigTitle } from '@/components/page-bar'
 import { Group, Row, RowBody, RowTitle } from '@/components/row'
 import { Screen } from '@/components/screen'
-import { CAPTION, TITLE } from '@/components/typography'
+import { SectionTitle } from '@/components/section-title'
+import { TITLE } from '@/components/typography'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
-import { cn } from '@/lib/utils'
 import { CHAPTERS, PARTS } from './guide-content'
 
 /** The guide's chapters by part (canvas: Guide): a row per chapter. The `/guide` page, from the menu. */
@@ -30,7 +30,7 @@ export function GuideScreen() {
       </BigTitle>
       {PARTS.map((part) => (
         <View key={part}>
-          <Text className={cn(CAPTION, 'mt-6 px-1')}>{part}</Text>
+          <SectionTitle className="mt-6">{part}</SectionTitle>
           <Group className="mt-2">
             {CHAPTERS.filter((c) => c.part === part).map((c) => (
               <Row

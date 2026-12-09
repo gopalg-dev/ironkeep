@@ -1,11 +1,11 @@
 import { View } from 'react-native'
 
-import { DAY_LABEL, dayColourClass } from '@/components/day-icon'
+import { DAY_LABEL, DayGlyph, dayColourClass } from '@/components/day-icon'
 import { defaultWeekdays, WEEK_ORDER, WEEKDAY_SHORT } from '@/lib/logic/schedule'
 import type { DayType, PlanDay } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
-/** Seven cells, Monday to Sunday: which days a split trains, in the plate colour of each day's type. */
+/** Seven cells, Monday to Sunday: which days a split trains, each in its type's plate colour and glyph. */
 export function WeekShape({ days, className }: { days: PlanDay[]; className?: string }) {
   const weekdays = defaultWeekdays(days.length)
   const byWeekday = new Map<number, DayType>()
@@ -21,7 +21,17 @@ export function WeekShape({ days, className }: { days: PlanDay[]; className?: st
     >
       {WEEK_ORDER.map((wd) => {
         const type = byWeekday.get(wd)
-        return <View key={wd} className={cn('size-3.5 rounded-xs', type ? dayColourClass(type) : 'bg-secondary')} />
+        return (
+          <View
+            key={wd}
+            className={cn(
+              'size-4.5 items-center justify-center rounded-xs',
+              type ? dayColourClass(type) : 'bg-secondary',
+            )}
+          >
+            {type ? <DayGlyph type={type} className="size-3" /> : null}
+          </View>
+        )
       })}
     </View>
   )

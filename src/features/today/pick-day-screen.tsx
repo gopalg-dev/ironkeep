@@ -75,7 +75,7 @@ export function PickDayScreen() {
                     ? capital(relativeDay(doneAt, now))
                     : `${d.exercises.length} exercises`
             return (
-              <Row key={d.id} tone="page" tall>
+              <Row key={d.id} tall>
                 <DayIcon type={d.type} />
                 <RowBody>
                   <RowTitle>{d.name}</RowTitle>

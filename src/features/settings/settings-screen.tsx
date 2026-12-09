@@ -22,13 +22,14 @@ import { useCallback, useState } from 'react'
 import { View } from 'react-native'
 import { useUniwind } from 'uniwind'
 
-import { BTN, BTN_DANGER, BTN_TEXT } from '@/components/button-styles'
+import { BTN, BTN_DANGER, BTN_GHOST, BTN_GHOST_TEXT, BTN_TEXT } from '@/components/button-styles'
 import { Dialog } from '@/components/dialog'
 import { IconButton } from '@/components/icon-button'
 import { INPUT } from '@/components/input-styles'
 import { BigTitle } from '@/components/page-bar'
 import { Group, Row, RowBody, RowSub, RowTitle, RowValue } from '@/components/row'
 import { Screen } from '@/components/screen'
+import { SectionTitle } from '@/components/section-title'
 import { BODY, CAPTION, H2, NUMBER, TITLE } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
@@ -162,7 +163,7 @@ export function SettingsScreen() {
         </Row>
       </Group>
 
-      <Text className={cn(CAPTION, 'mt-6 px-1')}>Training</Text>
+      <SectionTitle className="mt-6">Training</SectionTitle>
       <Group className="mt-2">
         <Setting
           icon={Scale}
@@ -247,7 +248,7 @@ export function SettingsScreen() {
         <Setting icon={LayoutGrid} title="Split" value={split.name} onPress={() => router.push('/split')} />
       </Group>
 
-      <Text className={cn(CAPTION, 'mt-6 px-1')}>Phone</Text>
+      <SectionTitle className="mt-6">Phone</SectionTitle>
       <Group className="mt-2">
         <NotificationSetting />
         <Setting
@@ -321,9 +322,9 @@ export function SettingsScreen() {
             <Icon as={Trash2} className="size-4.5 text-white" />
             <Text className={cn(BTN_TEXT, 'text-white')}>{DELETE_ALL}</Text>
           </Button>
-          <Button variant="ghost" className="h-12" onPress={() => setAskDelete(false)}>
+          <Button variant="ghost" className={BTN_GHOST} onPress={() => setAskDelete(false)}>
             <Icon as={X} className="size-4.5 text-foreground" />
-            <Text className="text-lg font-semibold text-foreground">Cancel</Text>
+            <Text className={BTN_GHOST_TEXT}>Cancel</Text>
           </Button>
         </View>
       </Dialog>

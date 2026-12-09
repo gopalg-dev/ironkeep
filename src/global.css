@@ -102,6 +102,11 @@
       --color-outline: oklch(0.629 0.01 258.3); /* #85898f */
       --color-ring: oklch(0.523 0.169 262); /* #2f63c9 */
       --color-scrim: oklch(0 0 0 / 0.5); /* the sheet and dialog backdrop */
+      /* The share card's two looks, the same in every theme: the card is a picture that leaves the app. */
+      --color-share-ink: oklch(0.213 0.007 258.4); /* #17191c */
+      --color-share-ink-foreground: oklch(0.973 0.003 106.4); /* #f6f6f4 */
+      --color-share-paper: oklch(1 0 0); /* #ffffff */
+      --color-share-paper-foreground: oklch(0.213 0.007 258.4); /* #17191c */
 
       --color-day-push: oklch(0.578 0.188 25.3); /* #d23b3b */
       --color-day-push-ink: oklch(1 0 0); /* #ffffff */
@@ -148,6 +153,10 @@
       --color-outline: oklch(0.544 0.014 259.8); /* #6b7078 */
       --color-ring: oklch(0.644 0.15 262.8); /* #5b8ae8 */
       --color-scrim: oklch(0 0 0 / 0.5); /* the sheet and dialog backdrop */
+      --color-share-ink: oklch(0.213 0.007 258.4); /* #17191c */
+      --color-share-ink-foreground: oklch(0.973 0.003 106.4); /* #f6f6f4 */
+      --color-share-paper: oklch(1 0 0); /* #ffffff */
+      --color-share-paper-foreground: oklch(0.213 0.007 258.4); /* #17191c */
 
       --color-day-push: oklch(0.58 0.168 23.1); /* #cb4649, white ink reads 4.65:1 */
       --color-day-push-ink: oklch(1 0 0); /* #ffffff */
@@ -196,6 +205,10 @@
       --color-outline: oklch(0.629 0.01 258.3); /* #85898f */
       --color-ring: oklch(0.523 0.169 262); /* #2f63c9 */
       --color-scrim: oklch(0 0 0 / 0.5); /* the sheet and dialog backdrop */
+      --color-share-ink: oklch(0.213 0.007 258.4); /* #17191c */
+      --color-share-ink-foreground: oklch(0.973 0.003 106.4); /* #f6f6f4 */
+      --color-share-paper: oklch(1 0 0); /* #ffffff */
+      --color-share-paper-foreground: oklch(0.213 0.007 258.4); /* #17191c */
 
       --color-day-push: oklch(0.578 0.188 25.3); /* #d23b3b */
       --color-day-push-ink: oklch(1 0 0); /* #ffffff */
@@ -241,6 +254,10 @@
       --color-outline: oklch(0.544 0.014 259.8); /* #6b7078 */
       --color-ring: oklch(0.644 0.15 262.8); /* #5b8ae8 */
       --color-scrim: oklch(0 0 0 / 0.5); /* the sheet and dialog backdrop */
+      --color-share-ink: oklch(0.213 0.007 258.4); /* #17191c */
+      --color-share-ink-foreground: oklch(0.973 0.003 106.4); /* #f6f6f4 */
+      --color-share-paper: oklch(1 0 0); /* #ffffff */
+      --color-share-paper-foreground: oklch(0.213 0.007 258.4); /* #17191c */
 
       --color-day-push: oklch(0.58 0.168 23.1); /* #cb4649, white ink reads 4.65:1 */
       --color-day-push-ink: oklch(1 0 0); /* #ffffff */
@@ -289,6 +306,10 @@
       --color-outline: oklch(0.601 0.03 278.7); /* #7c7f93 */
       --color-ring: hsla(220, 91%, 54%, 1); /* #1f66f4 */
       --color-scrim: oklch(0 0 0 / 0.5); /* the sheet and dialog backdrop */
+      --color-share-ink: oklch(0.213 0.007 258.4); /* #17191c */
+      --color-share-ink-foreground: oklch(0.973 0.003 106.4); /* #f6f6f4 */
+      --color-share-paper: oklch(1 0 0); /* #ffffff */
+      --color-share-paper-foreground: oklch(0.213 0.007 258.4); /* #17191c */
 
       --color-day-push: oklch(0.578 0.188 25.3); /* #d23b3b */
       --color-day-push-ink: oklch(1 0 0); /* #ffffff */
@@ -337,6 +358,10 @@
       --color-outline: oklch(0.528 0 0); /* #6b6b6b */
       --color-ring: oklch(0.556 0 0); /* #737373 */
       --color-scrim: oklch(0 0 0 / 0.5); /* the sheet and dialog backdrop */
+      --color-share-ink: oklch(0.213 0.007 258.4); /* #17191c */
+      --color-share-ink-foreground: oklch(0.973 0.003 106.4); /* #f6f6f4 */
+      --color-share-paper: oklch(1 0 0); /* #ffffff */
+      --color-share-paper-foreground: oklch(0.213 0.007 258.4); /* #17191c */
 
       --color-day-push: oklch(0.58 0.168 23.1); /* #cb4649, white ink reads 4.65:1 */
       --color-day-push-ink: oklch(1 0 0); /* #ffffff */
@@ -385,6 +410,10 @@
       --color-outline: oklch(0.616 0.055 278.5); /* #7d82a6 */
       --color-ring: hsla(265, 89%, 78%, 1); /* #bf95f9 */
       --color-scrim: oklch(0 0 0 / 0.5); /* the sheet and dialog backdrop */
+      --color-share-ink: oklch(0.213 0.007 258.4); /* #17191c */
+      --color-share-ink-foreground: oklch(0.973 0.003 106.4); /* #f6f6f4 */
+      --color-share-paper: oklch(1 0 0); /* #ffffff */
+      --color-share-paper-foreground: oklch(0.213 0.007 258.4); /* #17191c */
 
       --color-day-push: oklch(0.58 0.168 23.1); /* #cb4649, white ink reads 4.65:1 */
       --color-day-push-ink: oklch(1 0 0); /* #ffffff */

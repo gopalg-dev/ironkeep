@@ -16,7 +16,9 @@ import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
 import * as repo from '@/db/repo'
+import { announce } from '@/lib/announce'
 import { longDate, shortDate } from '@/lib/format'
+import { sessionNamesByDay } from '@/lib/logic/day-names'
 import {
   beforeLabel,
   buildReport,
@@ -35,6 +37,7 @@ import {
 } from '@/lib/logic/report'
 import { addDays, noon } from '@/lib/logic/stats'
 import { fmtSet, fmtWeight } from '@/lib/logic/units'
+import { spoken } from '@/lib/spoken'
 import { cn } from '@/lib/utils'
 import { ReportCalendar, ReportCharts } from './report-charts'
 import { attentionRows, liftIdsByName, liftTypes } from './report-model'
@@ -107,6 +110,13 @@ export function ReportScreen() {
   const types = liftTypes(workouts)
   const attention = attentionRows(report, kind, types, liftIdsByName(workouts))
   const bw = report.bodyweight
+  const sessionsLine = compared(report.sessions.done, report.sessions.prev, before)
+  const ofPlanned = `of ${report.sessions.planned} ${report.sessions.planned === 1 ? 'session' : 'sessions'}`
+  // The arrows and the picker change the period without moving the reader's focus, so the new period is said aloud.
+  const goTo = (at: Date) => {
+    setAnchor(at)
+    announce(spoken(periodLabel(finishedPeriod(kind, at, now))))
+  }
 
   const share = () => {
     setShare({ report, period, days, units })
@@ -130,7 +140,7 @@ export function ReportScreen() {
       <BigTitle className="mt-4 flex-row items-center justify-between gap-3">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Pick report period"
+          accessibilityLabel={`${spoken(periodLabel(period))}, change ${unit}`}
           className="shrink"
           onPress={() =>
             DateTimePickerAndroid.open({
@@ -138,13 +148,11 @@ export function ReportScreen() {
               minimumDate: earliest,
               maximumDate: lastFinished(kind, now),
               mode: 'date',
-              onValueChange: (_event, date) => setAnchor(date),
+              onValueChange: (_event, date) => goTo(date),
             })
           }
         >
-          <Text className="text-3xl font-condensed-semibold leading-11.5 text-foreground" numberOfLines={1}>
-            {periodLabel(period)}
-          </Text>
+          <Text className="text-3xl font-condensed-semibold leading-11.5 text-foreground">{periodLabel(period)}</Text>
         </Pressable>
         <View className="flex-row gap-2">
           <IconButton
@@ -154,7 +162,7 @@ export function ReportScreen() {
             accessibilityLabel={`Earlier ${unit}`}
             disabled={!canEarlier}
             className={cn(!canEarlier && 'opacity-40')}
-            onPress={() => setAnchor(shiftPeriod(kind, period.start, -1))}
+            onPress={() => goTo(shiftPeriod(kind, period.start, -1))}
           />
           <IconButton
             as={ChevronRight}
@@ -163,7 +171,7 @@ export function ReportScreen() {
             accessibilityLabel={`Later ${unit}`}
             disabled={!canLater}
             className={cn(!canLater && 'opacity-40')}
-            onPress={() => setAnchor(shiftPeriod(kind, period.start, 1))}
+            onPress={() => goTo(shiftPeriod(kind, period.start, 1))}
           />
         </View>
       </BigTitle>
@@ -181,18 +189,18 @@ export function ReportScreen() {
       ) : (
         <>
           <View className="mt-4 rounded-xl bg-card px-4 pt-5 pb-4">
-            <View className="flex-row items-baseline">
-              <Text maxFontSizeMultiplier={HERO_FONT_CAP} className={BIG_NUMBER}>
-                {report.sessions.done}
-              </Text>
-              <Text className={cn('ml-1 text-xl font-semibold text-muted-foreground', NUMBER)}>
-                {`of ${report.sessions.planned} ${report.sessions.planned === 1 ? 'session' : 'sessions'}`}
-              </Text>
+            <View accessible accessibilityLabel={`${report.sessions.done} ${ofPlanned}, ${spoken(sessionsLine)}`}>
+              <View className="flex-row items-baseline">
+                <Text maxFontSizeMultiplier={HERO_FONT_CAP} className={BIG_NUMBER}>
+                  {report.sessions.done}
+                </Text>
+                <Text className={cn('ml-1 shrink text-xl font-semibold text-muted-foreground', NUMBER)}>
+                  {ofPlanned}
+                </Text>
+              </View>
+              <Text className={cn(SECONDARY, NUMBER, 'mt-2')}>{sessionsLine}</Text>
             </View>
-            <Text className={cn(SECONDARY, NUMBER, 'mt-2')}>
-              {compared(report.sessions.done, report.sessions.prev, before)}
-            </Text>
-            <ReportCalendar days={days} />
+            <ReportCalendar days={days} names={sessionNamesByDay(workouts)} />
           </View>
           <Group className="mt-2">
             <Figure
@@ -226,27 +234,34 @@ export function ReportScreen() {
             <Group className="mt-3">
               {report.bests.map((pr) => {
                 const when = `New best, ${shortDate(pr.date)}`
+                const set = fmtSet(pr.loadType, pr, units)
                 return (
-                  <Row key={`${pr.exerciseId}-${pr.date}`} tall>
+                  <Row
+                    key={`${pr.exerciseId}-${pr.date}`}
+                    tall
+                    accessible
+                    accessibilityLabel={`${pr.name}, ${spoken(set)}, ${when}`}
+                  >
                     <DayIcon type={types.get(pr.exerciseId) ?? 'full'} />
                     <RowBody>
                       <RowTitle>{pr.name}</RowTitle>
                       <RowSub>{when}</RowSub>
                     </RowBody>
-                    <RowValue className="text-foreground">{fmtSet(pr.loadType, pr, units)}</RowValue>
+                    <RowValue className="text-foreground">{set}</RowValue>
                   </Row>
                 )
               })}
               {report.movers.map((m) => {
                 const up = `Up ${Math.round(m.changePct)}% on ${before}`
+                const set = fmtSet(m.to.loadType, m.to, units)
                 return (
-                  <Row key={m.to.exerciseId} tall>
+                  <Row key={m.to.exerciseId} tall accessible accessibilityLabel={`${m.to.name}, ${spoken(set)}, ${up}`}>
                     <DayIcon type={types.get(m.to.exerciseId) ?? 'full'} />
                     <RowBody>
                       <RowTitle>{m.to.name}</RowTitle>
                       <RowSub>{up}</RowSub>
                     </RowBody>
-                    <RowValue className="text-foreground">{fmtSet(m.to.loadType, m.to, units)}</RowValue>
+                    <RowValue className="text-foreground">{set}</RowValue>
                   </Row>
                 )
               })}
@@ -260,7 +275,7 @@ export function ReportScreen() {
               </Text>
               <Group className="mt-3">
                 {attention.map((r) => (
-                  <Row key={r.key} tall>
+                  <Row key={r.key} tall accessible accessibilityLabel={`${r.title}, ${r.sub}`}>
                     {r.type ? (
                       <DayIcon type={r.type} />
                     ) : r.family ? (
@@ -302,7 +317,7 @@ function Figure({
   change: string
 }) {
   return (
-    <Row accessible accessibilityLabel={`${label}, ${value}, ${change}`}>
+    <Row accessible accessibilityLabel={`${label}, ${spoken(value)}, ${spoken(change)}`}>
       <Icon as={icon} strokeWidth={1.75} className="size-5 text-muted-foreground" />
       <RowBody>
         <RowTitle>{label}</RowTitle>

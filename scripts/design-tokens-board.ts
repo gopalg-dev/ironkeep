@@ -46,6 +46,7 @@ const GROUPS: Array<{ title: string; match: (name: string) => boolean }> = [
   { title: 'Day families', match: (n) => n.startsWith('day-') },
   { title: 'Charts', match: (n) => n.startsWith('chart-') },
   { title: 'Done', match: (n) => n.startsWith('success') },
+  { title: 'Share card', match: (n) => n.startsWith('share-') },
 ]
 
 const swatch = (t: Token, dark: boolean): string =>

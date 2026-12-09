@@ -1,7 +1,7 @@
 import { Check, SkipForward } from 'lucide-react-native'
 import { View } from 'react-native'
 
-import { BTN, BTN_TEXT } from '@/components/button-styles'
+import { BTN, BTN_GHOST, BTN_GHOST_TEXT, BTN_TEXT } from '@/components/button-styles'
 import { Dialog } from '@/components/dialog'
 import { BODY, H2 } from '@/components/typography'
 import { Button } from '@/components/ui/button'
@@ -57,8 +57,8 @@ export function SkipDialog({ open, onClose, day, next, onSkip, onLog }: SkipDial
           <Icon as={Check} className="size-4.5 text-foreground" />
           <Text className={cn(BTN_TEXT, 'text-foreground')}>Already did it, log the sets</Text>
         </Button>
-        <Button variant="ghost" className="h-12" onPress={onClose}>
-          <Text className="text-lg font-semibold text-foreground">Cancel</Text>
+        <Button variant="ghost" className={BTN_GHOST} onPress={onClose}>
+          <Text className={BTN_GHOST_TEXT}>Cancel</Text>
         </Button>
       </View>
     </Dialog>

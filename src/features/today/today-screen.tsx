@@ -11,8 +11,9 @@ import { FillIcon } from '@/components/fill-icon'
 import { BigTitle } from '@/components/page-bar'
 import { Group, Row, RowBody, RowSub, RowTitle, RowValue } from '@/components/row'
 import { Screen } from '@/components/screen'
+import { SectionTitle } from '@/components/section-title'
 import { Streak } from '@/components/streak'
-import { CAPTION, NUMBER, SECONDARY, TITLE } from '@/components/typography'
+import { NUMBER, SECONDARY, TITLE } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
@@ -20,19 +21,21 @@ import * as repo from '@/db/repo'
 import { useOpenExercise } from '@/features/library/open-exercise'
 import { useNativeSessionChanges } from '@/features/workout/session-notifications'
 import { WorkoutScreen } from '@/features/workout/workout-screen'
+import { announce } from '@/lib/announce'
 import { targetOf, weekdayDate } from '@/lib/format'
 import type { Alert } from '@/lib/logic/alerts'
 import { type Nudge, nudgeFor } from '@/lib/logic/nudges'
 import { WEEKDAY_LONG } from '@/lib/logic/schedule'
 import { plannedSetsFor } from '@/lib/logic/stats'
 import type { PlanDay, TrainingAge } from '@/lib/types'
+import { useLargeText } from '@/lib/use-large-text'
 import { cn } from '@/lib/utils'
 import { AlertDeck } from './alert-deck'
 import { LogWeightDialog } from './log-weight-dialog'
 import { NudgeRow } from './nudge-row'
 import { SkipDialog } from './skip-dialog'
 import { ThisWeek } from './this-week'
-import { dayAfter, missedCells, sizeOf, todayView, weekCells } from './today-model'
+import { dayAfter, missedCells, sizeOf, spokenTarget, todayView, weekCells } from './today-model'
 
 type Panel = 'skip' | 'weigh'
 
@@ -53,6 +56,7 @@ export function TodayScreen() {
   // "Not now" hides the reminder at once; the store remembers it, and the next load shows the next one, if any.
   const [waved, setWaved] = useState<Nudge['kind'] | null>(null)
   const [busy, setBusy] = useState(false)
+  const large = useLargeText()
 
   const load = useCallback(() => {
     let live = true
@@ -142,7 +146,7 @@ export function TodayScreen() {
         })}
         {next ? (
           <>
-            <Text className={cn(CAPTION, 'mt-6 px-1')}>{next.inDays === 1 ? 'Tomorrow' : nextWeekday}</Text>
+            <SectionTitle className="mt-6">{next.inDays === 1 ? 'Tomorrow' : nextWeekday}</SectionTitle>
             <Group className="mt-2">
               <Row tall>
                 <DayIcon type={next.day.type} />
@@ -160,10 +164,14 @@ export function TodayScreen() {
   // One piece: on a narrow phone it moves to the next line whole, not split mid-name.
   const doneLine = `${view.doneToday.map((d) => d.name).join(' and ')} done`
 
+  // The two quiet buttons under Start keep one row at every font size: at a large one they share it in halves and drop
+  // their icons, so the words wrap inside them instead of stacking the buttons and taking the screen from the lifts.
+  const small = cn(BTN_SM, 'bg-card', large && 'flex-1 px-3')
+  const smallText = cn(BTN_SM_TEXT, 'text-foreground', large && 'shrink text-center')
   const pickButton = (full: boolean) => (
-    <Button variant="secondary" className={cn(full ? BTN : BTN_SM, 'bg-card')} onPress={() => router.push('/pick-day')}>
-      <Icon as={LayoutList} className="size-4.5 text-foreground" />
-      <Text className={cn(full ? BTN_TEXT : BTN_SM_TEXT, 'text-foreground')}>Pick session</Text>
+    <Button variant="secondary" className={full ? cn(BTN, 'bg-card') : small} onPress={() => router.push('/pick-day')}>
+      {full || !large ? <Icon as={LayoutList} className="size-4.5 text-foreground" /> : null}
+      <Text className={full ? cn(BTN_TEXT, 'text-foreground') : smallText}>Pick session</Text>
     </Button>
   )
 
@@ -186,18 +194,13 @@ export function TodayScreen() {
                 <Text className={cn(BTN_TEXT, dayInkClass(day.type))}>{`Start ${day.name}`}</Text>
               </Button>
             )}
-            <View className="flex-row flex-wrap items-center justify-between gap-2 pt-2">
+            <View className="flex-row items-center justify-between gap-2 pt-2">
               {pickButton(false)}
               {/* Rolling order only: by weekday, the calendar decides. */}
               {!view.byWeekday && plan.days.length > 1 ? (
-                <Button
-                  variant="secondary"
-                  className={cn(BTN_SM, 'bg-card')}
-                  disabled={busy}
-                  onPress={() => setPanel('skip')}
-                >
-                  <Icon as={ChevronsRight} className="size-4.5 text-foreground" />
-                  <Text className={cn(BTN_SM_TEXT, 'text-foreground')}>Skip or done</Text>
+                <Button variant="secondary" className={small} disabled={busy} onPress={() => setPanel('skip')}>
+                  {large ? null : <Icon as={ChevronsRight} className="size-4.5 text-foreground" />}
+                  <Text className={smallText}>Skip or done</Text>
                 </Button>
               ) : null}
             </View>
@@ -259,7 +262,12 @@ export function TodayScreen() {
         onClose={close}
         units={settings.units}
         initial={settings.bodyweight}
-        onSave={(w, day) => void repo.logBodyweight(w, day, instantOf(day)).then(refresh)}
+        onSave={(w, day) =>
+          void repo.logBodyweight(w, day, instantOf(day)).then(() => {
+            announce('Bodyweight saved')
+            return refresh()
+          })
+        }
       />
     </Screen>
   )
@@ -273,8 +281,7 @@ function Lifts({ day, age, className }: { day: PlanDay; age: TrainingAge; classN
       {day.exercises.map((e) => {
         const sets = plannedSetsFor(e.sets, age)
         const value = `${sets} × ${targetOf(e)}`
-        // Spoken as words: "4 sets of 6 to 12", not the signs.
-        const spoken = `${e.name}, ${sets} sets of ${targetOf(e).replace('–', ' to ')}`
+        const spoken = `${e.name}, ${spokenTarget(sets, e)}`
         return (
           <Row key={e.id} tall accessible accessibilityLabel={spoken}>
             <ExerciseThumb name={e.name} onPress={open(e.name)} />

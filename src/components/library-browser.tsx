@@ -5,7 +5,8 @@ import { View } from 'react-native'
 import { ChipChoices, Chips } from '@/components/chip'
 import { ExerciseThumb } from '@/components/exercise-thumb'
 import { INPUT } from '@/components/input-styles'
-import { Group, type GroupTone, Row, RowBody, RowSub, RowTitle } from '@/components/row'
+import { Group, Row, RowBody, RowSub, RowTitle } from '@/components/row'
+import { CARD_FILL, useSurface } from '@/components/surface'
 import { CAPTION, NUMBER, SECONDARY } from '@/components/typography'
 import { Icon } from '@/components/ui/icon'
 import { Input } from '@/components/ui/input'
@@ -32,15 +33,15 @@ interface LibraryBrowserProps {
   rowLabel: (row: LibraryRow, sub: string) => string
   /** At the end of each row: the Library page's chevron; the picker has none, a tap takes the lift. */
   trailing?: ReactNode
-  /** The rows' and the search box's colour: the card on a page, the page's colour in a dialog (canvas `.dialog .group`). */
-  tone?: GroupTone
 }
 
 /**
  * Every lift the app knows (canvas: Library), the web's `LibraryList`: a search box, a row of muscle chips and one of
  * equipment chips, the count, and the rows with their pictures. The Library page and the picker share it.
  */
-export function LibraryBrowser({ onSelect, rowLabel, trailing, tone = 'card' }: LibraryBrowserProps) {
+export function LibraryBrowser({ onSelect, rowLabel, trailing }: LibraryBrowserProps) {
+  // The search box takes the card's colour on the page and the page's in the picker's dialog, as the rows do.
+  const fill = CARD_FILL[useSurface()]
   const [query, setQuery] = useState('')
   const [muscle, setMuscle] = useState<Muscle | 'all'>('all')
   const [equipment, setEquipment] = useState<Equipment | 'all'>('all')
@@ -68,7 +69,7 @@ export function LibraryBrowser({ onSelect, rowLabel, trailing, tone = 'card' }: 
           accessibilityLabel="Search the library"
           returnKeyType="search"
           clearButtonMode="while-editing"
-          className={cn(INPUT, tone === 'card' ? 'bg-card' : 'bg-background', 'pl-12 font-medium')}
+          className={cn(INPUT, fill, 'pl-12 font-medium')}
         />
         <View pointerEvents="none" className="absolute left-4">
           <Icon as={Search} className="size-4.5 text-muted-foreground" />
@@ -85,13 +86,15 @@ export function LibraryBrowser({ onSelect, rowLabel, trailing, tone = 'card' }: 
           accessibilityLabel="Equipment"
         />
       </Chips>
-      <Text className={cn(CAPTION, NUMBER, 'mt-4')}>{count}</Text>
+      <Text accessibilityLiveRegion="polite" className={cn(CAPTION, NUMBER, 'mt-4')}>
+        {count}
+      </Text>
       {results.length > 0 ? (
         <Group className="mt-2">
           {results.map((e) => {
             const sub = `${MUSCLE_LABEL[e.muscle]}, ${EQUIPMENT_LABEL[e.equipment].toLowerCase()}`
             return (
-              <Row key={e.id} tall tone={tone} accessibilityLabel={rowLabel(e, sub)} onPress={() => onSelect(e)}>
+              <Row key={e.id} tall accessibilityLabel={rowLabel(e, sub)} onPress={() => onSelect(e)}>
                 <ExerciseThumb name={e.name} />
                 <RowBody>
                   <RowTitle>{e.name}</RowTitle>

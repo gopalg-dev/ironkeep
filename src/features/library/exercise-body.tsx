@@ -1,5 +1,6 @@
 import { Image, View } from 'react-native'
 
+import { Card } from '@/components/card'
 import { Chip, Chips } from '@/components/chip'
 import { BODY, CAPTION, NUMBER, SECONDARY } from '@/components/typography'
 import { Text } from '@/components/ui/text'
@@ -48,7 +49,7 @@ export function ExerciseFacts({ exercise }: { exercise: LibraryExercise }) {
         </Chips>
         <Text className={SECONDARY}>{works}</Text>
       </View>
-      <View className="gap-3 rounded-xl bg-card p-4">
+      <Card className="gap-3">
         {exercise.cues.map((cue, i) => (
           <View key={cue} className="flex-row items-start gap-3">
             <View className="mt-0.5 size-6 items-center justify-center rounded-full bg-secondary">
@@ -57,7 +58,7 @@ export function ExerciseFacts({ exercise }: { exercise: LibraryExercise }) {
             <Text className={cn(BODY, 'flex-1')}>{cue}</Text>
           </View>
         ))}
-      </View>
+      </Card>
       <Text className={CAPTION}>Pictures and cues from free-exercise-db, Unlicense.</Text>
     </>
   )

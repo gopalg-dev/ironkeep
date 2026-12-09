@@ -125,7 +125,7 @@ export function ExerciseCard({
                   variant="secondary"
                   className={BTN_SM2}
                   onPress={onRemoveSet}
-                  accessibilityLabel={`Remove set ${total}`}
+                  accessibilityLabel={`Remove last set, set ${total}`}
                 >
                   <Icon as={Minus} className="size-4.5 text-foreground" />
                   <Text className={cn(BTN_SM2_TEXT, 'text-foreground')}>Remove last set</Text>
@@ -220,7 +220,7 @@ function DoneSets({
               onPress={() => onToggleDone(i)}
               accessibilityLabel={`Set ${i + 1}, ${logged}, done. Tap to undo`}
             >
-              <Text className={cn(CAPTION, NUMBER, 'w-10')}>{`Set ${i + 1}`}</Text>
+              <Text className={cn(CAPTION, NUMBER, 'min-w-10')}>{`Set ${i + 1}`}</Text>
               <Text className={cn('flex-1 text-base font-semibold text-foreground', NUMBER)}>{logged}</Text>
               <Icon as={Check} className="size-4.5 text-success" />
             </Row>

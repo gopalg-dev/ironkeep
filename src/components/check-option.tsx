@@ -3,6 +3,7 @@ import { Pressable } from 'react-native'
 import { BODY } from '@/components/typography'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Text } from '@/components/ui/text'
+import { useRipple } from '@/components/use-ripple'
 import { cn } from '@/lib/utils'
 
 /** One tick with its words beside it (canvas `.check`), the whole line pressable. */
@@ -17,12 +18,15 @@ export function CheckOption({
   label: string
   className?: string
 }) {
+  const ripple = useRipple()
   return (
     <Pressable
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
       onPress={() => onChange(!checked)}
-      className={cn('min-h-12 flex-row items-center gap-3 px-1', className)}
+      android_ripple={ripple}
+      // The line has no fill; its rounded clip only shapes the ripple.
+      className={cn('min-h-12 flex-row items-center gap-3 overflow-hidden rounded-md px-1', className)}
     >
       <Checkbox
         checked={checked}

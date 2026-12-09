@@ -2,7 +2,7 @@ import { type ComponentRef, createContext, type ReactNode, useContext, useRef } 
 import { Animated, StyleSheet, View } from 'react-native'
 import { useResolveClassNames } from 'uniwind'
 
-import { H3 } from '@/components/typography'
+import { H3, HERO_FONT_CAP } from '@/components/typography'
 import { Text } from '@/components/ui/text'
 import { cn } from '@/lib/utils'
 
@@ -42,6 +42,8 @@ interface PageBarProps extends PageBarContent {
   scrollY: Animated.Value
   /** The scroll offsets over which the page's name comes in, from `useTitleCollapse`. */
   nameRange: [number, number]
+  /** The page has its own big title: the bar's name only echoes it, so a screen reader skips it and reads the page's. */
+  echo?: boolean
 }
 
 const num = (v: unknown, fallback: number): number => (typeof v === 'number' ? v : fallback)
@@ -75,8 +77,14 @@ export function useTitleCollapse(bigTitle: TitleSpan | null): TitleCollapse {
  * it as the big title slides under the bar, as an iOS large title collapses into its bar. It stays
  * while reading: no hide on scroll down, no pop-in on scroll up. Driven by the scroll offset on the
  * native thread (React Native's Animated with the native driver), so nothing runs per frame in JS.
+ *
+ * A screen reader meets the bar's buttons first. It walks the page in the order Android sorts it, by place on screen,
+ * not by the order of the views: top first, then left, then the taller first, so the scroll view (as high as the bar and
+ * taller) came first and the buttons last, after the whole page. The bar therefore starts one pixel higher than the
+ * scroll view, padded back down by the same pixel so nothing moves on screen, and stays one real view
+ * (`collapsable={false}`), so its buttons are not flattened into the page and sorted beside it.
  */
-export function PageBar({ scrollY, nameRange, title, left, right }: PageBarProps) {
+export function PageBar({ scrollY, nameRange, title, left, right, echo = false }: PageBarProps) {
   // How far the page scrolls before the bar behind buttons is opaque, from the design's classes.
   const fade = useResolveClassNames('h-16')
   const name = scrollY.interpolate({ inputRange: nameRange, outputRange: [0, 1], extrapolate: 'clamp' })
@@ -89,15 +97,26 @@ export function PageBar({ scrollY, nameRange, title, left, right }: PageBarProps
       ? scrollY.interpolate({ inputRange: [0, Math.max(1, opaqueAt)], outputRange: [0, 1], extrapolate: 'clamp' })
       : name
   return (
-    <View pointerEvents="box-none" className="absolute inset-x-0 top-0 h-18.5">
+    <View pointerEvents="box-none" collapsable={false} className="absolute inset-x-0 -top-px pt-px">
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: background }]}>
         <View className="flex-1 bg-background" />
       </Animated.View>
-      <View pointerEvents="box-none" className="flex-1 flex-row items-center px-5 pt-4 pb-3.5">
+      <View pointerEvents="box-none" className="h-18.5 flex-row items-center px-5 pt-4 pb-3.5">
         {left}
         {title ? (
-          <Animated.View pointerEvents="none" style={{ opacity: name, flex: 1 }}>
-            <Text accessibilityRole="header" className={cn(H3, left ? 'ml-3' : '')} numberOfLines={1}>
+          <Animated.View
+            pointerEvents="none"
+            importantForAccessibility={echo ? 'no-hide-descendants' : 'auto'}
+            accessibilityElementsHidden={echo}
+            style={{ opacity: name, flex: 1 }} // style: an animated opacity, which no class can hold
+          >
+            {/* The page's name again, small: capped like a hero number, so a large font size cannot cut it in the bar. */}
+            <Text
+              accessibilityRole="header"
+              maxFontSizeMultiplier={HERO_FONT_CAP}
+              className={cn(H3, left ? 'ml-3' : '')}
+              numberOfLines={1}
+            >
               {title}
             </Text>
           </Animated.View>

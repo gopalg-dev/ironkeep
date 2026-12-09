@@ -219,7 +219,10 @@ JavaScript.
 A list reordered by drag (`SortableRows`) lays its rows out by hand: each row measures its height and
 sits at an absolute offset held by one Animated value that stays attached to it. Rows glide to the slots
 of the live order; the dropped order changes nothing on screen. Never reset a transform from an animated
-value to a plain number on the new architecture: the view keeps the animated value and sticks.
+value to a plain number on the new architecture: the view keeps the animated value and sticks. The offset
+is the row's `top`, not a `translateY`: Android orders a screen reader's walk by layout, not by transforms.
+The same holds for anything drawn over the page: the page bar starts a pixel above the scroll view so
+TalkBack reaches its buttons first.
 
 ## The page bar
 

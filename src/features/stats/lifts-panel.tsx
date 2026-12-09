@@ -12,6 +12,7 @@ import { shortDate } from '@/lib/format'
 import { recentPRs } from '@/lib/logic/stats'
 import { TREND_LABEL, TRENDS, type Trend } from '@/lib/logic/trend'
 import { fmtSet } from '@/lib/logic/units'
+import { spoken } from '@/lib/spoken'
 import { cn } from '@/lib/utils'
 import { LiftOverview } from './lift-overview'
 import { liftsFrom, trendsOf } from './stats-model'
@@ -61,16 +62,24 @@ export function LiftsPanel({ data }: { data: StatsData }) {
             Recent bests
           </Text>
           <Group className="mt-3">
-            {prs.map((pr) => (
-              <Row key={`${pr.exerciseId}-${pr.date}`} tall>
-                <DayIcon type={typeOf.get(pr.exerciseId) ?? 'full'} />
-                <RowBody>
-                  <RowTitle>{pr.name}</RowTitle>
-                  <RowSub>{shortDate(pr.date)}</RowSub>
-                </RowBody>
-                <RowValue className="text-foreground">{fmtSet(pr.loadType, pr, units)}</RowValue>
-              </Row>
-            ))}
+            {prs.map((pr) => {
+              const set = fmtSet(pr.loadType, pr, units)
+              return (
+                <Row
+                  key={`${pr.exerciseId}-${pr.date}`}
+                  tall
+                  accessible
+                  accessibilityLabel={`${pr.name}, ${spoken(set)}, ${shortDate(pr.date)}`}
+                >
+                  <DayIcon type={typeOf.get(pr.exerciseId) ?? 'full'} />
+                  <RowBody>
+                    <RowTitle>{pr.name}</RowTitle>
+                    <RowSub>{shortDate(pr.date)}</RowSub>
+                  </RowBody>
+                  <RowValue className="text-foreground">{set}</RowValue>
+                </Row>
+              )
+            })}
           </Group>
         </>
       ) : (

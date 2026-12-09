@@ -75,7 +75,9 @@ function BlockView({ block }: { block: Block }) {
                 <Text className={cn('text-sm font-bold text-foreground', NUMBER)}>{i + 1}</Text>
               </View>
               <View className="min-w-0 flex-1 gap-0.5">
-                <Text className={H3}>{s.title}</Text>
+                <Text accessibilityRole="header" className={H3}>
+                  {s.title}
+                </Text>
                 <RichText text={s.text} className={BODY} />
               </View>
             </View>
@@ -94,7 +96,9 @@ function BlockView({ block }: { block: Block }) {
         <View className="gap-px overflow-hidden rounded-xl">
           {block.facts.map((f) => (
             <View key={f.term} className="gap-1 bg-card px-4 py-3">
-              <Text className={H3}>{f.term}</Text>
+              <Text accessibilityRole="header" className={H3}>
+                {f.term}
+              </Text>
               <RichText text={f.text} className={cn(BODY, 'text-muted-foreground')} />
             </View>
           ))}

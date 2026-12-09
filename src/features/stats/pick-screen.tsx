@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router'
 import { Check } from 'lucide-react-native'
-import { ScrollView } from 'react-native'
 
 import { DayIcon } from '@/components/day-icon'
 import { Group, Row, RowBody, RowTitle } from '@/components/row'
@@ -16,32 +15,32 @@ export function PickScreen() {
   return (
     <SheetBody>
       <SheetHeader title={pick.title} />
-      <ScrollView className="max-h-96" nestedScrollEnabled>
-        <Group>
-          {pick.options.map((o) => {
-            const on = o.id === pick.current
-            return (
-              <Row
-                key={o.id}
-                tone="page"
-                tall={o.type !== undefined}
-                accessibilityLabel={o.label}
-                accessibilityState={{ selected: on }}
-                onPress={() => {
-                  pick.onPick(o.id)
-                  router.back()
-                }}
-              >
-                {o.type ? <DayIcon type={o.type} /> : null}
-                <RowBody>
-                  <RowTitle>{o.label}</RowTitle>
-                </RowBody>
-                {on ? <Icon as={Check} strokeWidth={2} className="size-5.5 text-foreground" /> : null}
-              </Row>
-            )
-          })}
-        </Group>
-      </ScrollView>
+      {/* No cap of its own: the drawer scrolls once its content passes 90% of the screen. A 384dp cap cut Look's last
+          option in half, with nothing to show that the list scrolled. */}
+      <Group>
+        {pick.options.map((o) => {
+          const on = o.id === pick.current
+          return (
+            <Row
+              key={o.id}
+              tone="page"
+              tall={o.type !== undefined}
+              accessibilityLabel={o.label}
+              accessibilityState={{ selected: on }}
+              onPress={() => {
+                pick.onPick(o.id)
+                router.back()
+              }}
+            >
+              {o.type ? <DayIcon type={o.type} /> : null}
+              <RowBody>
+                <RowTitle>{o.label}</RowTitle>
+              </RowBody>
+              {on ? <Icon as={Check} strokeWidth={2} className="size-5.5 text-foreground" /> : null}
+            </Row>
+          )
+        })}
+      </Group>
     </SheetBody>
   )
 }
