@@ -105,21 +105,26 @@ export function SwapScreen() {
   }
 
   return (
-    <SheetBody>
-      <SheetHeader title={entry ? `Swap ${entry.name}` : 'Swap'} />
-      <View className="justify-center">
-        <Input
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search the library"
-          accessibilityLabel="Search the library"
-          autoCorrect={false}
-          className={`${INPUT} pl-12 font-medium`}
-        />
-        <View pointerEvents="none" className="absolute left-4">
-          <Icon as={Search} className="size-4.5 text-muted-foreground" />
-        </View>
-      </View>
+    <SheetBody
+      search={
+        <>
+          <SheetHeader title={entry ? `Swap ${entry.name}` : 'Swap'} />
+          <View className="justify-center">
+            <Input
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search the library"
+              accessibilityLabel="Search the library"
+              autoCorrect={false}
+              className={`${INPUT} pl-12 font-medium`}
+            />
+            <View pointerEvents="none" className="absolute left-4">
+              <Icon as={Search} className="size-4.5 text-muted-foreground" />
+            </View>
+          </View>
+        </>
+      }
+    >
       {alternates.length > 0 && !query.trim() ? (
         <View className="gap-2">
           <Text accessibilityRole="header" className={CAPTION}>

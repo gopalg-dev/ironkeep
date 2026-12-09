@@ -414,12 +414,11 @@ describe('workouts', () => {
         [20, 20, 20].map((weight) => ({ weight, reps: 15, done: true })),
       )
     })
-    // Saturday starts from Wednesday: every set at the top of 10-15, and a plate each side is a quarter more.
+    // Saturday starts from Wednesday: every set at the top of 10-15. The leg press's plates leave out its sled, so no
+    // share of the load is named for the next step.
     const sat = await repo.startWorkout('legs-sat')
     expect(sat.entries[0].prefill?.map((s) => s.weight)).toEqual([20, 20, 20])
-    expect(sat.entries[0].hint).toBe(
-      'Last time 20 kg × 15, 15, 15. Top of the range on every set. The next step, 25 kg, is 25% more.',
-    )
+    expect(sat.entries[0].hint).toBe('Last time 20 kg × 15, 15, 15. Top of the range on every set.')
     await repo.saveEntrySets(
       sat.id,
       'leg-press',

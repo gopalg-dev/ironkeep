@@ -9,10 +9,14 @@ import type { LoggedSet, WorkoutEntry } from '../types'
 type Prefilled = Pick<WorkoutEntry, 'prefill'>
 type Key = 'weight' | 'reps' | 'seconds'
 
-/** The nearest earlier set that has a value, so a blank set can borrow from it. */
-function lastFilled(sets: LoggedSet[], index: number, key: Key): number | undefined {
+/**
+ * The nearest earlier set's value, its own or else its target, so a blank set can borrow from it. A set added past
+ * last time's count has no target of its own; it takes what the set before it stands for, not the floor, even before
+ * any set is logged.
+ */
+function lastFilled(entry: Prefilled, sets: LoggedSet[], index: number, key: Key): number | undefined {
   for (let i = index - 1; i >= 0; i--) {
-    const v = sets[i]?.[key]
+    const v = sets[i]?.[key] ?? entry.prefill?.[i]?.[key]
     if (v !== undefined) return v
   }
   return undefined
@@ -20,10 +24,10 @@ function lastFilled(sets: LoggedSet[], index: number, key: Key): number | undefi
 
 /**
  * What a blank field stands for: the set's own target from earlier sessions, else the nearest earlier
- * set in this session. Undefined when neither is known.
+ * set in this session (`lastFilled`). Undefined when neither is known.
  */
 export function prefillFor(entry: Prefilled, sets: LoggedSet[], index: number, key: Key): number | undefined {
-  return entry.prefill?.[index]?.[key] ?? lastFilled(sets, index, key)
+  return entry.prefill?.[index]?.[key] ?? lastFilled(entry, sets, index, key)
 }
 
 /** The weight a set would be logged at: its own, else its target. Undefined when none is above zero. */
@@ -108,4 +112,32 @@ export function setSummaries(
     return { count: count.value, weight: weight.value, own: count.own && weight.own }
   })
   return { sets: summaries, weightVaries: new Set(summaries.map((s) => s.weight)).size > 1 }
+}
+
+/**
+ * The fewest and the most sets one lift holds, in the plan and in a session. Ten takes the highest-volume programs in
+ * use (German Volume Training is ten sets of ten); past it a tap is a slip, not a plan, and every set stays in view.
+ * Sets already logged past it (an older session, an imported plan) are kept: only adding stops.
+ */
+export const MIN_SETS = 1
+export const MAX_SETS = 10
+
+/** Whether a lift in a session can take one more set. */
+export const canAddSet = (sets: readonly unknown[]): boolean => sets.length < MAX_SETS
+
+/** The most set tiles a row holds before the sets share rows. */
+export const ONE_ROW = 6
+/** The most tiles in each row once they share. */
+const PER_ROW = 5
+
+/**
+ * A lift's sets laid out as rows of tiles: one row up to six, then split evenly over as few rows of up to five as hold
+ * them all (seven sets are four and three, ten are five and five), so every set is in view.
+ */
+export function setRows<T>(items: readonly T[]): T[][] {
+  if (items.length === 0) return []
+  const per = Math.ceil(items.length / (items.length <= ONE_ROW ? 1 : Math.ceil(items.length / PER_ROW)))
+  const rows: T[][] = []
+  for (let at = 0; at < items.length; at += per) rows.push(items.slice(at, at + per))
+  return rows
 }

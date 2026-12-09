@@ -1,11 +1,19 @@
 import { type ComponentRef, createContext, type ReactNode, useRef, useState } from 'react'
-import { Animated, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollView, View } from 'react-native'
+import {
+  Animated,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  Platform,
+  type ScrollView,
+  View,
+} from 'react-native'
 import { useResolveClassNames } from 'uniwind'
 
 import { BigTitleContext, PageBar, type PageBarContent, type TitleSpan, useTitleCollapse } from '@/components/page-bar'
 import { SafeAreaView } from '@/components/safe-area'
+import { settleTarget, titleSettle } from '@/components/title-settle'
 import { useReduceMotion } from '@/lib/use-reduce-motion'
-import { cn } from '@/lib/utils'
+import { cn, styleNumber } from '@/lib/utils'
 
 /** Set by `Screen`: a child holding something (a row being dragged) stops the page from scrolling under it. */
 export const ScrollLockContext = createContext<(locked: boolean) => void>(() => {})
@@ -34,7 +42,7 @@ export function Screen({ children, footer, centered = false, contentClassName, f
   // A plain copy of the offset: when the content changes size (a card opens or closes) the scroll
   // view clamps its offset without a scroll event, so the bar would read a stale one; this re-reports it.
   const offset = useRef(0)
-  const viewport = useRef(0)
+  const [viewport, setViewport] = useState(0)
   const [bigTitle, setBigTitle] = useState<TitleSpan | null>(null)
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null)
   // The big title's place in the scroll content, wherever it is nested.
@@ -45,30 +53,25 @@ export function Screen({ children, footer, centered = false, contentClassName, f
   }
   const [locked, setLocked] = useState(false)
   const { nameRange, expanded } = useTitleCollapse(bigTitle)
-  const animated = !useReduceMotion()
-  const collapses = Boolean(bar?.title && bigTitle)
   const gone = nameRange[1]
-  // A page that scrolls, but not as far as the big title's going under the bar, gets the few points it lacks as blank
-  // room at its foot, so it can settle collapsed and its end stays in reach.
-  const contentHeight = useRef(0)
-  const roomRef = useRef(0)
-  const [room, setRoom] = useState(0)
-  const fitRoom = () => {
-    const max = contentHeight.current - roomRef.current - viewport.current
-    const need = collapses && max > 0 && max < gone ? Math.ceil(gone - max) : 0
-    if (need !== roomRef.current) {
-      roomRef.current = need
-      setRoom(need)
-    }
-  }
-  // A scroll that comes to rest with the big title part under the bar goes on to the nearer of whole or gone, as an
-  // iOS large title settles: never a cut-off title.
-  const settle = (y: number) => {
-    if (!collapses || y <= expanded || y >= gone) return
-    scroller.current?.scrollTo({ y: gone - y < y - expanded ? gone : expanded, animated })
-  }
   // The scroll view is Animated, which takes styles, so the design's classes are resolved into one.
   const content = useResolveClassNames(cn('px-5 pt-4 pb-8', centered && 'flex-grow justify-center', contentClassName))
+  // Where the page's own content ends, read from the room under it, which the room's height never moves: a height
+  // taken from the whole content would count the room in it and could chase itself.
+  const [contentEnd, setContentEnd] = useState(0)
+  const overflow = contentEnd + styleNumber(content.paddingBottom, 0) - viewport
+  // Worked out on every render from what was measured, so it follows the title too, which is measured after the page
+  // and its content: room sized only when those changed stayed at none, and a short page could not reach its rest.
+  const span = { expanded, gone }
+  const fit = titleSettle(Boolean(bar?.title && bigTitle), overflow, span)
+  const animated = !useReduceMotion()
+  // A scroll that comes to rest with the big title part under the bar goes on to the nearer of whole or gone, as an
+  // iOS large title settles and Material's app bar snaps: never a cut-off title. Only at rest, so a fling runs its
+  // course.
+  const settle = (y: number) => {
+    const to = settleTarget(y, span, fit)
+    if (to !== null) scroller.current?.scrollTo({ y: to, animated })
+  }
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
       {/* The bar is placed within the safe area, so it sits under the status bar, not over it. */}
@@ -79,14 +82,9 @@ export function Screen({ children, footer, centered = false, contentClassName, f
               ref={scroller}
               style={{ flex: 1 }}
               scrollEnabled={!locked}
-              onLayout={(e) => {
-                viewport.current = e.nativeEvent.layout.height
-                fitRoom()
-              }}
+              onLayout={(e) => setViewport(e.nativeEvent.layout.height)}
               onContentSizeChange={(_w, h) => {
-                contentHeight.current = h
-                fitRoom()
-                const max = Math.max(0, h - viewport.current)
+                const max = Math.max(0, h - viewport)
                 if (offset.current > max) {
                   offset.current = max
                   scrollY.setValue(max)
@@ -95,9 +93,11 @@ export function Screen({ children, footer, centered = false, contentClassName, f
               contentContainerStyle={content}
               keyboardShouldPersistTaps="handled"
               scrollEventThrottle={16}
+              // At rest is the end of momentum, which Android sends after every lift of the finger, once the page has
+              // held still. iOS sends it only after a fling, so there a lift with no speed is a rest too; on Android a
+              // scroll started then is cut off by the page still moving.
               onScrollEndDrag={(e) => {
-                // A fling goes on into momentum, which settles when it ends.
-                if (!e.nativeEvent.velocity?.y) settle(e.nativeEvent.contentOffset.y)
+                if (Platform.OS === 'ios' && !e.nativeEvent.velocity?.y) settle(e.nativeEvent.contentOffset.y)
               }}
               onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.y)}
               onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
@@ -108,7 +108,10 @@ export function Screen({ children, footer, centered = false, contentClassName, f
               })}
             >
               {children}
-              {room > 0 ? <View style={{ height: room }} /* a measured height, which no class can hold */ /> : null}
+              <View
+                style={{ height: fit.room }} // a measured height, which no class can hold
+                onLayout={(e) => setContentEnd(e.nativeEvent.layout.y)}
+              />
             </Animated.ScrollView>
           </ScrollLockContext.Provider>
         </BigTitleContext.Provider>

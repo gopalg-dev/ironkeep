@@ -16,6 +16,11 @@ export interface SheetFrameProps {
   hideRef: RefObject<(() => Promise<void>) | null>
   /** The sheet's own colour: the card. */
   color: string | undefined
+  /**
+   * The drawer's height in dp, all of it with the keyboard down; 0 while it is still being measured. On Android the
+   * sheet fits it into the room above the keyboard, and the hosted view takes the size the sheet gives it.
+   */
+  height: number
   /** One React Native view, hosted in the native sheet. */
   children: ReactElement
 }

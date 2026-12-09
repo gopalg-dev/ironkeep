@@ -1,4 +1,5 @@
-import { Image, View } from 'react-native'
+import { useState } from 'react'
+import { Image, Pressable, View } from 'react-native'
 
 import { Card } from '@/components/card'
 import { Chip, Chips } from '@/components/chip'
@@ -11,22 +12,31 @@ import { cn } from '@/lib/utils'
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 
-/** The two pictures of a lift, side by side (canvas: the exercise drawer and the Library page). */
+/**
+ * The two pictures of a lift, side by side (canvas: the exercise drawer and the Library page). A tap on one shows it
+ * across the width, big enough to check the form; a tap on the big one puts the two back side by side.
+ */
 export function ExercisePictures({ exercise }: { exercise: LibraryExercise }) {
+  const [big, setBig] = useState<number | null>(null)
   return (
     <View className="flex-row gap-2">
       {FRAMES.map((frame, i) => {
+        if (big !== null && big !== i) return null
         const source = LIBRARY_IMAGES[`${exercise.id}-${i}`]
+        const size = big === i ? 'aspect-3/2 w-full' : 'h-37.5 flex-1'
         return source ? (
-          <Image
+          <Pressable
             key={frame}
-            source={source}
+            accessibilityRole="button"
             accessibilityLabel={`${exercise.name}, ${FRAME_LABEL[frame].toLowerCase()}`}
-            className="h-37.5 flex-1 rounded-xl bg-secondary"
-            resizeMode="cover"
-          />
+            accessibilityState={{ expanded: big === i }}
+            onPress={() => setBig(big === i ? null : i)}
+            className={size}
+          >
+            <Image source={source} className="size-full rounded-xl bg-secondary" resizeMode="cover" />
+          </Pressable>
         ) : (
-          <View key={frame} className="h-37.5 flex-1 rounded-xl bg-secondary" />
+          <View key={frame} className={cn(size, 'rounded-xl bg-secondary')} />
         )
       })}
     </View>

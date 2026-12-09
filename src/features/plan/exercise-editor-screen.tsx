@@ -24,7 +24,8 @@ import { EQUIPMENT_LABEL, findLibraryByName, type LibraryRow, searchLibrary } fr
 import { LIBRARY } from '@/lib/library-data'
 import { sameLiftAs } from '@/lib/logic/lift-intent'
 import { MUSCLE_BY_DAY } from '@/lib/logic/plan-sheet'
-import { barOf, liftBar, readBar, startsAtBar } from '@/lib/logic/progression'
+import { barOf, plateBase, readBar } from '@/lib/logic/progression'
+import { MAX_SETS, MIN_SETS } from '@/lib/logic/sets'
 import { MUSCLE_LABEL, MUSCLES, plannedSetsFor } from '@/lib/logic/stats'
 import {
   type Exercise,
@@ -49,9 +50,6 @@ const LOAD_OPTIONS = (['weight', 'bodyweight', 'time'] as const).map((value) => 
 
 /** How many library names show under the box while typing. */
 const SUGGESTIONS = 5
-/** The fewest and the most sets a line can ask for. */
-const MIN_SETS = 1
-const MAX_SETS = 10
 
 /** A field that is not a text box (the sets' steppers, the muscle) wears the Input's outline, so it reads as a field. */
 const FIELD =
@@ -130,7 +128,7 @@ function EditorForm({
   const [intentChoice, setIntentChoice] = useState<LiftIntent | null>(null)
   const [muscle, setMuscle] = useState<Muscle>(start.muscle)
   const [muscleOpen, setMuscleOpen] = useState(false)
-  /** The bar as typed; null until the field is touched, while it shows the bar the lift would start on. */
+  /** The bar as typed; null until the field is touched, while it shows the same lift's own bar. */
   const [barText, setBarText] = useState<string | null>(null)
   const [note, setNote] = useState(start.note)
   const [alternates, setAlternates] = useState<string[]>(start.alternates)
@@ -158,11 +156,12 @@ function EditorForm({
     typing && name.trim().length > 1 ? searchLibrary({ query: name.trim() }, LIBRARY).slice(0, SUGGESTIONS) : []
   const low = Number(repMin)
   const high = Number(repMax)
-  // Untouched, the bar field shows the same lift's bar (see `sameLiftAs`), or the Settings bar a barbell lift starts on.
-  const shownBar = liftBar({ loadType: 'weight', bar: same?.bar, muscle }, known?.equipment, barOf(settings))
+  // The bar field is for a lift on a barbell's two sleeves. Untouched, it shows the same lift's bar (see
+  // `sameLiftAs`); blank, the hint is what the lift follows from Settings.
+  const onBar = loadType === 'weight' && known?.equipment === 'barbell' && known.oneSleeve !== true
+  const followed = plateBase({ loadType: 'weight', muscle }, { equipment: 'barbell' }, barOf(settings))
   const bar = barText === null ? null : readBar(barText, settings.units)
-  const valid =
-    name.trim().length > 0 && sets >= 1 && low >= 1 && high >= low && (loadType !== 'weight' || bar?.ok !== false)
+  const valid = name.trim().length > 0 && sets >= 1 && low >= 1 && high >= low && (!onBar || bar?.ok !== false)
   const unit = loadType === 'time' ? 'seconds' : 'reps'
   const capped = settings.trainingAge === 'under1' && sets > plannedSetsFor(sets, 'under1')
 
@@ -178,13 +177,13 @@ function EditorForm({
   }
 
   /**
-   * The bar the lift keeps: the same lift's (see `sameLiftAs`) until the field is touched, none off weights. Typed blank
-   * on a lift that would start on the Settings bar is 0, no bar, so it does not fall back to that one.
+   * The bar the lift keeps: the same lift's (see `sameLiftAs`) until the field is touched, none off weights. Typed
+   * blank, it follows Settings; 0 is plates only.
    */
   function keptBar(): number | undefined {
     if (loadType !== 'weight') return undefined
-    if (bar === null || !bar.ok) return same?.bar
-    return bar.bar ?? (startsAtBar(known?.equipment, muscle) ? 0 : undefined)
+    if (!onBar || bar === null || !bar.ok) return same?.bar
+    return bar.bar
   }
 
   /** After a change to the day: when it is the day being trained, ask about today's session; else done. */
@@ -409,12 +408,13 @@ function EditorForm({
         <Text className={FIELD_LABEL}>Type</Text>
         <Segmented options={LOAD_OPTIONS} value={loadType} onChange={setLoadType} accessibilityLabel="Type" />
       </View>
-      {loadType === 'weight' ? (
+      {onBar ? (
         // As wide as the Low and High fields above.
         <View className="w-1/2 gap-2 pr-1">
           <Text className={FIELD_LABEL}>{`Empty bar, ${settings.units}`}</Text>
           <Input
-            value={barText ?? (shownBar === undefined ? '' : String(shownBar))}
+            value={barText ?? (same?.bar === undefined ? '' : String(same.bar))}
+            placeholder={followed === undefined ? undefined : String(followed)}
             onChangeText={setBarText}
             keyboardType="decimal-pad"
             accessibilityLabel={`Empty bar, ${settings.units}`}

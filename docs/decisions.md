@@ -449,3 +449,36 @@ beside a name squeezed to a few letters: a row's body could shrink, and Yoga the
 beside a value that cannot shrink instead of wrapping the value (Settings wrapped only because its values shrink). The
 body no longer shrinks at large text, so it holds three fifths of the row in every list. Expo and five packages moved to
 the patch releases Expo Doctor asks for, and the Expo UI patch moved with `@expo/ui` to 58.1.1.
+
+2026-12-09: drawers and the keyboard. A short drawer grows to show what loads into it and never shrinks, and the first
+touch inside holds its height (`keptHeight`): a search that brings longer names, or a box ticked, scrolls inside it
+instead of moving the sheet under the finger and the keyboard. A drawer taller than the room above the keyboard goes
+up to the top of the window, its colour behind the status bar and its content padded below it. That is Material 3's
+own behaviour (its `modalWindowInsets` and the top inset it consumes by the sheet's offset, as in Google's sample and
+Material Components) and is kept: no option caps a sheet's height, and a cap would leave a gap above the keyboard.
+Opening a drawer lets go of the field on the screen below (`Keyboard.dismiss`), since Android hands focus back to that
+field when the drawer's window closes and the keyboard came back up unasked.
+
+2026-12-09: the exercise drawer, as the web app has it. Previous and Next appear only when it is opened from the
+Library, and step through the rows in view there (the search and chips as they stand, `useExerciseList`), not the
+whole library; a lift opened by its picture on Today, the workout, zen or Plan is that one lift. Turning a page keys
+the scroll, not the sheet, so the drawer stays up. The drawer now shows the user's own data on the lift: their note on
+it from the plan, last time's sets, the lift's card from Stats (best, trend, the weekly line when opened), and its
+alternates on the plan, each opening in place. A tap on a picture shows it across the width; another puts the pair
+back.
+
+2026-12-09: the bar weight has a new job. Research (Strong, Hevy, StrongLifts, MacroFactor, Fitbod, Boostcamp,
+StrengthLog, Caliber, Liftosaur; lifter forums) found total weight, bar included, the common convention, and plates only
+a common minority one (Fitbod has a mode for it), many lifters not knowing their gym's bar, and plate-loaded machines
+and T-bar rows logged as plates alone everywhere. The old use, starting a barbell lift's first set at an assumed 20 kg
+bar with a "log the whole weight" hint, put weight the user never lifted into a set ticked as is and told them how to
+log: it is gone, a first session starts blank. Settings' Empty bar is now **Barbell weights**: Not set (the default,
+nothing assumed), Plates only (stored as 0, as a lift's own 0 already meant), or with a 10, 15 or 20 kg bar (15, 35,
+45 lb). Its one use is a line under the weight while a set is worked, on the card and in zen: the plates on each side,
+heaviest first, the fewest plates down to the smallest plate setting ("10 · 2.5 a side"); "on the sleeve" for a T-bar
+row (`oneSleeve` in the library); "Under the 20 kg bar" or "Not loadable with 2.5 kg plates" as plain facts. Plate-loaded
+machines and T-bar rows count plates only; curls and triceps work take only Plates only from Settings, else their own
+bar from the editor, whose Empty bar field now shows only on barbell lifts (blank follows Settings, 0 is plates only).
+The "next step is N% more" fact is left out when a plate-loaded lift's bar is not known or is none, since a share of
+plates alone overstates the jump. Not built: warm-up ramps (they prescribe), "closest weight" offers, plate pictures, a
+stepper floor at the bar (plates only needs 0). Changing the setting never touches logged weights.

@@ -12,8 +12,9 @@ import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
 import { useOpenExercise } from '@/features/library/open-exercise'
 import { targetOf } from '@/lib/format'
+import { plateLine } from '@/lib/logic/plates'
 import { incrementFor, type Steps } from '@/lib/logic/progression'
-import { canComplete, currentSet, shownValue } from '@/lib/logic/sets'
+import { canAddSet, canComplete, currentSet, shownValue } from '@/lib/logic/sets'
 import { fmtSet } from '@/lib/logic/units'
 import type { LoggedSet, Units, WorkoutEntry } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -35,6 +36,8 @@ interface ExerciseCardProps {
   onToggleOpen: () => void
   units: Units
   steps: Steps
+  /** What the user's barbell weights hold (see `barOf`), for the plates under the weight. */
+  gymBar: number | undefined
   onChangeSet: (index: number, patch: Partial<LoggedSet>) => void
   onToggleDone: (index: number) => void
   onAddSet: () => void
@@ -57,6 +60,7 @@ export function ExerciseCard({
   onToggleOpen,
   units,
   steps,
+  gymBar,
   onChangeSet,
   onToggleDone,
   onAddSet,
@@ -101,6 +105,7 @@ export function ExerciseCard({
               tone={tone}
               units={units}
               steps={steps}
+              gymBar={gymBar}
               onChangeSet={onChangeSet}
               onToggleDone={onToggleDone}
             />
@@ -133,7 +138,12 @@ export function ExerciseCard({
               ) : null}
             </View>
             <View className="ml-auto flex-row gap-2">
-              <IconButton as={Plus} accessibilityLabel="Add a set" onPress={onAddSet} />
+              <IconButton
+                as={Plus}
+                accessibilityLabel="Add a set"
+                disabled={!canAddSet(entry.sets)}
+                onPress={onAddSet}
+              />
               {onSwap ? (
                 <IconButton as={ArrowLeftRight} accessibilityLabel={`Swap ${entry.name}`} onPress={onSwap} />
               ) : null}
@@ -153,7 +163,8 @@ function Logger({
   steps,
   onChangeSet,
   onToggleDone,
-}: Pick<ExerciseCardProps, 'entry' | 'tone' | 'units' | 'steps' | 'onChangeSet' | 'onToggleDone'>) {
+  gymBar,
+}: Pick<ExerciseCardProps, 'entry' | 'tone' | 'units' | 'steps' | 'gymBar' | 'onChangeSet' | 'onToggleDone'>) {
   const pad = tone === 'page' ? 'bg-card' : undefined
   const i = currentSet(entry.sets) ?? 0
   const weighted = entry.loadType === 'weight'
@@ -170,6 +181,7 @@ function Logger({
             value={weight.value}
             unit={units}
             muted={!weight.own}
+            note={plateLine(entry, weight.value, units, steps, gymBar)}
             step={incrementFor(units, entry.equipment, steps, entry.plateLoaded)}
             onChange={(v) => onChangeSet(i, { weight: v })}
             lessLabel="Less weight"

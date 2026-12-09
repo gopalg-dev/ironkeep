@@ -54,6 +54,7 @@ export function IconButton({
         pressDim('active:opacity-70'),
         TONE[tone],
         SIZE[size].button,
+        props.disabled && 'opacity-40',
         className,
       )}
       {...props}

@@ -27,8 +27,8 @@ const EQUIPMENT_CHOICES: readonly { value: Equipment | 'all'; label: string }[] 
 ]
 
 interface LibraryBrowserProps {
-  /** A row was tapped. */
-  onSelect: (row: LibraryRow) => void
+  /** A row was tapped, with the rows in view then: the search and the chips as they stand. */
+  onSelect: (row: LibraryRow, rows: LibraryRow[]) => void
   /** What a screen reader hears for a row: its name and line, or "Use" and its name. */
   rowLabel: (row: LibraryRow, sub: string) => string
   /** At the end of each row: the Library page's chevron; the picker has none, a tap takes the lift. */
@@ -94,7 +94,7 @@ export function LibraryBrowser({ onSelect, rowLabel, trailing }: LibraryBrowserP
           {results.map((e) => {
             const sub = `${MUSCLE_LABEL[e.muscle]}, ${EQUIPMENT_LABEL[e.equipment].toLowerCase()}`
             return (
-              <Row key={e.id} tall accessibilityLabel={rowLabel(e, sub)} onPress={() => onSelect(e)}>
+              <Row key={e.id} tall accessibilityLabel={rowLabel(e, sub)} onPress={() => onSelect(e, results)}>
                 <ExerciseThumb name={e.name} />
                 <RowBody>
                   <RowTitle>{e.name}</RowTitle>

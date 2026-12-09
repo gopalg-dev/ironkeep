@@ -26,19 +26,16 @@ const DEFAULT_STEP: Record<StepKind, Record<Units, number>> = {
 
 /** The empty bars a gym might have: technique, women's and men's Olympic bars. */
 export const BAR_OPTIONS: Record<Units, number[]> = { kg: [10, 15, 20], lb: [15, 35, 45] }
-/** The men's Olympic bar, and what an unset setting reads as. */
-const DEFAULT_BAR: Record<Units, number> = { kg: 20, lb: 45 }
 
 type StepSettings = Pick<Settings, 'units' | 'plate' | 'dumbbellStep' | 'stackStep' | 'sameStep'>
 
 /**
- * The empty bar's weight: the setting when it is one of the options in this unit, else the Olympic bar. Every
- * weight logged on a barbell includes it, so a barbell lift's first session starts here.
+ * What the user's barbell weights hold: 0, the plates only; one of the bars in this unit, that bar and the plates; or
+ * undefined, not said. Nothing is assumed: many lifters do not know their gym's bar, and many log the plates alone.
  */
-export function barOf(settings: Pick<Settings, 'units' | 'bar'>): number {
-  return settings.bar !== undefined && BAR_OPTIONS[settings.units].includes(settings.bar)
-    ? settings.bar
-    : DEFAULT_BAR[settings.units]
+export function barOf(settings: Pick<Settings, 'units' | 'bar'>): number | undefined {
+  const bar = settings.bar
+  return bar === 0 || (bar !== undefined && BAR_OPTIONS[settings.units].includes(bar)) ? bar : undefined
 }
 
 /**
@@ -76,29 +73,35 @@ export function incrementFor(
   return kind === 'plates' ? 2 * steps.plates : steps[kind]
 }
 
-/** Curls and triceps work go on an EZ or fixed bar, lighter than the Olympic one: they start from the lifter's pick. */
+/** Curls and triceps work go on an EZ or fixed bar, lighter than the Olympic one: the gym's bar is not theirs. */
 const LIGHT_BAR_MUSCLES = new Set(['biceps', 'triceps'])
-
-/** Whether a lift is loaded on the gym's empty bar (see `barOf`): a barbell, other than arm work. */
-export function startsAtBar(equipment: Equipment | undefined, muscle: string | undefined): boolean {
-  return equipment === 'barbell' && !LIGHT_BAR_MUSCLES.has(muscle ?? '')
-}
 
 /** The heaviest bar a lift can be given: past any real bar, short of a slip of the thumb. */
 export const BAR_MAX: Record<Units, number> = { kg: 50, lb: 110 }
 
+/** What a lift is loaded on, as the library says: the equipment, a plate-loaded machine, plates on one sleeve. */
+export interface Loading {
+  equipment?: Equipment
+  plateLoaded?: boolean
+  oneSleeve?: boolean
+}
+
 /**
- * The empty bar a lift starts its first session on, or none. A weight lift's own bar comes first (0 is none, even on
- * a barbell); without one, a barbell lift other than arm work starts on the gym's bar from Settings (see `barOf`).
+ * What a plate-loaded lift's logged weight holds besides its plates, or undefined when that is not known, so its plates
+ * cannot be told. A plate-loaded machine and a lift on one sleeve (a T-bar row) count plates only. A barbell lift's own
+ * bar comes first (0, plates only); without one it is the user's barbell weights (see `barOf`), the gym's bar only for
+ * lifts on the Olympic bar: curls and triceps work go on another bar, so for them only "plates only" carries over.
  */
-export function liftBar(
+export function plateBase(
   lift: Pick<Exercise, 'loadType'> & Partial<Pick<Exercise, 'bar' | 'muscle'>>,
-  equipment: Equipment | undefined,
+  loading: Loading,
   gymBar: number | undefined,
 ): number | undefined {
-  if (lift.loadType !== 'weight') return undefined
-  if (lift.bar !== undefined) return lift.bar > 0 ? lift.bar : undefined
-  return startsAtBar(equipment, lift.muscle) ? gymBar : undefined
+  if (lift.loadType !== 'weight' || stepKind(loading.equipment, loading.plateLoaded) !== 'plates') return undefined
+  if (loading.plateLoaded || loading.oneSleeve) return 0
+  if (lift.bar !== undefined) return lift.bar
+  if (gymBar === 0 || LIGHT_BAR_MUSCLES.has(lift.muscle ?? '')) return gymBar === 0 ? 0 : undefined
+  return gymBar
 }
 
 const barEntry = (units: Units) =>
@@ -106,9 +109,12 @@ const barEntry = (units: Units) =>
     .string()
     .trim()
     .transform((s) => s.replace(',', '.'))
-    .pipe(z.union([z.literal(''), z.string().transform(Number).pipe(z.number().positive().max(BAR_MAX[units]))]))
+    .pipe(z.union([z.literal(''), z.string().transform(Number).pipe(z.number().nonnegative().max(BAR_MAX[units]))]))
 
-/** A lift's bar as typed in its editor: blank is no bar (`bar` undefined); anything but a weight up to `BAR_MAX` fails. */
+/**
+ * A lift's bar as typed in its editor: blank follows the user's barbell weights (`bar` undefined), 0 is plates only;
+ * anything but a weight up to `BAR_MAX` fails.
+ */
 export function readBar(text: string, units: Units): { ok: true; bar: number | undefined } | { ok: false } {
   const read = barEntry(units).safeParse(text)
   if (!read.success) return { ok: false }

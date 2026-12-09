@@ -259,5 +259,19 @@ and a Pixel 6a pass.
 - [ ] Fixes from the 2026-12-08 phone pass (`check` and tests clean, `docs/decisions.md`): back on a drawer with unsaved
   edits, Back after a link over the Share drawer, rows after drag then arrows, rows wrap at 2.0 (Today, Plan, weigh-in),
   Finish effort tiles at 2.0, Swap list by muscle, Menu report week; re-check on the phone with a new debug build.
-- [ ] Swap drawer pictures blank on the phone: cause not found yet.
+- [x] Swap drawer pictures blank on the phone: the debug build had lost its Metro route (`adb reverse`), so pictures not
+  yet cached loaded empty. Both pictures show once the route is back; release builds bundle them.
+- [ ] Drawers and the keyboard (`docs/decisions.md` 2026-12-09, `check` and tests clean): height held after the first
+  touch, Material's full-height sheet for a drawer taller than the room, the field below let go when a drawer opens.
+  Verified on the Pixel 6a in dark (Swap search, Rename day); 360/412, light and the Maestro flows pending.
+- [ ] Exercise drawer (`docs/decisions.md` 2026-12-09, `check` and tests clean): Previous and Next only from the Library,
+  through the rows in view; your note, last time, the Stats card, the alternates on the plan; a tap enlarges a picture.
+  Verified on the Pixel 6a in dark; 360/412, light and the Maestro flows pending. Canvas boards published
+  (ExerciseDrawer, ExerciseDrawerLift, ZenTen, WorkoutSwapSearch); `docs/design/screens/` not yet refreshed.
+- [ ] Barbell weights and the plates a side (`docs/decisions.md` 2026-12-09, `check` and tests clean): the first-session
+  bar prefill removed; Settings Not set / Plates only / with a bar; the plates line under the weight on the card and in
+  zen; T-bar rows on one sleeve; the "% more" fact left out when the bar is not known. Verified on the Pixel 6a in dark
+  (Plates only, bench 25 kg "10 · 2.5 a side", 30 kg "15 a side", zen the same); 360/412, light and the Maestro flows
+  pending. Canvas boards published (Workout, DarkWorkout, ZenB, ZenBAfter, ZenTen, Settings, DataDeleteAll,
+  DataReplace); `docs/design/screens/` not yet refreshed.
 - [x] Canvas published and `docs/design/screens/` refreshed.

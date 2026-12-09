@@ -17,3 +17,6 @@ const twMerge = extendTailwindMerge({
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
+
+/** A length from a style resolved from classes (`useResolveClassNames`), which may be missing or not a number. */
+export const styleNumber = (v: unknown, fallback: number): number => (typeof v === 'number' ? v : fallback)

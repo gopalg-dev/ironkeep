@@ -16,9 +16,10 @@ import { Text } from '@/components/ui/text'
 import * as repo from '@/db/repo'
 import { useOpenExercise } from '@/features/library/open-exercise'
 import { targetOf } from '@/lib/format'
-import { incrementFor, type Steps, stepsOf } from '@/lib/logic/progression'
+import { plateLine } from '@/lib/logic/plates'
+import { barOf, incrementFor, type Steps, stepsOf } from '@/lib/logic/progression'
 import { activeMs, elapsedLabel, type Pause as PauseState } from '@/lib/logic/session-time'
-import { canComplete, currentSet, shownValue } from '@/lib/logic/sets'
+import { canAddSet, canComplete, currentSet, shownValue } from '@/lib/logic/sets'
 import { fmtSeconds } from '@/lib/logic/units'
 import type { Settings, Units, Workout, WorkoutEntry } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -203,6 +204,7 @@ function ZenBody({ workout, settings }: { workout: Workout; settings: Settings }
               view={i === at ? view : liftView(e, undefined)}
               units={units}
               steps={steps}
+              gymBar={barOf(settings)}
               sets={sets}
               onPick={(n) => setPick({ id: e.exerciseId, index: n })}
               onSwap={() => void flush().then(() => router.push({ pathname: '/swap', params: { id: e.exerciseId } }))}
@@ -248,6 +250,7 @@ function LiftPage({
   view,
   units,
   steps,
+  gymBar,
   sets,
   onPick,
   onSwap,
@@ -258,6 +261,8 @@ function LiftPage({
   view: LiftView
   units: Units
   steps: Steps
+  /** What the user's barbell weights hold (see `barOf`), for the plates under the weight. */
+  gymBar: number | undefined
   sets: ReturnType<typeof useSessionSets>
   onPick: (index: number) => void
   onSwap: () => void
@@ -298,6 +303,7 @@ function LiftPage({
               value={weight.value}
               unit={units}
               muted={!weight.own}
+              note={plateLine(entry, weight.value, units, steps, gymBar)}
               step={incrementFor(units, entry.equipment, steps, entry.plateLoaded)}
               onChange={(v) => sets.changeSet(entry.exerciseId, index, { weight: v })}
               lessLabel="Less weight"
@@ -320,7 +326,12 @@ function LiftPage({
       {entry.hint ? <Text className={cn(CAPTION, NUMBER, 'mt-3 text-center')}>{entry.hint}</Text> : null}
       {/* At a large font size the buttons wrap to more lines rather than cut their words. */}
       <View className="mt-3 flex-row flex-wrap gap-2">
-        <Button variant="ghost" className={ZEN_ACTION} onPress={() => sets.addSet(entry.exerciseId)}>
+        <Button
+          variant="ghost"
+          className={ZEN_ACTION}
+          disabled={!canAddSet(entry.sets)}
+          onPress={() => sets.addSet(entry.exerciseId)}
+        >
           <Text>Add a set</Text>
         </Button>
         {entry.sets.length > 1 && !entry.sets[entry.sets.length - 1]?.done ? (
@@ -353,6 +364,7 @@ function Pad({
   value,
   unit,
   muted,
+  note,
   step,
   onChange,
   lessLabel,
@@ -363,6 +375,8 @@ function Pad({
   value: number
   unit?: string
   muted: boolean
+  /** A line under the number: the plates a side (see `plateLine`). */
+  note?: string
   step: number
   onChange: (value: number) => void
   lessLabel: string
@@ -373,7 +387,7 @@ function Pad({
   const more = () => onChange(stepValue(value, step))
   return (
     <View
-      {...adjustable({ label, value, unit, onLess: less, onMore: more })}
+      {...adjustable({ label, value, unit, note, onLess: less, onMore: more })}
       className={cn('items-center gap-1 rounded-xl bg-card px-4 pt-3 pb-3', className)}
     >
       <Text className={CAPTION}>{label}</Text>
@@ -383,6 +397,7 @@ function Pad({
         </Text>
         {unit ? <Text className="ml-1 text-xl font-semibold text-muted-foreground">{unit}</Text> : null}
       </View>
+      {note ? <Text className={cn(CAPTION, NUMBER, 'mb-1 text-center')}>{note}</Text> : null}
       {/* Two buttons across the whole pad, a centimetre high (NN/g's comfortable target): a thumb mid-set should not have to aim. */}
       <View className="w-full flex-row gap-2">
         <Button

@@ -3,7 +3,7 @@ import {
   BAR_MAX,
   barOf,
   incrementFor,
-  liftBar,
+  plateBase,
   readBar,
   restSecondsFor,
   type Steps,
@@ -76,36 +76,45 @@ describe('stepsOf', () => {
 })
 
 describe('barOf', () => {
-  it("reads unset or foreign values as the unit's Olympic bar", () => {
-    expect(barOf({ units: 'kg' })).toBe(20)
-    expect(barOf({ units: 'lb' })).toBe(45)
+  it('reads plates only as 0, a bar of this unit as that bar, and assumes nothing when not set', () => {
+    expect(barOf({ units: 'kg' })).toBeUndefined()
+    expect(barOf({ units: 'kg', bar: 0 })).toBe(0)
     expect(barOf({ units: 'kg', bar: 15 })).toBe(15)
     expect(barOf({ units: 'lb', bar: 35 })).toBe(35)
     // 15 is a kg bar and an lb bar; 20 kg is no lb bar.
     expect(barOf({ units: 'lb', bar: 15 })).toBe(15)
-    expect(barOf({ units: 'lb', bar: 20 })).toBe(45)
+    expect(barOf({ units: 'lb', bar: 20 })).toBeUndefined()
   })
 })
 
-describe('liftBar', () => {
+describe('plateBase', () => {
   const press = { loadType: 'weight', muscle: 'chest' } as const
-  it("uses a weight lift's own bar, on any equipment", () => {
-    expect(liftBar({ ...press, bar: 10 }, 'barbell', 20)).toBe(10)
-    expect(liftBar({ ...press, bar: 15 }, undefined, 20)).toBe(15)
-    expect(liftBar({ loadType: 'weight', muscle: 'biceps', bar: 7.5 }, 'barbell', 20)).toBe(7.5)
+  const curl = { loadType: 'weight', muscle: 'biceps' } as const
+  const barbell = { equipment: 'barbell' } as const
+  it("uses a barbell lift's own bar first, 0 being plates only", () => {
+    expect(plateBase({ ...press, bar: 10 }, barbell, 20)).toBe(10)
+    expect(plateBase({ ...press, bar: 0 }, barbell, 20)).toBe(0)
+    expect(plateBase({ ...curl, bar: 7.5 }, barbell, undefined)).toBe(7.5)
   })
 
-  it('falls back to the Settings bar for a barbell lift other than arm work, as before', () => {
-    expect(liftBar(press, 'barbell', 20)).toBe(20)
-    expect(liftBar({ loadType: 'weight', muscle: 'biceps' }, 'barbell', 20)).toBeUndefined()
-    expect(liftBar(press, 'dumbbell', 20)).toBeUndefined()
-    expect(liftBar(press, undefined, 20)).toBeUndefined()
+  it("falls back to the user's barbell weights; curls take only plates only from it", () => {
+    expect(plateBase(press, barbell, 20)).toBe(20)
+    expect(plateBase(press, barbell, 0)).toBe(0)
+    expect(plateBase(press, barbell, undefined)).toBeUndefined()
+    expect(plateBase(curl, barbell, 20)).toBeUndefined()
+    expect(plateBase(curl, barbell, 0)).toBe(0)
   })
 
-  it('has no bar at 0, or for a lift that takes no weight', () => {
-    expect(liftBar({ ...press, bar: 0 }, 'barbell', 20)).toBeUndefined()
-    expect(liftBar({ loadType: 'bodyweight', muscle: 'back', bar: 20 }, 'barbell', 20)).toBeUndefined()
-    expect(liftBar({ loadType: 'time', muscle: 'abs' }, 'barbell', 20)).toBeUndefined()
+  it('counts plates only on a plate-loaded machine or one sleeve, whatever the bar', () => {
+    expect(plateBase({ ...press, bar: 20 }, { equipment: 'machine', plateLoaded: true }, 20)).toBe(0)
+    expect(plateBase(press, { equipment: 'barbell', oneSleeve: true }, 20)).toBe(0)
+  })
+
+  it('has none off plates: dumbbells, stacks, a lift the library does not know, a lift that takes no weight', () => {
+    expect(plateBase({ ...press, bar: 20 }, { equipment: 'dumbbell' }, 20)).toBeUndefined()
+    expect(plateBase(press, { equipment: 'cable' }, 0)).toBeUndefined()
+    expect(plateBase(press, {}, 0)).toBeUndefined()
+    expect(plateBase({ loadType: 'bodyweight', muscle: 'back' }, barbell, 0)).toBeUndefined()
   })
 })
 
@@ -117,13 +126,14 @@ describe('readBar', () => {
     expect(readBar('110', 'lb')).toEqual({ ok: true, bar: 110 })
   })
 
-  it('reads blank as no bar', () => {
+  it("reads blank as following the user's barbell weights, and 0 as plates only", () => {
+    expect(readBar('0', 'kg')).toEqual({ ok: true, bar: 0 })
     expect(readBar('', 'kg')).toEqual({ ok: true, bar: undefined })
     expect(readBar('  ', 'lb')).toEqual({ ok: true, bar: undefined })
   })
 
-  it('refuses 0, a negative, too heavy a bar and anything not a number', () => {
-    for (const text of ['0', '-5', '51', 'abc', '1.2.3']) expect(readBar(text, 'kg')).toEqual({ ok: false })
+  it('refuses a negative, too heavy a bar and anything not a number', () => {
+    for (const text of ['-5', '51', 'abc', '1.2.3']) expect(readBar(text, 'kg')).toEqual({ ok: false })
     expect(readBar('111', 'lb')).toEqual({ ok: false })
   })
 })

@@ -195,8 +195,8 @@ export const CHAPTERS: Chapter[] = [
             text: 'Set them in Settings under Units. All three start at 2.5 kg (2.5, 5 and 5 lb). Tick **Same for all** to use one value everywhere.',
           },
           {
-            term: 'Empty bar',
-            text: 'A barbell weight is the whole bar, plates and all: an Olympic bar is 20 kg (45 lb). A barbell lift’s first session starts at the **Empty bar** in Settings; curls and triceps work start blank, as they go on lighter EZ or fixed bars. A lift given its own **Empty bar** when you edit it on Plan starts there instead; left blank, the lift has no bar.',
+            term: 'Barbell weights',
+            text: 'Log a barbell either way: the plates alone, or the plates and the bar. **Barbell weights** in Settings says which, and the bar’s weight; an Olympic bar is 20 kg (45 lb), lighter bars 15 and 10 kg (35 and 15 lb). With it set, the weight on a barbell lift shows the plates for each side under it, heaviest first, down to your **Bar plates**. Curls and triceps work go on lighter EZ or fixed bars: give one its own **Empty bar** when you edit it on Plan, or 0 for plates only. Plate-loaded machines and the T-bar row count plates only. Changing it leaves what you logged as it is.',
           },
           {
             term: 'First year',

@@ -459,6 +459,7 @@ async function startFor(
   return liftStart(ex, targetSets, history, s.units, {
     equipment: known?.equipment,
     plateLoaded: known?.plateLoaded === true,
+    oneSleeve: known?.oneSleeve === true,
     steps: stepsOf(s),
     bar: barOf(s),
   })
@@ -492,12 +493,14 @@ async function sessionEntries(plan: Plan, s: Settings, exercises: Exercise[], at
     const targetSets = plannedSetsFor(ex.sets, s.trainingAge)
     const history = recentEntriesFrom(sessions, ex.id, ex.loadType, FACT_SESSIONS, at)
     // The library knows what the lift is done on: with the gym's smallest steps that sizes the next step a fact
-    // names, and the gym's empty bar is where a barbell lift with no bar of its own starts its first session.
+    // names, and with the bar the weights hold it tells the plates under the weight.
     const known = findLibraryByName(library, ex.name)
     const plateLoaded = known?.plateLoaded === true
+    const oneSleeve = known?.oneSleeve === true
     const next = liftStart(ex, targetSets, history, s.units, {
       equipment: known?.equipment,
       plateLoaded,
+      oneSleeve,
       steps: stepsOf(s),
       bar: barOf(s),
     })
@@ -508,6 +511,8 @@ async function sessionEntries(plan: Plan, s: Settings, exercises: Exercise[], at
       loadType: ex.loadType,
       ...(known ? { equipment: known.equipment } : {}),
       ...(plateLoaded ? { plateLoaded: true as const } : {}),
+      ...(oneSleeve ? { oneSleeve: true as const } : {}),
+      ...(ex.bar !== undefined && ex.loadType === 'weight' ? { bar: ex.bar } : {}),
       repMin: ex.repMin,
       repMax: ex.repMax,
       ...(ex.intent ? { intent: ex.intent } : {}),

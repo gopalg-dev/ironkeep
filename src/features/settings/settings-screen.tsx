@@ -72,6 +72,12 @@ function stepsLine(settings: Settings): string {
  * Settings (canvas: Settings): Your data first, then the training choices, each on a pick sheet, the
  * phone's own two, and Start fresh behind a check. The `/settings` page, from the menu.
  */
+/** What the user's barbell weights hold, as the Settings row says it (see `barOf`). */
+function barLabel(bar: number | undefined, units: Units): string {
+  if (bar === undefined) return 'Not set'
+  return bar === 0 ? 'Plates only' : `With a ${fmtWeight(bar, units)} bar`
+}
+
 export function SettingsScreen() {
   const router = useRouter()
   const { theme, hasAdaptiveThemes } = useUniwind()
@@ -183,13 +189,13 @@ export function SettingsScreen() {
         />
         <Setting
           icon={Weight}
-          title="Empty bar"
-          value={fmtWeight(barOf(settings), settings.units)}
+          title="Barbell weights"
+          value={barLabel(barOf(settings), settings.units)}
           onPress={() =>
             pick<string>(
-              'Empty bar',
-              BAR_OPTIONS[settings.units].map((b) => ({ id: String(b), label: fmtWeight(b, settings.units) })),
-              String(barOf(settings)),
+              'Barbell weights',
+              [0, ...BAR_OPTIONS[settings.units]].map((b) => ({ id: String(b), label: barLabel(b, settings.units) })),
+              String(barOf(settings) ?? ''),
               (b) => repo.saveSettings({ bar: Number(b) }),
             )
           }

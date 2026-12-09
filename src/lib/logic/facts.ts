@@ -1,6 +1,5 @@
-import type { Equipment } from '../library'
-import type { Exercise, LoggedSet, SetTarget, Units, WorkoutEntry } from '../types'
-import { incrementFor, liftBar, type Steps } from './progression'
+import type { Exercise, LoadType, LoggedSet, SetTarget, Units, WorkoutEntry } from '../types'
+import { incrementFor, type Loading, plateBase, type Steps, stepKind } from './progression'
 import { fmtWeight } from './units'
 
 /**
@@ -62,10 +61,27 @@ const totalReps = (d: LoggedSet[]) => d.reduce((n, s) => n + (s.reps ?? 0), 0)
 const topOf = (d: LoggedSet[]) => Math.max(...d.map((s) => s.weight ?? 0))
 
 /**
+ * A lift's sets done in one session, as its hint opens: "Last time 60 kg × 8, 8, 7." for one weight across the sets,
+ * "Last time 10 × 12, 12.5 × 10, 15 kg × 8." for a pyramid, "Last time 8, 7, 6." for reps, "Last time 30, 30 s."
+ */
+export function lastTimeLine(loadType: LoadType, done: LoggedSet[], units: Units): string {
+  if (loadType === 'weight') {
+    const top = topOf(done)
+    return done.every((s) => (s.weight ?? 0) === top)
+      ? `Last time ${fmtWeight(top, units)} × ${done.map((s) => s.reps ?? 0).join(', ')}.`
+      : `Last time ${done
+          .map((s, i) => `${fmtWeight(s.weight, i === done.length - 1 ? units : undefined)} × ${s.reps ?? 0}`)
+          .join(', ')}.`
+  }
+  if (loadType === 'bodyweight') return `Last time ${done.map((s) => s.reps ?? 0).join(', ')}.`
+  return `Last time ${done.map((s) => s.seconds ?? 0).join(', ')} s.`
+}
+
+/**
  * How a lift starts today, from its last sessions (newest first): last time's sets to start from, and facts. Weight
  * lifts say whether every set reached the top of the range (with the size of the next step when it is over a tenth of
  * the load), how many sessions in a row sat at one weight and whether the reps climbed there, and a session rated too
- * much. A lift's first session starts at its empty bar (see `liftBar`) and says the bar counts.
+ * much. A lift's first session starts blank: nothing is put in a set the user did not do.
  */
 export function liftStart(
   exercise: Pick<Exercise, 'repMin' | 'repMax' | 'loadType'> &
@@ -73,23 +89,13 @@ export function liftStart(
   targetSets: number,
   history: PastEntry[],
   units: Units,
-  /** What the lift is done on, the gym's smallest steps and its empty bar (see `barOf`) for a lift with none of its own. */
-  gym: { equipment?: Equipment; plateLoaded?: boolean; steps?: Steps; bar?: number } = {},
+  /** What the lift is done on, the gym's smallest steps and what the user's barbell weights hold (see `barOf`). */
+  gym: Loading & { steps?: Steps; bar?: number } = {},
 ): LiftStart {
   const sets: LoggedSet[] = Array.from({ length: targetSets }, () => ({ done: false }))
   const past = history.filter((h) => doneOf(h.entry).length > 0)
   const last = past[0]
-  if (!last) {
-    // A bar's weight is the whole bar: the first set starts at the empty bar, the ones after it follow the set before,
-    // as blank sets do.
-    const bar = liftBar(exercise, gym.equipment, gym.bar)
-    if (bar === undefined) return { sets }
-    return {
-      sets,
-      prefill: sets.map((_, i) => (i === 0 ? { weight: bar } : {})),
-      hint: `First session: log the whole weight, bar included. The empty bar is ${fmtWeight(bar, units)}.`,
-    }
-  }
+  if (!last) return { sets }
   const done = doneOf(last.entry)
   const prefill = carried(done, targetSets)
   const sameRange = (entry: WorkoutEntry) => entry.repMin === exercise.repMin && entry.repMax === exercise.repMax
@@ -99,18 +105,15 @@ export function liftStart(
 
   if (exercise.loadType === 'weight') {
     const top = topOf(done)
-    const reps = done.map((s) => s.reps ?? 0)
-    // One weight across the sets reads "60 kg × 8, 8, 7"; a pyramid reads "10 × 12, 12.5 × 10, 15 kg × 8".
-    const lastLine = done.every((s) => (s.weight ?? 0) === top)
-      ? `Last time ${fmtWeight(top, units)} × ${reps.join(', ')}.`
-      : `Last time ${done
-          .map((s, i) => `${fmtWeight(s.weight, i === done.length - 1 ? units : undefined)} × ${s.reps ?? 0}`)
-          .join(', ')}.`
+    const lastLine = lastTimeLine('weight', done, units)
     let fact = ''
     if (allAtTop('reps')) {
       fact = ' Top of the range on every set.'
       const inc = incrementFor(units, gym.equipment, gym.steps, gym.plateLoaded)
-      if (exercise.intent !== 'maintain' && top > 0 && inc > top * BIG_STEP) {
+      // A share of the load only when the load is whole: plates logged without their bar or sled would overstate it.
+      const whole =
+        stepKind(gym.equipment, gym.plateLoaded) !== 'plates' || (plateBase(exercise, gym, gym.bar) ?? 0) > 0
+      if (exercise.intent !== 'maintain' && whole && top > 0 && inc > top * BIG_STEP) {
         fact += ` The next step, ${fmtWeight(top + inc, units)}, is ${Math.round((inc / top) * 100)}% more.`
       }
     } else {
@@ -127,7 +130,6 @@ export function liftStart(
   }
 
   if (exercise.loadType === 'bodyweight') {
-    const reps = done.map((s) => s.reps ?? 0)
     let fact = allAtTop('reps') ? ' Top of the range on every set.' : ''
     // Three sessions with every set under the range; the plan may hold an easier way to the same muscle.
     const under =
@@ -139,10 +141,9 @@ export function liftStart(
       const alternate = exercise.alternates?.[0]
       fact = ` Under ${exercise.repMin} for ${UNDER_SESSIONS} sessions.${alternate ? ` ${alternate} is its alternate on Plan.` : ''}`
     }
-    return { sets, prefill, hint: `Last time ${reps.join(', ')}.${fact}${tooMuch}` }
+    return { sets, prefill, hint: `${lastTimeLine('bodyweight', done, units)}${fact}${tooMuch}` }
   }
 
-  const secs = done.map((s) => s.seconds ?? 0)
   const fact = allAtTop('seconds') ? ' Top of the range on every set.' : ''
-  return { sets, prefill, hint: `Last time ${secs.join(', ')} s.${fact}${tooMuch}` }
+  return { sets, prefill, hint: `${lastTimeLine('time', done, units)}${fact}${tooMuch}` }
 }
