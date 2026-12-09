@@ -31,31 +31,17 @@ describe('liftStart, weight lifts', () => {
     expect(s.hint).toBeUndefined()
   })
 
-  it("starts a barbell lift's first set at the empty bar and says the bar counts; curls start blank", () => {
-    const s = liftStart(bench, 3, [], 'kg', { equipment: 'barbell', bar: 20 })
-    expect(s.prefill).toEqual([{ weight: 20 }, {}, {}])
-    expect(s.hint).toBe('First session: log the whole weight, bar included. The empty bar is 20 kg.')
-    expect(liftStart(bench, 3, [], 'lb', { equipment: 'barbell', bar: 45 }).hint).toContain('The empty bar is 45 lb.')
-    // An EZ or fixed bar is lighter than the Olympic one; dumbbells have no bar.
-    expect(liftStart(curl, 3, [], 'kg', { equipment: 'barbell', bar: 20 }).prefill).toBeUndefined()
-    expect(liftStart(bench, 3, [], 'kg', { equipment: 'dumbbell', bar: 20 }).prefill).toBeUndefined()
-  })
-
-  it('starts any weight lift with a bar of its own there, the hint naming that bar', () => {
-    // Rows on a 10 kg bar while the gym's bar in Settings is 20.
-    const rows = liftStart({ ...bench, muscle: 'back', bar: 10 }, 3, [], 'kg', { equipment: 'barbell', bar: 20 })
-    expect(rows.prefill).toEqual([{ weight: 10 }, {}, {}])
-    expect(rows.hint).toBe('First session: log the whole weight, bar included. The empty bar is 10 kg.')
-    // A lift the library does not know, and an EZ-bar curl, start on their own bars too.
-    expect(liftStart({ ...bench, bar: 15 }, 2, [], 'kg').prefill).toEqual([{ weight: 15 }, {}])
-    expect(liftStart({ ...curl, bar: 7.5 }, 1, [], 'kg', { equipment: 'barbell', bar: 20 }).hint).toContain(
-      'The empty bar is 7.5 kg.',
-    )
-  })
-
-  it('starts blank on a barbell lift whose own bar is 0, and on a non-weight lift with a bar', () => {
-    expect(liftStart({ ...bench, bar: 0 }, 3, [], 'kg', { equipment: 'barbell', bar: 20 }).prefill).toBeUndefined()
-    expect(liftStart({ ...pullups, bar: 20 }, 3, [], 'kg', { equipment: 'barbell', bar: 20 }).prefill).toBeUndefined()
+  it('starts a first session blank whatever the bar: a set is never filled with weight the user did not lift', () => {
+    for (const gym of [
+      { equipment: 'barbell', bar: 20 },
+      { equipment: 'barbell', bar: 0 },
+      { equipment: 'barbell' },
+    ] as const) {
+      const s = liftStart(bench, 3, [], 'kg', gym)
+      expect(s.prefill).toBeUndefined()
+      expect(s.hint).toBeUndefined()
+    }
+    expect(liftStart({ ...bench, bar: 15 }, 2, [], 'kg', { equipment: 'barbell', bar: 20 }).prefill).toBeUndefined()
   })
 
   it("leaves the bar to last time's sets once the lift has a finished session", () => {
@@ -93,17 +79,33 @@ describe('liftStart, weight lifts', () => {
     const s = liftStart(bench, 3, [session(100, [8, 8, 8])], 'kg', { equipment: 'barbell' })
     expect(s.hint).toBe('Last time 100 kg × 8, 8, 8. Top of the range on every set.')
     expect(s.prefill?.[0]).toEqual({ weight: 100, reps: 8 })
-    // The 5 kg preacher curl that was told 10 kg: now it says the step doubles the load, and asks nothing.
-    const preacher = liftStart(curl, 3, [session(5, [12, 12, 12], undefined, curl)], 'kg', { equipment: 'barbell' })
+    // The 5 kg preacher curl on a 5 kg bar of its own: the step doubles the load, and it says so, asking nothing.
+    const ez = { ...curl, bar: 5 }
+    const preacher = liftStart(ez, 3, [session(5, [12, 12, 12], undefined, curl)], 'kg', { equipment: 'barbell' })
     expect(preacher.hint).toBe(
       'Last time 5 kg × 12, 12, 12. Top of the range on every set. The next step, 10 kg, is 100% more.',
     )
     expect(preacher.prefill?.map((x) => x.weight)).toEqual([5, 5, 5])
     // With 1.25 kg plates the step is 2.5 kg.
     const small = { equipment: 'barbell', steps: { ...stepsOf({ units: 'kg' }), plates: 1.25 } } as const
-    expect(liftStart(curl, 3, [session(5, [12, 12, 12], undefined, curl)], 'kg', small).hint).toContain(
+    expect(liftStart(ez, 3, [session(5, [12, 12, 12], undefined, curl)], 'kg', small).hint).toContain(
       'The next step, 7.5 kg, is 50% more.',
     )
+    // Dumbbells hold their whole weight.
+    expect(
+      liftStart(curl, 3, [session(5, [12, 12, 12], undefined, curl)], 'kg', { equipment: 'dumbbell' }).hint,
+    ).toContain('is 50% more.')
+    // Plates logged without their bar or sled: the share would overstate the step, so it is left out.
+    const top = [session(10, [12, 12, 12], undefined, curl)]
+    for (const gym of [
+      { equipment: 'barbell' },
+      { equipment: 'barbell', bar: 0 },
+      { equipment: 'machine', plateLoaded: true, bar: 20 },
+    ] as const) {
+      expect(liftStart(curl, 3, top, 'kg', gym).hint).toBe(
+        'Last time 10 kg × 12, 12, 12. Top of the range on every set.',
+      )
+    }
     // Fewer sets than planned is not every set.
     expect(liftStart(bench, 4, [session(100, [8, 8, 8])], 'kg').hint).toBe('Last time 100 kg × 8, 8, 8.')
   })

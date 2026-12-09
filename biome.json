@@ -37,7 +37,9 @@
       "preset": "recommended",
       "suspicious": { "noExplicitAny": "error" },
       "a11y": { "useGenericFontNames": "off" },
-      "correctness": { "noReactNativeRawText": { "level": "error", "options": { "skip": ["SectionTitle"] } } },
+      "correctness": {
+        "noReactNativeRawText": { "level": "error", "options": { "skip": ["SectionTitle", "RowSub"] } }
+      },
       "style": { "noNonNullAssertion": "error", "useImportType": "error" }
     }
   },

@@ -1,19 +1,20 @@
 import { Host, RNHostView } from '@expo/ui'
 import { ModalBottomSheet, type ModalBottomSheetRef } from '@expo/ui/jetpack-compose'
+import { height as heightOf } from '@expo/ui/jetpack-compose/modifiers'
 import { useEffect, useRef } from 'react'
 import { StyleSheet } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import type { SheetFrameProps } from './types'
 
 /**
- * Android: Material 3's modal bottom sheet, through Expo UI's Compose layer rather than its universal BottomSheet, for
- * one setting the universal one does not take: `contentWindowInsets`. Given only the top inset, the sheet no longer
- * pads its content for the keyboard, so it neither moves nor resizes when a field takes focus (it replayed its
- * opening slide each time); the content clears the keyboard and the navigation bar itself (`NativeSheet`).
+ * Android: Material 3's modal bottom sheet, through Expo UI's Compose layer (the universal BottomSheet takes no back
+ * guard and no hosted size). The sheet keeps Material's own insets, which pad its content clear of the status bar, the
+ * navigation bar and the keyboard, following the keyboard frame by frame as it slides. Compose owns the size: the
+ * hosted view is given the drawer's `height`, which Compose fits into the room above the keyboard, and React Native
+ * lays the drawer out in whatever it is given, its scroll taking up the difference. Nothing here listens for the
+ * keyboard in JavaScript, whose events arrive only once the keyboard has finished moving.
  */
-export function SheetFrame({ onDismiss, holdOnBack, hideRef, color, children }: SheetFrameProps) {
-  const insets = useSafeAreaInsets()
+export function SheetFrame({ onDismiss, holdOnBack, hideRef, color, height, children }: SheetFrameProps) {
   const sheet = useRef<ModalBottomSheetRef>(null)
   useEffect(() => {
     hideRef.current = () => sheet.current?.hide() ?? Promise.resolve()
@@ -31,13 +32,13 @@ export function SheetFrame({ onDismiss, holdOnBack, hideRef, color, children }: 
         showDragHandle={false}
         skipPartiallyExpanded
         containerColor={color}
-        contentWindowInsets={{ top: insets.top }}
         // Patched in Expo UI (patches/@expo%2Fui@58.1.1.patch): back only asks, without the predictive shrink.
         properties={{ askOnBackPress: holdOnBack }}
       >
         {/* React Native content goes in an RNHostView (Expo UI's documented setup): without it a scroll view inside
-            the sheet's own window found no React root and crashed on the first drag. */}
-        <RNHostView matchContents={{ vertical: true }}>{children}</RNHostView>
+            the sheet's own window found no React root and crashed on the first drag. It takes the size Compose gives
+            it, not its content's (`matchContents` would hold the content's full height under the keyboard). */}
+        <RNHostView modifiers={[heightOf(height)]}>{children}</RNHostView>
       </ModalBottomSheet>
     </Host>
   )

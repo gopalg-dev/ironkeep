@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Exercise: drawer, from a lift</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./ik.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>body{margin:0;background:#F6F6F4}a{color:inherit}a:hover{color:inherit}.step{display:flex;gap:12px;align-items:flex-start}.step b{width:24px;height:24px;border-radius:999px;background:#EEEEEB;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;margin-top:2px}</style>
+</helmet>
+<div class="screen d-pull" style="font-family: 'Barlow', system-ui, sans-serif; height: 1340px">
+  <div class="content">
+    <div class="topline"><span class="sec">Wednesday, Oct 21</span></div>
+    <div class="titlerow mt8"><span class="dtile lg d-pull" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/></svg></span><h1 class="title">Pull A</h1></div>
+    <div class="sec mt8">6 exercises, 20 sets</div>
+    <div class="group mt24">
+      <div class="row tall"><img class="thumb" src="/_blob/36f67211b83724d979bbdc985251c74a" alt=""><div class="grow"><div class="rt">Pull-ups</div></div><span class="rv">4 × 6–12</span></div>
+      <div class="row tall"><img class="thumb" src="/_blob/e147e36b534d45597be6e070579ca1b5" alt=""><div class="grow"><div class="rt">Barbell Row</div></div><span class="rv">4 × 6–10</span></div>
+      <div class="row tall"><img class="thumb" src="/_blob/cc7f3044010caa1f423db4d23fa26dab" alt=""><div class="grow"><div class="rt">Seated Cable Row</div></div><span class="rv">3 × 8–12</span></div>
+    </div>
+  </div>
+  <div class="scrim"></div>
+  <div class="sheet" style="top: 96px">
+    <div class="grab"></div>
+    <div class="hstack between" style="align-items: flex-start">
+      <h2 class="h2">Barbell Row</h2>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <img src="/_blob/e147e36b534d45597be6e070579ca1b5" alt="Barbell Row, start" style="width: 100%; height: 150px; object-fit: cover; border-radius: 16px; background: var(--surface-2)">
+      <img src="/_blob/e147e36b534d45597be6e070579ca1b5" alt="Barbell Row, end" style="width: 100%; height: 150px; object-fit: cover; border-radius: 16px; background: var(--surface-2)">
+    </div>
+    <div class="stack gap4">
+      <span class="cap">Your note</span>
+      <span class="body">Straps on the last set.</span>
+    </div>
+    <div class="stack gap8">
+      <span class="cap">Your record</span>
+      <span class="sec num">Last time 60 kg × 8, 8, 7.</span>
+      <div class="group" style="padding: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px">
+        <div class="stack"><span class="h2">Barbell Row</span><span class="cap num">62.5 kg × 6 · Climbing 4 weeks</span></div>
+        <svg width="72" height="32" viewBox="0 0 72 32" aria-hidden="true"><path d="M4 26 L20 22 L36 22 L52 14 L68 6" fill="none" stroke="var(--day-pull)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+    <div class="stack gap12">
+      <div class="chips"><span class="chip">Back</span><span class="chip">Barbell</span><span class="chip">Intermediate</span></div>
+      <div class="sec">Works lats, rhomboids, rear delts, biceps</div>
+    </div>
+    <div class="group" style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <div class="step"><b>1</b><span class="body">Stand with the bar over mid-foot, hinge until your torso is near parallel.</span></div>
+      <div class="step"><b>2</b><span class="body">Grip just wider than shoulders, brace, pull the bar to your lower chest.</span></div>
+      <div class="step"><b>3</b><span class="body">Elbows back, not out. Pause, then lower under control.</span></div>
+      <div class="step"><b>4</b><span class="body">Keep the back flat and the hips still through every rep.</span></div>
+    </div>
+    <div class="cap">Pictures and cues from free-exercise-db, Unlicense.</div>
+    <div class="stack gap8">
+      <span class="cap">Alternates on the plan</span>
+      <div class="group">
+        <div class="row tall"><img class="thumb" src="/_blob/8908758b0878b29dd0dc88b3dca942cb" alt=""><div class="grow"><div class="rt">Dumbbell Row</div></div><svg class="ic muted" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></div>
+        <div class="row tall"><span class="thumb"></span><div class="grow"><div class="rt">Pin Press</div><div class="rs">Custom</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1340}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -20,7 +20,7 @@ export function SetDots({ sets, className }: SetDotsProps) {
   const dots = sets.map((s, i) => ({ n: i + 1, done: s.done, now: i === cur }))
   return (
     <View
-      className={cn('flex-row items-center gap-2.5', className)}
+      className={cn('flex-row flex-wrap items-center gap-2.5', className)}
       accessibilityRole="image"
       accessibilityLabel={`${done} of ${sets.length} sets done`}
     >

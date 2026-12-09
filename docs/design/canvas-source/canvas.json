@@ -94,7 +94,7 @@
       "radius": 40,
       "title": "Data: delete everything",
       "w": 390,
-      "x": 4700,
+      "x": 5170,
       "y": 17961
     },
     "DataImportPreview.dc.html": {
@@ -102,7 +102,7 @@
       "radius": 40,
       "title": "Import: preview",
       "w": 390,
-      "x": 3290,
+      "x": 3760,
       "y": 17961
     },
     "DataReplace.dc.html": {
@@ -110,7 +110,7 @@
       "radius": 40,
       "title": "Data replacement confirmation",
       "w": 390,
-      "x": 4230,
+      "x": 4700,
       "y": 17961
     },
     "DataRestore.dc.html": {
@@ -118,7 +118,7 @@
       "radius": 40,
       "title": "Data: snapshots",
       "w": 390,
-      "x": 3760,
+      "x": 4230,
       "y": 17961
     },
     "DesignColors.dc.html": {
@@ -148,7 +148,7 @@
     "ExerciseDrawer.dc.html": {
       "h": 844,
       "radius": 40,
-      "title": "Exercise: drawer",
+      "title": "Exercise: drawer, from the Library",
       "w": 390,
       "x": 940,
       "y": 17961
@@ -158,7 +158,7 @@
       "radius": 40,
       "title": "Guide",
       "w": 390,
-      "x": 1410,
+      "x": 1880,
       "y": 17961
     },
     "Library.dc.html": {
@@ -182,7 +182,7 @@
       "radius": 40,
       "title": "Look: your phone's colours (sample palette, seed #6750A4; the real one comes from the wallpaper)",
       "w": 390,
-      "x": 2350,
+      "x": 2820,
       "y": 17961
     },
     "Main.dc.html": {
@@ -214,7 +214,7 @@
       "radius": 40,
       "title": "Migration failed",
       "w": 390,
-      "x": 5170,
+      "x": 5640,
       "y": 17961
     },
     "Plan.dc.html": {
@@ -318,7 +318,7 @@
       "radius": 40,
       "title": "Settings",
       "w": 390,
-      "x": 1880,
+      "x": 2350,
       "y": 17961
     },
     "SettingsData.dc.html": {
@@ -326,7 +326,7 @@
       "radius": 40,
       "title": "Settings: your data",
       "w": 390,
-      "x": 2820,
+      "x": 3290,
       "y": 17961
     },
     "SetupAge.dc.html": {
@@ -520,6 +520,30 @@
       "w": 390,
       "x": 6110,
       "y": 7827
+    },
+    "ExerciseDrawerLift.dc.html": {
+      "h": 1340,
+      "radius": 40,
+      "title": "Exercise: drawer, from a lift",
+      "w": 390,
+      "x": 1410,
+      "y": 17961
+    },
+    "ZenTen.dc.html": {
+      "h": 915,
+      "radius": 40,
+      "title": "Zen mode B: ten sets",
+      "w": 390,
+      "x": 6580,
+      "y": 7827
+    },
+    "WorkoutSwapSearch.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Workout: swap lift, searching",
+      "w": 390,
+      "x": 7050,
+      "y": 7827
     }
   },
   "createdOnFiles": {
@@ -549,7 +573,7 @@
     },
     "t-more": {
       "kind": "title1",
-      "maxW": 5560,
+      "maxW": 6030,
       "text": "Library, settings, your data",
       "w": 240,
       "x": 0,
@@ -589,7 +613,7 @@
     },
     "t-today": {
       "kind": "title1",
-      "maxW": 6500,
+      "maxW": 7440,
       "text": "Today and the workout",
       "w": 240,
       "x": 0,
@@ -615,10 +639,12 @@
     "Workout.dc.html",
     "WorkoutRepsLeft.dc.html",
     "WorkoutSwap.dc.html",
+    "WorkoutSwapSearch.dc.html",
     "WorkoutFinish.dc.html",
     "WorkoutSummary.dc.html",
     "ZenB.dc.html",
     "ZenBAfter.dc.html",
+    "ZenTen.dc.html",
     "SessionNotification.dc.html",
     "SessionWidget.dc.html",
     "Plan.dc.html",
@@ -642,6 +668,7 @@
     "Menu.dc.html",
     "Library.dc.html",
     "ExerciseDrawer.dc.html",
+    "ExerciseDrawerLift.dc.html",
     "Guide.dc.html",
     "Settings.dc.html",
     "LookYou.dc.html",

@@ -11,6 +11,7 @@ import { TextClassContext } from '@/components/ui/text'
 import { useDatabase } from '@/db/use-database'
 import { autoSnapshot } from '@/features/data/files'
 import { MigrationFailedScreen } from '@/features/data/migration-failed-screen'
+import { ExerciseListProvider } from '@/features/library/exercise-list'
 import { useSessionNotifications } from '@/features/workout/session-notifications'
 import { followPhone, restoreLook } from '@/theme/look'
 import { useNavTheme } from '@/theme/nav-theme'
@@ -66,39 +67,42 @@ function Gate({ onRetry }: { onRetry: () => void }) {
         {database.status === 'failed' ? (
           <MigrationFailedScreen error={database.error} onRetry={onRetry} />
         ) : (
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="setup" />
-            <Stack.Screen name="restore" />
-            <Stack.Screen name="zen" />
-            <Stack.Screen name="library" />
-            <Stack.Screen name="guide" />
-            <Stack.Screen name="guide/[id]" />
-            <Stack.Screen name="report" />
-            <Stack.Screen name="settings" />
-            <Stack.Screen name="data" />
-            <Stack.Screen name="data/import" />
-            <Stack.Screen name="data/snapshots" />
-            <Stack.Screen name="plan-import" />
-            {/* Sheets: the platform's own bottom sheet, sized to the content, dragged down to close. */}
-            <Stack.Screen name="menu" options={sheet} />
-            <Stack.Screen name="pick-day" options={sheet} />
-            <Stack.Screen name="session-options" options={sheet} />
-            <Stack.Screen name="swap" options={sheet} />
-            <Stack.Screen name="finish" options={sheet} />
-            <Stack.Screen name="summary" options={sheet} />
-            <Stack.Screen name="add-day" options={sheet} />
-            <Stack.Screen name="day-options" options={sheet} />
-            <Stack.Screen name="edit-day" options={sheet} />
-            <Stack.Screen name="edit-exercise" options={sheet} />
-            <Stack.Screen name="exercise/[id]" options={sheet} />
-            <Stack.Screen name="pick" options={sheet} />
-            <Stack.Screen name="share" options={sheet} />
-            <Stack.Screen name="steps" options={sheet} />
-            <Stack.Screen name="split" options={sheet} />
-            <Stack.Screen name="session-editor" options={sheet} />
-            <Stack.Screen name="past-day" options={sheet} />
-          </Stack>
+          // The list a page publishes for the exercise drawer raised over it (`useExerciseList`).
+          <ExerciseListProvider>
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="setup" />
+              <Stack.Screen name="restore" />
+              <Stack.Screen name="zen" />
+              <Stack.Screen name="library" />
+              <Stack.Screen name="guide" />
+              <Stack.Screen name="guide/[id]" />
+              <Stack.Screen name="report" />
+              <Stack.Screen name="settings" />
+              <Stack.Screen name="data" />
+              <Stack.Screen name="data/import" />
+              <Stack.Screen name="data/snapshots" />
+              <Stack.Screen name="plan-import" />
+              {/* Sheets: the platform's own bottom sheet, sized to the content, dragged down to close. */}
+              <Stack.Screen name="menu" options={sheet} />
+              <Stack.Screen name="pick-day" options={sheet} />
+              <Stack.Screen name="session-options" options={sheet} />
+              <Stack.Screen name="swap" options={sheet} />
+              <Stack.Screen name="finish" options={sheet} />
+              <Stack.Screen name="summary" options={sheet} />
+              <Stack.Screen name="add-day" options={sheet} />
+              <Stack.Screen name="day-options" options={sheet} />
+              <Stack.Screen name="edit-day" options={sheet} />
+              <Stack.Screen name="edit-exercise" options={sheet} />
+              <Stack.Screen name="exercise/[id]" options={sheet} />
+              <Stack.Screen name="pick" options={sheet} />
+              <Stack.Screen name="share" options={sheet} />
+              <Stack.Screen name="steps" options={sheet} />
+              <Stack.Screen name="split" options={sheet} />
+              <Stack.Screen name="session-editor" options={sheet} />
+              <Stack.Screen name="past-day" options={sheet} />
+            </Stack>
+          </ExerciseListProvider>
         )}
       </TextClassContext.Provider>
     </ThemeProvider>

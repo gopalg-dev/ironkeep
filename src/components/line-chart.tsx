@@ -7,7 +7,7 @@ import { CAPTION, NUMBER } from '@/components/typography'
 import { Text } from '@/components/ui/text'
 import { axisDate, axisLabelWidth, axisNumber, chartDay, chartPosition, timeAxis, valueAxis } from '@/lib/chart-scale'
 import { longDate } from '@/lib/format'
-import { cn } from '@/lib/utils'
+import { cn, styleNumber } from '@/lib/utils'
 
 export interface ChartPoint {
   date: string
@@ -25,7 +25,6 @@ interface LineChartProps {
   minimumStep?: number
   unit?: string
 }
-const num = (v: unknown, fallback: number): number => (typeof v === 'number' ? v : fallback)
 
 /** Linear date/value scales, round grid ticks and a selection that never changes either domain. */
 export function LineChart({
@@ -44,8 +43,8 @@ export function LineChart({
   const { fontScale } = useWindowDimensions()
   const box = useResolveClassNames(heightClassName)
   const label = useResolveClassNames('text-xs')
-  const height = num(box.height, 160) * Math.max(1, fontScale)
-  const fontSize = num(label.fontSize, 12) * fontScale
+  const height = styleNumber(box.height, 160) * Math.max(1, fontScale)
+  const fontSize = styleNumber(label.fontSize, 12) * fontScale
   const rows = points
     .filter((p) => Number.isFinite(p.value) && Number.isFinite(chartDay(p.date)))
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())

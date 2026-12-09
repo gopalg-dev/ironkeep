@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import Svg from 'react-native-svg'
+import { Card } from '@/components/card'
 import { dayLineClass } from '@/components/day-icon'
 import { LineChart } from '@/components/line-chart'
 import { TokenPath } from '@/components/svg-tokens'
@@ -35,7 +36,11 @@ export function LiftOverview({
   )
 }
 
-function LiftCard({ lift, trend, units, now }: { lift: LiftData; trend: Trend; units: Units; now: Date }) {
+/**
+ * One lift's record, folded to its newest best, the trend and a sparkline; open, the big figure, the weekly line and the
+ * last weeks as a table. On Stats, and in the lift's drawer.
+ */
+export function LiftCard({ lift, trend, units, now }: { lift: LiftData; trend: Trend; units: Units; now: Date }) {
   const [open, setOpen] = useState(false)
   const { ex, weeks } = lift
   const latest = weeks[weeks.length - 1]
@@ -54,7 +59,7 @@ function LiftCard({ lift, trend, units, now }: { lift: LiftData; trend: Trend; u
   const latestSet = fmtSet(ex.loadType, latest, units)
   const weeksText = `${duration} ${duration === 1 ? 'week' : 'weeks'}`
   return (
-    <View className="rounded-xl bg-card p-4">
+    <Card>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${ex.name}, ${spoken(latestSet)}, ${TREND_LABEL[trend]} for ${weeksText}${intentLabel ? `, ${intentLabel}` : ''}`}
@@ -127,6 +132,6 @@ function LiftCard({ lift, trend, units, now }: { lift: LiftData; trend: Trend; u
           </View>
         </View>
       ) : null}
-    </View>
+    </Card>
   )
 }

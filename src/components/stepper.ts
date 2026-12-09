@@ -30,20 +30,24 @@ export function adjustable({
   label,
   value,
   unit,
+  note,
   onLess,
   onMore,
 }: {
   label: string
   value: number
   unit?: string
+  /** A line shown with the number, read after it: the plates a side. */
+  note?: string
   onLess: () => void
   onMore: () => void
 }): AdjustableProps {
+  const number = unit ? `${fmtStep(value)} ${unit}` : fmtStep(value)
   return {
     accessible: true,
     accessibilityRole: 'adjustable',
     accessibilityLabel: label,
-    accessibilityValue: { text: unit ? `${fmtStep(value)} ${unit}` : fmtStep(value) },
+    accessibilityValue: { text: note ? `${number}, ${note.replaceAll(' · ', ', ')}` : number },
     accessibilityActions: [{ name: 'increment' }, { name: 'decrement' }],
     onAccessibilityAction: (e: AccessibilityActionEvent) => stepAction(e.nativeEvent.actionName, onLess, onMore),
   }

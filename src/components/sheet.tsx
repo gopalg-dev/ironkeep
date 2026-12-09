@@ -30,6 +30,7 @@ export function SheetBody({
   className,
   unsaved,
   footer,
+  search,
 }: {
   children: ReactNode
   className?: string
@@ -37,9 +38,13 @@ export function SheetBody({
   unsaved?: boolean
   /** The drawer's action, kept under the body: with the keyboard up it sits on the keyboard. */
   footer?: ReactNode
+  /**
+   * A search drawer's top, its title and field: it stays over the results as they scroll (`NativeSheet`).
+   */
+  search?: ReactNode
 }) {
   return (
-    <NativeSheet unsaved={unsaved} footer={footer}>
+    <NativeSheet unsaved={unsaved} footer={footer} head={search}>
       <View className={cn('gap-4 px-5 pb-6', className)}>{children}</View>
     </NativeSheet>
   )
@@ -54,8 +59,14 @@ export function SheetScroll({
   footer,
   className,
   unsaved,
+  page,
 }: {
   children: ReactNode
+  /**
+   * Which page of the drawer is showing, for a drawer that turns pages in place (the exercise drawer's Previous and
+   * Next): a new page starts its scroll at the top while the sheet itself stays up.
+   */
+  page?: string
   /** Stays under the scroll, always in reach: the drawer's Previous and Next. */
   footer?: ReactNode
   className?: string
@@ -65,6 +76,7 @@ export function SheetScroll({
   return (
     <NativeSheet tall unsaved={unsaved}>
       <ScrollView
+        key={page}
         className="flex-1"
         // The sheet moves only once the body is back at its top (Expo UI's nested scrolling).
         nestedScrollEnabled

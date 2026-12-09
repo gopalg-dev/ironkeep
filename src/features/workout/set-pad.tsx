@@ -3,7 +3,7 @@ import { View } from 'react-native'
 
 import { IconButton } from '@/components/icon-button'
 import { adjustable, fmtStep, stepValue } from '@/components/stepper'
-import { BIG_NUMBER, CAPTION, HERO_FONT_CAP } from '@/components/typography'
+import { BIG_NUMBER, CAPTION, HERO_FONT_CAP, NUMBER } from '@/components/typography'
 import { Text } from '@/components/ui/text'
 import { cn } from '@/lib/utils'
 
@@ -13,6 +13,8 @@ interface SetPadProps {
   unit?: string
   /** The number is a target, not yet the lifter's own: shown quiet. */
   muted?: boolean
+  /** A line under the number: the plates a side (see `plateLine`). */
+  note?: string
   step: number
   min?: number
   onChange: (value: number) => void
@@ -27,6 +29,7 @@ export function SetPad({
   value,
   unit,
   muted = false,
+  note,
   step,
   min = 0,
   onChange,
@@ -38,7 +41,7 @@ export function SetPad({
   const more = () => onChange(stepValue(value, step, min))
   return (
     <View
-      {...adjustable({ label, value, unit, onLess: less, onMore: more })}
+      {...adjustable({ label, value, unit, note, onLess: less, onMore: more })}
       className={cn('flex-1 items-center gap-2 rounded-xl bg-background px-2 py-3', className)}
     >
       <Text className={CAPTION}>{label}</Text>
@@ -51,6 +54,7 @@ export function SetPad({
         </Text>
         {unit ? <Text className="ml-1 text-lg font-semibold text-muted-foreground">{unit}</Text> : null}
       </View>
+      {note ? <Text className={cn(CAPTION, NUMBER, 'text-center')}>{note}</Text> : null}
       <View className="flex-row gap-3">
         <IconButton as={Minus} tone="surface" accessibilityLabel={lessLabel} onPress={less} />
         <IconButton as={Plus} tone="surface" accessibilityLabel={moreLabel} onPress={more} />

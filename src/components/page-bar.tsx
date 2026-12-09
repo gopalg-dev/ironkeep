@@ -4,7 +4,7 @@ import { useResolveClassNames } from 'uniwind'
 
 import { H3, HERO_FONT_CAP } from '@/components/typography'
 import { Text } from '@/components/ui/text'
-import { cn } from '@/lib/utils'
+import { cn, styleNumber } from '@/lib/utils'
 
 /** Where a screen's big title sits in the scroll content, so the bar can time its name. */
 export interface TitleSpan {
@@ -46,8 +46,6 @@ interface PageBarProps extends PageBarContent {
   echo?: boolean
 }
 
-const num = (v: unknown, fallback: number): number => (typeof v === 'number' ? v : fallback)
-
 export interface TitleCollapse {
   /** The scroll offsets over which the bar's name comes in. */
   nameRange: [number, number]
@@ -64,10 +62,10 @@ export interface TitleCollapse {
 export function useTitleCollapse(bigTitle: TitleSpan | null): TitleCollapse {
   const bar = useResolveClassNames('h-18.5')
   const nameFade = useResolveClassNames('h-10')
-  const barHeight = num(bar.height, 74)
+  const barHeight = styleNumber(bar.height, 74)
   const line = bigTitle ? Math.min(barHeight, bigTitle.y) : 0
   const from = Math.max(0, bigTitle ? bigTitle.y + (bigTitle.height * 3) / 4 - line : 0)
-  const to = bigTitle ? bigTitle.y + bigTitle.height - line : num(nameFade.height, 40)
+  const to = bigTitle ? bigTitle.y + bigTitle.height - line : styleNumber(nameFade.height, 40)
   return { nameRange: [from, Math.max(1, to, from + 1)], expanded: bigTitle ? Math.max(0, bigTitle.y - line) : 0 }
 }
 
@@ -91,7 +89,7 @@ export function PageBar({ scrollY, nameRange, title, left, right, echo = false }
   // Behind buttons the bar fades in as soon as text would slide under them, and is opaque by the time the name is
   // fully in (a tab's name comes in early), so the big title never shows through it. With no buttons it is only the
   // name's backing, so it comes in with the name and never veils the page while the big title is still in view.
-  const opaqueAt = Math.min(num(fade.height, 64), nameRange[1])
+  const opaqueAt = Math.min(styleNumber(fade.height, 64), nameRange[1])
   const background =
     left || right
       ? scrollY.interpolate({ inputRange: [0, Math.max(1, opaqueAt)], outputRange: [0, 1], extrapolate: 'clamp' })

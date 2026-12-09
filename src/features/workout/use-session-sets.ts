@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { announce } from '@/lib/announce'
-import { completeSet } from '@/lib/logic/sets'
+import { canAddSet, completeSet } from '@/lib/logic/sets'
 import type { LoggedSet, WorkoutEntry } from '@/lib/types'
 
 /** Where a change to an exercise's sets goes: saved at once (a tick) or soon after (a number being stepped). */
@@ -68,7 +68,7 @@ export function useSessionSets(initial: WorkoutEntry[], save: SaveSets) {
   function addSet(exerciseId: string) {
     updateSets(exerciseId, (sets) => {
       const last = sets[sets.length - 1]
-      return [...sets, { ...last, done: false }]
+      return canAddSet(sets) ? [...sets, { ...last, done: false }] : sets
     })
   }
 

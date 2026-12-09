@@ -160,6 +160,10 @@ export interface WorkoutEntry {
   equipment?: Equipment
   /** A machine loaded with bar plates, one each side: it steps like a barbell. */
   plateLoaded?: true
+  /** Plates on one sleeve, as on a T-bar row: the plates under the weight are counted on that sleeve. */
+  oneSleeve?: true
+  /** The lift's own bar from the plan (see `Exercise.bar`), for the plates under the weight (see `plateLine`). */
+  bar?: number
   sets: LoggedSet[]
 }
 

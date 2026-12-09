@@ -12,7 +12,7 @@ import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
 import { ExerciseCard } from '@/features/workout/exercise-card'
 import { useSessionSets } from '@/features/workout/use-session-sets'
-import { stepsOf } from '@/lib/logic/progression'
+import { barOf, stepsOf } from '@/lib/logic/progression'
 import type { LoggedSet, Settings, Workout, WorkoutEntry } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -158,6 +158,7 @@ function SessionCards({
             onToggleOpen={() => sets.setOpenId(sets.openId === entry.exerciseId ? null : entry.exerciseId)}
             units={settings.units}
             steps={steps}
+            gymBar={barOf(settings)}
             onChangeSet={(index, patch) => sets.changeSet(entry.exerciseId, index, patch)}
             onToggleDone={(index) => sets.toggleDone(entry.exerciseId, index)}
             onAddSet={() => sets.addSet(entry.exerciseId)}

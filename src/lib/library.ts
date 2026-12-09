@@ -29,6 +29,8 @@ export interface LibraryExercise {
   equipment: Equipment
   /** A machine loaded with bar plates, one each side, rather than a pin stack: it steps like a barbell. */
   plateLoaded?: boolean
+  /** Plates go on one sleeve of a bar anchored at the other end (a T-bar row): the weight is that sleeve's plates. */
+  oneSleeve?: boolean
   loadType: LoadType
   /**
    * The sets and the range the lift is usually done for: heavy barbell lifts low, machine and dumbbell work in the

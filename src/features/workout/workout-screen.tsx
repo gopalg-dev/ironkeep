@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
 import * as repo from '@/db/repo'
-import { stepsOf } from '@/lib/logic/progression'
+import { barOf, stepsOf } from '@/lib/logic/progression'
 import { activeMs, elapsedLabel, type Pause as PauseState } from '@/lib/logic/session-time'
 import type { Settings, Workout } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -167,6 +167,7 @@ export function WorkoutScreen({ workout, settings, onChanged }: WorkoutScreenPro
             onToggleOpen={() => sets.setOpenId(sets.openId === entry.exerciseId ? null : entry.exerciseId)}
             units={settings.units}
             steps={steps}
+            gymBar={barOf(settings)}
             onChangeSet={(index, patch) => sets.changeSet(entry.exerciseId, index, patch)}
             onToggleDone={(index) => sets.toggleDone(entry.exerciseId, index)}
             onAddSet={() => sets.addSet(entry.exerciseId)}

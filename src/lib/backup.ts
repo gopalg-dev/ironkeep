@@ -79,6 +79,8 @@ const entrySchema = z.object({
   rampOffer: absent(z.boolean()),
   equipment: absent(z.enum(EQUIPMENT)),
   plateLoaded: absent(z.literal(true)),
+  oneSleeve: absent(z.literal(true)),
+  bar: absent(number),
   sets: z.array(setSchema),
 })
 const workoutSchema = z.object({

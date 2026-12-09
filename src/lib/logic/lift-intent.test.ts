@@ -92,8 +92,8 @@ describe('training intent', () => {
 
   it('keeps prefill and effort facts but omits the next weight step when maintaining', () => {
     const history = [{ entry: session(1).entries[0], effort: 4 }]
-    const progress = liftStart(bench, 3, history, 'kg', { equipment: 'barbell' })
-    const maintain = liftStart({ ...bench, intent: 'maintain' }, 3, history, 'kg', { equipment: 'barbell' })
+    const progress = liftStart(bench, 3, history, 'kg', { equipment: 'barbell', bar: 20 })
+    const maintain = liftStart({ ...bench, intent: 'maintain' }, 3, history, 'kg', { equipment: 'barbell', bar: 20 })
     expect(progress.hint).toContain('The next step')
     expect(maintain.hint).not.toContain('The next step')
     expect(maintain.hint).toContain('Rated too much')
