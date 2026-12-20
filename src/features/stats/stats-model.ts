@@ -138,12 +138,12 @@ export type Range = (typeof RANGES)[number]
 export const RANGE_LABEL: Record<Range, string> = { '4': '4 weeks', '12': '12 weeks', all: 'All' }
 
 /** The weigh-ins of the range, oldest first, as chart points. */
-export function weighInsIn(logs: BodyweightLog[], range: Range, now: Date): { date: string; value: number }[] {
+export function weighInsIn(logs: BodyweightLog[], range: Range, now: Date) {
   const since = range === 'all' ? 0 : now.getTime() - Number(range) * 7 * 86_400_000
   return [...logs]
     .filter((l) => new Date(l.date).getTime() >= since)
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-    .map((l) => ({ date: l.date, value: l.weight }))
+    .map((l) => ({ log: l, date: l.date, value: l.weight }))
 }
 
 export const TAPES = ['arm', 'chest', 'waist'] as const
@@ -151,11 +151,13 @@ export type Tape = (typeof TAPES)[number]
 export const TAPE_LABEL: Record<Tape, string> = { arm: 'Arm', chest: 'Chest', waist: 'Waist' }
 
 /** One tape's entries, oldest first, as chart points. */
-export function tapePoints(logs: MeasurementLog[], tape: Tape): { date: string; value: number }[] {
+export function tapePoints(logs: MeasurementLog[], tape: Tape) {
   return [...logs]
-    .filter((l) => l[tape] !== undefined)
+    .flatMap((log) => {
+      const value = log[tape]
+      return value === undefined ? [] : [{ log, date: log.date, value }]
+    })
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-    .map((l) => ({ date: l.date, value: l[tape] as number }))
 }
 
 /** The latest value of each tape, from whichever entry last had it. */

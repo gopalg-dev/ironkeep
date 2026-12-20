@@ -370,7 +370,7 @@
       "y": 5581
     },
     "StatsBody.dc.html": {
-      "h": 1205,
+      "h": 1265,
       "radius": 40,
       "title": "Stats: body",
       "w": 390,
@@ -471,6 +471,22 @@
       "title": "Workout: set logger",
       "w": 390,
       "x": 3290,
+      "y": 7827
+    },
+    "WorkoutReview.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Workout: session review",
+      "w": 390,
+      "x": 7520,
+      "y": 7827
+    },
+    "WorkoutEarlier.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Workout: finish earlier",
+      "w": 390,
+      "x": 7990,
       "y": 7827
     },
     "WorkoutFinish.dc.html": {
@@ -640,7 +656,9 @@
     "WorkoutRepsLeft.dc.html",
     "WorkoutSwap.dc.html",
     "WorkoutSwapSearch.dc.html",
+    "WorkoutReview.dc.html",
     "WorkoutFinish.dc.html",
+    "WorkoutEarlier.dc.html",
     "WorkoutSummary.dc.html",
     "ZenB.dc.html",
     "ZenBAfter.dc.html",

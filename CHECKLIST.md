@@ -9,6 +9,11 @@ Audit 2026-10-25: reconciled source, passing checks/tests, historical device rec
 `docs/decisions.md`, and actual GitHub/Expo results. Completed implementation and its remaining
 release/device coverage are separate items; a partial parent stays open when only part is verified.
 
+## December 2026 follow-up
+
+- [~] Stats chart inspection and editing, lift disclosure arrows, session recovery and duration edits. Updated local boards and captures. Shared canvas publication pending.
+  - [~] Verify Body and recovery flows, repeated calendar taps and first-run Back navigation on Android. Run the full light and dark device matrix before closing.
+
 ## Gate 1: requirements
 
 - [x] Feature inventory of the web app written (`docs/01-web-app-inventory.md`) 2026-10-21

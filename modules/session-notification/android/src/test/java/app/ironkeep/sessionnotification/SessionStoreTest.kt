@@ -40,6 +40,22 @@ class SessionStoreTest {
 
   private fun read() = requireNotNull(store.transact())
 
+  @Test fun onlySuccessfulActionsRefreshSessionRecovery() {
+    act("done")
+    act("pause", now + 1000)
+    act("resume", now + 3000)
+    store.transact(now = now + 36000000)
+    SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+      db.rawQuery("SELECT value FROM prefs WHERE key = 'session-clock'", null).use {
+        assertTrue(it.moveToFirst())
+        val clock = JSONObject(it.getString(0))
+        assertEquals(now, clock.getJSONObject("times").getLong("bench:0"))
+        assertEquals(now + 3000, clock.getLong("activity"))
+        assertEquals(now + 1000, clock.getJSONArray("pauses").getJSONArray(0).getLong(0))
+      }
+    }
+  }
+
   @Test fun notificationPreferenceSurvivesReopenWithoutDisablingWidgetActions() {
     assertTrue(read().notificationsEnabled)
     SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use {

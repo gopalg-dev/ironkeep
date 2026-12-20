@@ -12,6 +12,7 @@ import {
   monthIndex,
   sessionLine,
   tapeLine,
+  tapePoints,
   thisWeekLine,
   weekLabel,
   weighInsIn,
@@ -145,6 +146,7 @@ describe('body series', () => {
 
   it('keeps the weigh-ins of the range, oldest first', () => {
     const logs = [log(1, 73.4), log(40, 74), log(100, 75.1)]
+    expect(weighInsIn(logs, '12', now)[0]?.log).toBe(logs[1])
     expect(weighInsIn(logs, '4', now).map((p) => p.value)).toEqual([73.4])
     expect(weighInsIn(logs, '12', now).map((p) => p.value)).toEqual([74, 73.4])
     expect(weighInsIn(logs, 'all', now).map((p) => p.value)).toEqual([75.1, 74, 73.4])
@@ -155,6 +157,8 @@ describe('body series', () => {
       { id: 'm1', date: new Date(2026, 8, 1).toISOString(), arm: 35, chest: 97, waist: 81 },
       { id: 'm2', date: new Date(2026, 9, 16).toISOString(), arm: 36 },
     ]
+    expect(tapePoints(tapes, 'waist').at(-1)?.log).toBe(tapes[0])
+    expect(tapePoints(tapes, 'arm').at(-1)?.log).toBe(tapes[1])
     expect(latestTapes(tapes)).toEqual({ arm: 36, chest: 97, waist: 81 })
   })
 })

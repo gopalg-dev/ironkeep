@@ -838,7 +838,21 @@ describe('body logs', () => {
     expect((await repo.getSettings()).bodyweight).toBe(71.9)
     await repo.deleteBodyweight(log.id)
     expect(await repo.listBodyweights()).toEqual([])
+    expect((await repo.getSettings()).bodyweight).toBeUndefined()
     await expect(repo.updateBodyweight(log.id, 70)).rejects.toThrow()
+  })
+
+  it('edits by id without moving the date and restores the previous weight after removal', async () => {
+    const older = await repo.logBodyweight(72, undefined, new Date('2026-10-10T10:00:00Z'))
+    const latest = await repo.logBodyweight(73, undefined, new Date('2026-10-12T10:00:00Z'))
+    await repo.updateBodyweight(older.id, 71.2)
+    expect(await repo.listBodyweights()).toMatchObject([
+      { id: older.id, date: older.date, weight: 71.2 },
+      { id: latest.id, weight: 73 },
+    ])
+    expect((await repo.getSettings()).bodyweight).toBe(73)
+    await repo.deleteBodyweight(latest.id)
+    expect((await repo.getSettings()).bodyweight).toBe(71.2)
   })
 
   it('stores measurements and merges a second entry on the same day', async () => {

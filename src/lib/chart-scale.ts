@@ -101,3 +101,13 @@ export function axisDate(value: number, domain: [number, number]): string {
 export function chartPosition(value: number, domain: [number, number], range: [number, number]): number {
   return range[0] + ((value - domain[0]) / (domain[1] - domain[0])) * (range[1] - range[0])
 }
+
+/** Place two lines above the selected dot, flipping below near the top of the plot. */
+export function tooltipBounds(x: number, y: number, plotWidth: number, bottom: number, fontSize: number) {
+  const size = Math.min(fontSize, plotWidth / 9, (bottom / 2 - 10) / 3.8)
+  const width = size * 9
+  const height = size * 3.8
+  const left = Math.max(0, Math.min(x - width / 2, plotWidth - width))
+  const top = y >= height + 10 ? y - height - 10 : y + 10
+  return { left, top, width, height, size }
+}

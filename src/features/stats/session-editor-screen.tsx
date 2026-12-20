@@ -1,20 +1,24 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Trash2 } from 'lucide-react-native'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { View } from 'react-native'
-
+import { z } from 'zod'
 import { BTN, BTN_DANGER, BTN_GHOST, BTN_GHOST_TEXT, BTN_TEXT } from '@/components/button-styles'
 import { Dialog } from '@/components/dialog'
+import { INPUT } from '@/components/input-styles'
 import { BODY, H2 } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
+import { Input } from '@/components/ui/input'
 import { Text } from '@/components/ui/text'
 import * as repo from '@/db/repo'
+import { activeMinutes } from '@/lib/logic/session-time'
 import type { Settings, Workout } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { SessionEditor } from './session-editor'
 import { sessionLine } from './stats-model'
 
+const minutesSchema = z.string().trim().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(0).max(525600000))
 const DELETE = 'Delete session'
 
 /**
@@ -26,6 +30,7 @@ export function SessionEditorScreen() {
   const router = useRouter()
   const { id } = useLocalSearchParams<{ id: string }>()
   const [data, setData] = useState<{ workout: Workout; settings: Settings } | null>(null)
+  const [duration, setDuration] = useState<string | null>(null)
   const [askDelete, setAskDelete] = useState(false)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
@@ -51,16 +56,42 @@ export function SessionEditorScreen() {
   }
 
   const workout = data?.workout ?? null
+  const original = workout ? String(activeMinutes(workout, new Date())) : ''
+  const minutes = minutesSchema.safeParse(duration ?? original)
+  const changed = duration !== null && duration !== original
   // The offer of a ramp belongs to a session in progress; here the sets are what they were.
-  const stored = workout ? { ...workout, entries: workout.entries.map(({ rampOffer: _offer, ...e }) => e) } : null
+  const stored = useMemo(
+    () => (workout ? { ...workout, entries: workout.entries.map(({ rampOffer: _offer, ...e }) => e) } : null),
+    [workout],
+  )
   return (
     <>
       <SessionEditor
         workout={stored}
         settings={data?.settings ?? null}
         line={workout ? sessionLine(workout) : ''}
+        timeChanged={changed}
+        invalidTime={!minutes.success}
+        head={
+          <View className="flex-row flex-wrap items-center gap-2">
+            <Text className={BODY}>Duration (min)</Text>
+            <Input
+              className={cn(INPUT, 'min-w-24 flex-1')}
+              keyboardType="number-pad"
+              accessibilityLabel="Duration in minutes"
+              value={duration ?? original}
+              onChangeText={setDuration}
+            />
+          </View>
+        }
         action={() => 'Save changes'}
-        onSave={(changes) => (workout ? repo.updateWorkoutSets(workout.id, changes).then(() => {}) : Promise.resolve())}
+        onSave={(changes) =>
+          workout
+            ? repo
+                .updateWorkoutSets(workout.id, changes, changed && minutes.success ? minutes.data : undefined)
+                .then(() => {})
+            : Promise.resolve()
+        }
         foot={
           data ? (
             <Button

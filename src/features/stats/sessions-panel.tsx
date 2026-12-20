@@ -1,7 +1,7 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker'
-import { useRouter } from 'expo-router'
+import { useFocusEffect, useRouter } from 'expo-router'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react-native'
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import Svg from 'react-native-svg'
 import { DayCell } from '@/components/day-cell'
@@ -102,20 +102,32 @@ export function SessionsPanel({ data, onChanged }: { data: StatsData; onChanged:
   const names = sessionNamesByDay(workouts)
 
   const daySessions = dayOpen ? sessionsOnDay(workouts, dayOpen) : []
+  // A second tap can arrive before the native sheet covers the calendar.
+  const opening = useRef(false)
+  useFocusEffect(
+    useCallback(() => {
+      opening.current = false
+    }, []),
+  )
   const openSession = (id: string) => {
+    if (opening.current) return
+    opening.current = true
     setDayOpen(null)
     router.push({ pathname: '/session-editor', params: { id } })
   }
 
   /** A single session opens directly; multiple sessions offer a choice, as on the web. */
   const openDay = (day: CalendarDay) => {
-    if (day.future || day.before) return
+    if (day.future || day.before || opening.current || dayOpen) return
     setWeek(day.date)
     const sessions = sessionsOnDay(workouts, day.date)
     const only = sessions[0]
     if (sessions.length > 1) setDayOpen(day.date)
     else if (only) openSession(only.id)
-    else router.push({ pathname: '/past-day', params: { date: day.date } })
+    else {
+      opening.current = true
+      router.push({ pathname: '/past-day', params: { date: day.date } })
+    }
   }
 
   return (

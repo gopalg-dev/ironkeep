@@ -21,7 +21,7 @@ import { signed } from '@/lib/format'
 import { bodyweightTrend } from '@/lib/logic/stats'
 import { fmtWeight } from '@/lib/logic/units'
 import { spoken } from '@/lib/spoken'
-import type { MeasurementLog } from '@/lib/types'
+import type { BodyweightLog, MeasurementLog } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { LogTapeDialog } from './log-tape-dialog'
 import {
@@ -64,7 +64,7 @@ export function BodyPanel({
   const { settings, bodyweights, measurements } = data
   const units = settings.units
   const [panel, setPanel] = useState<Panel | null>(null)
-  const [pickedTape, setPickedTape] = useState<MeasurementLog | null>(null)
+  const [editing, setEditing] = useState<BodyweightLog | MeasurementLog | null>(null)
   const [tapeRange, setTapeRange] = useState('365')
   useEffect(() => {
     if (openTape) setPanel('tape')
@@ -129,7 +129,9 @@ export function BodyPanel({
             />
             <View className="mt-3">
               <LineChart
+                key={range}
                 points={points}
+                edit={{ label: 'bodyweight', onEdit: (point) => setEditing(point.log) }}
                 unit={units}
                 timeDomain={
                   range === 'all' ? undefined : [chartDay(now) - Number(range) * 7 * CHART_DAY, chartDay(now)]
@@ -212,12 +214,17 @@ export function BodyPanel({
             {tapeSeries.length > 0 ? (
               <View className="mt-3">
                 <LineChart
+                  key={`${tape}-${tapeRange}`}
                   points={tapeSeries}
                   unit={unit}
                   timeDomain={
                     tapeRange === 'all' ? undefined : [chartDay(now) - Number(tapeRange) * CHART_DAY, chartDay(now)]
                   }
-                  onPick={(point) => setPickedTape(measurements.find((m) => m.date === point.date) ?? null)}
+                  edit={{
+                    label: 'measurements',
+                    prefix: `${TAPE_LABEL[tape]} `,
+                    onEdit: (point) => setEditing(point.log),
+                  }}
                   heightClassName="h-35"
                   accentClassName={TAPE_ACCENT[tape]}
                   format={fmtWeight}
@@ -231,7 +238,15 @@ export function BodyPanel({
         )}
       </View>
 
-      <MeasurementDialog log={pickedTape} onClose={() => setPickedTape(null)} onChanged={onChanged} unit={unit} />
+      {editing ? (
+        <MeasurementDialog
+          key={editing.id}
+          log={editing}
+          onClose={() => setEditing(null)}
+          onChanged={onChanged}
+          unit={'weight' in editing ? units : unit}
+        />
+      ) : null}
       <LogWeightDialog
         open={panel === 'weigh'}
         onClose={close}

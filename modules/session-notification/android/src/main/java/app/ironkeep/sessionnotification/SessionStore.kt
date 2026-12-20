@@ -15,7 +15,22 @@ class SessionStore(private val file: File) {
       try {
         val state = read(db)
         SessionControls.observe(db, state, now)
+        val paused = state?.pausedAt
+        val target = if (action == "done") state?.current() else null
         if (state != null && action != null && state.id == id && state.token() == token && state.apply(action, now)) {
+          // Only successful user actions count as activity. Widget and notification refreshes never do.
+          val clock = db.rawQuery("SELECT value FROM prefs WHERE key = 'session-clock'", null).use {
+            if (it.moveToFirst()) runCatching { JSONObject(it.getString(0)) }.getOrNull() else null
+          }?.takeIf { it.optString("workout") == id } ?: JSONObject().put("workout", state.id)
+          val times = clock.optJSONObject("times") ?: JSONObject()
+          val pauses = clock.optJSONArray("pauses") ?: JSONArray()
+          if (target != null) times.put("${target.first.optString("exerciseId")}:${target.second}", now)
+          if (action == "resume" && paused != null) pauses.put(JSONArray().put(SessionTime.parse(paused)).put(now))
+          clock.put("activity", now).put("times", times).put("pauses", pauses)
+          db.insertWithOnConflict("prefs", null, ContentValues().apply {
+            put("key", "session-clock")
+            put("value", clock.toString())
+          }, SQLiteDatabase.CONFLICT_REPLACE)
           val patch = ContentValues().apply {
             put("entries", state.entries.toString())
             put("paused_at", state.pausedAt)

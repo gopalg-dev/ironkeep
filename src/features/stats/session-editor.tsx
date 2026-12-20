@@ -41,6 +41,8 @@ interface SessionEditorProps {
   action: (doneSets: number) => string
   /** Given, the action waits for the first tick (a session with nothing ticked would hold nothing). */
   needsTick?: boolean
+  timeChanged?: boolean
+  invalidTime?: boolean
   onSave: (changes: SetChange[]) => Promise<void>
   /** Beside the action, on its left: Delete, for a stored session. */
   foot?: ReactNode
@@ -61,6 +63,8 @@ export function SessionEditor({
   head,
   action,
   needsTick = false,
+  timeChanged = false,
+  invalidTime = false,
   onSave,
   foot,
   onEntries,
@@ -74,7 +78,7 @@ export function SessionEditor({
   const ready = workout !== null && settings !== null
 
   async function save() {
-    if (busy) return
+    if (busy || invalidTime) return
     setBusy(true)
     try {
       await onSave(sets.entries.map((e) => ({ exerciseId: e.exerciseId, sets: e.sets })))
@@ -88,7 +92,8 @@ export function SessionEditor({
   const unsaved =
     ready &&
     !busy &&
-    JSON.stringify(sets.entries.map((e) => e.sets)) !== JSON.stringify(workout.entries.map((e) => e.sets))
+    (timeChanged ||
+      JSON.stringify(sets.entries.map((e) => e.sets)) !== JSON.stringify(workout.entries.map((e) => e.sets)))
 
   return (
     <SheetScroll
@@ -104,7 +109,7 @@ export function SessionEditor({
               {foot}
               <Button
                 className={cn(BTN, 'flex-1')}
-                disabled={busy || (needsTick && sets.doneSets === 0)}
+                disabled={busy || invalidTime || (needsTick && sets.doneSets === 0)}
                 onPress={save}
               >
                 <Icon as={Check} className="size-4.5 text-primary-foreground" />

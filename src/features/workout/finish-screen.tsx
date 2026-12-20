@@ -1,11 +1,12 @@
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Angry, ArrowLeft, CircleCheckBig, Frown, type LucideIcon, Meh, Smile } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 
 import { BTN, BTN_GHOST, BTN_GHOST_TEXT, BTN_TEXT } from '@/components/button-styles'
 import { INPUT } from '@/components/input-styles'
-import { SheetBody, SheetHeader } from '@/components/sheet'
+import { Segmented } from '@/components/segmented'
+import { SheetHeader, SheetScroll } from '@/components/sheet'
 import { BODY, NUMBER } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
@@ -13,11 +14,13 @@ import { Input } from '@/components/ui/input'
 import { Text } from '@/components/ui/text'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import * as repo from '@/db/repo'
+import { sessionTiming } from '@/db/session-clock'
 import { EFFORT_LABEL, EFFORTS, type Effort } from '@/lib/logic/effort'
-import { activeMinutes } from '@/lib/logic/session-time'
+import { activeMinutes, finishTiming } from '@/lib/logic/session-time'
 import type { Workout } from '@/lib/types'
 import { useLargeText } from '@/lib/use-large-text'
 import { cn } from '@/lib/utils'
+import { FinishTime } from './finish-time'
 import { setLastSummary } from './last-summary'
 
 const FACE: Record<Effort, LucideIcon> = { 1: Smile, 2: Meh, 3: Frown, 4: Angry }
@@ -29,6 +32,12 @@ const FACE: Record<Effort, LucideIcon> = { 1: Smile, 2: Meh, 3: Frown, 4: Angry 
  */
 export function FinishScreen() {
   const router = useRouter()
+  const params = useLocalSearchParams()
+  const [earlier, setEarlier] = useState(params.mode === 'earlier')
+  const [end, setEnd] = useState<Date | null>(null)
+  const [timeChanged, setTimeChanged] = useState(false)
+  const [pauses, setPauses] = useState<[number, number][]>([])
+  const [error, setError] = useState('')
   const large = useLargeText()
   const [workout, setWorkout] = useState<Workout | null>(null)
   const [effort, setEffort] = useState<Effort | undefined>(undefined)
@@ -36,42 +45,63 @@ export function FinishScreen() {
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     let live = true
-    repo.getActiveWorkout().then((w) => {
-      if (live) setWorkout(w)
-    })
+    repo
+      .getActiveWorkout()
+      .then(async (w) => {
+        if (!w || (params.session !== undefined && w.id !== params.session)) {
+          if (live) router.back()
+          return
+        }
+        const timing = await sessionTiming(w, Date.now())
+        if (!live) return
+        setPauses(timing.pauses)
+        if (timing.lastSet !== undefined) setEnd(new Date(timing.lastSet))
+        setWorkout(w)
+      })
+      .catch(() => setError('Could not open this workout.'))
     return () => {
       live = false
     }
-  }, [])
+  }, [params.session, router])
 
   const total = workout?.entries.reduce((n, e) => n + e.sets.length, 0) ?? 0
   const unticked = workout?.entries.reduce((n, e) => n + e.sets.filter((s) => !s.done).length, 0) ?? 0
 
+  const invalid = end && workout && (end.getTime() < Date.parse(workout.startedAt) || end.getTime() > Date.now())
+  const canFinish = workout && total > unticked && !busy && (!earlier || (end && !invalid))
+  const preview =
+    earlier && workout && end && !invalid
+      ? activeMinutes(
+          { ...finishTiming(workout, end.getTime(), Date.now(), pauses), startedAt: workout.startedAt },
+          end,
+        )
+      : null
   async function finish(extra: { effort?: number; note?: string }) {
-    if (!workout || busy) return
+    if (!workout || !canFinish) return
     setBusy(true)
     try {
-      const now = new Date()
-      const res = await repo.finishWorkout(workout.id, extra)
+      const res = await repo.finishWorkout(workout.id, { ...extra, endedAt: earlier ? end?.getTime() : undefined })
       if (res.summary) {
-        setLastSummary({ summary: res.summary, minutes: activeMinutes(workout, now) })
+        setLastSummary({ summary: res.summary, minutes: res.minutes ?? 0 })
         router.replace('/summary')
       } else {
         router.back()
       }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not finish this workout.')
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <SheetBody
-      unsaved={!busy && (effort !== undefined || note.trim() !== '')}
+    <SheetScroll
+      unsaved={!busy && (effort !== undefined || note.trim() !== '' || (earlier && timeChanged))}
       footer={
         <View className="gap-2">
           <Button
             className={BTN}
-            disabled={busy || !workout}
+            disabled={!canFinish}
             onPress={() => finish({ effort, note: note.trim() || undefined })}
           >
             <Icon as={CircleCheckBig} className="size-4.5 text-primary-foreground" />
@@ -83,7 +113,7 @@ export function FinishScreen() {
               <Text className={BTN_GHOST_TEXT}>Keep going</Text>
             </Button>
           ) : (
-            <Button variant="ghost" className={BTN_GHOST} disabled={busy} onPress={() => finish({})}>
+            <Button variant="ghost" className={BTN_GHOST} disabled={!canFinish} onPress={() => finish({})}>
               <Text className={BTN_GHOST_TEXT}>Skip</Text>
             </Button>
           )}
@@ -91,6 +121,30 @@ export function FinishScreen() {
       }
     >
       <SheetHeader title="How did it go?" />
+      <Segmented
+        accessibilityLabel="Finish time"
+        options={[
+          { value: 'now', label: 'Finish now' },
+          { value: 'earlier', label: 'Finish earlier' },
+        ]}
+        value={earlier ? 'earlier' : 'now'}
+        onChange={(mode) => setEarlier(mode === 'earlier')}
+      />
+      {earlier && workout ? (
+        <FinishTime
+          start={workout.startedAt}
+          value={end}
+          onChange={(value) => {
+            setEnd(value)
+            setTimeChanged(true)
+          }}
+        />
+      ) : null}
+      {preview !== null ? <Text className={BODY}>{`Duration \u00b7 ${preview} min`}</Text> : null}
+      {earlier && invalid ? (
+        <Text className="text-destructive">Finish time must be between the start and now.</Text>
+      ) : null}
+      {error ? <Text className="text-destructive">{error}</Text> : null}
       <ToggleGroup
         type="single"
         value={effort === undefined ? undefined : String(effort)}
@@ -139,6 +193,6 @@ export function FinishScreen() {
           {` ${total === 1 ? 'set is' : 'sets are'} not ticked. ${unticked === 1 ? "It won't" : "They won't"} count.`}
         </Text>
       ) : null}
-    </SheetBody>
+    </SheetScroll>
   )
 }

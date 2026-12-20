@@ -21,7 +21,14 @@ import { barOf, stepsOf } from '@/lib/logic/progression'
 import { rampOffer } from '@/lib/logic/ramp'
 import { assignWeekdays, type Finished } from '@/lib/logic/schedule'
 import { setsLeft, swapEntries, syncEntries } from '@/lib/logic/session-sync'
-import { type Pause, setPaused } from '@/lib/logic/session-time'
+import {
+  activeMinutes,
+  finishTiming,
+  type Pause,
+  REVIEW_AFTER,
+  setPaused,
+  startForDuration,
+} from '@/lib/logic/session-time'
 import {
   allTimeBests,
   attachBodyweight,
@@ -53,6 +60,7 @@ import { readContent, splitTemplate } from './content'
 import { type AppDb, getDb, withTransaction } from './handle'
 import { newId } from './ids'
 import { bodyweights, measurements, plans, settings, workouts } from './schema'
+import { clearSessionClock, recordActivity, sessionTiming } from './session-clock'
 
 /*
  * The phone's data layer: the web app's `server/repo.ts` on SQLite through Drizzle, with the same
@@ -532,6 +540,7 @@ export async function startWorkout(dayId: string): Promise<Workout> {
     if (!day) throw new Error('Day not found')
     if (day.exercises.length === 0) throw new Error(`${day.name} has no lifts yet. Add some on Plan first.`)
     const db = await getDb()
+    await clearSessionClock()
     await db.delete(workouts).where(eq(workouts.status, 'in_progress'))
     const entries = await sessionEntries(plan, s, day.exercises)
     const row: WorkoutRow = {
@@ -599,6 +608,7 @@ export async function acceptRamp(workoutId: string, exerciseId: string): Promise
       const added = lastTimeSet(await recentEntries(exerciseId, { loadType: entry.loadType }), last + 1) ?? lastStart
       entry.prefill = [...entry.prefill, { ...added }]
     }
+    await recordActivity(toWorkout(row), Date.now())
     delete entry.rampOffer
     await db.update(workouts).set({ entries: row.entries }).where(eq(workouts.id, row.id))
     return must(
@@ -645,6 +655,7 @@ export async function swapSessionExercise(
     const onPlan = alsoPlan && planned !== undefined && day !== undefined
     // The ramp raises the plan's number of sets: a lift here for today only has no plan line to raise.
     const { rampOffer: _offer, ...forToday } = built
+    await recordActivity(toWorkout(row), Date.now())
     const entries = swapEntries(row.entries, exerciseId, onPlan ? built : forToday)
     await db.update(workouts).set({ entries }).where(eq(workouts.id, row.id))
     if (onPlan) {
@@ -662,15 +673,36 @@ export async function swapSessionExercise(
 
 /** Pauses or resumes the session in progress (see `lib/logic/session-time.ts`). Returns the pause fields. */
 export async function pauseWorkout(workoutId: string, paused: boolean): Promise<Pause> {
-  const db = await getDb()
-  const row = await rowById(db, workoutId)
-  if (row?.status !== 'in_progress') throw new Error('Workout not found')
-  const next = setPaused(toWorkout(row), paused, new Date())
-  await db
-    .update(workouts)
-    .set({ pausedAt: next.pausedAt ?? null, pausedMs: next.pausedMs ?? 0 })
-    .where(eq(workouts.id, row.id))
-  return next
+  return withTransaction(async () => {
+    const db = await getDb()
+    const row = await rowById(db, workoutId)
+    if (row?.status !== 'in_progress') throw new Error('Workout not found')
+    const now = new Date()
+    const next = setPaused(toWorkout(row), paused, now)
+    await recordActivity(toWorkout(row), now.getTime(), undefined, !paused)
+    await db
+      .update(workouts)
+      .set({ pausedAt: next.pausedAt ?? null, pausedMs: next.pausedMs ?? 0 })
+      .where(eq(workouts.id, row.id))
+    return next
+  })
+}
+
+/** Only on launch or foreground. Freeze a stale running clock without closing or discarding it. */
+export async function reviewSession(now = Date.now()) {
+  return withTransaction(async () => {
+    const db = await getDb()
+    const row = await activeRow(db)
+    if (!row || now - Date.parse(row.startedAt) < REVIEW_AFTER) return null
+    const workout = toWorkout(row)
+    const timing = await sessionTiming(workout, now)
+    if (now - timing.activity < REVIEW_AFTER) return null
+    if (!workout.pausedAt) {
+      workout.pausedAt = new Date(now).toISOString()
+      await db.update(workouts).set({ pausedAt: workout.pausedAt }).where(eq(workouts.id, row.id))
+    }
+    return { workout, lastSet: timing.lastSet }
+  })
 }
 
 /** The deload: every ramped lift goes back to the plan's own number of sets. Returns how many did. */
@@ -690,15 +722,19 @@ export async function resetRamp(): Promise<number> {
 }
 
 export async function saveEntrySets(workoutId: string, exerciseId: string, sets: LoggedSet[]): Promise<void> {
-  const db = await getDb()
-  const row = await rowById(db, workoutId)
-  const at = row?.entries.findIndex((e) => e.exerciseId === exerciseId) ?? -1
-  if (!row || at < 0) throw new Error('Workout or exercise not found')
-  const entries = row.entries.map((e, i) => (i === at ? { ...e, sets } : e))
-  await db.update(workouts).set({ entries }).where(eq(workouts.id, row.id))
+  return withTransaction(async () => {
+    const db = await getDb()
+    const row = await rowById(db, workoutId)
+    const at = row?.entries.findIndex((e) => e.exerciseId === exerciseId) ?? -1
+    if (row?.status !== 'in_progress' || at < 0) throw new Error('Workout or exercise not found')
+    await recordActivity(toWorkout(row), Date.now(), { exerciseId, sets })
+    const entries = row.entries.map((e, i) => (i === at ? { ...e, sets } : e))
+    await db.update(workouts).set({ entries }).where(eq(workouts.id, row.id))
+  })
 }
 
 export interface FinishExtra {
+  endedAt?: number
   effort?: number
   note?: string
 }
@@ -710,25 +746,31 @@ export interface FinishExtra {
 export async function finishWorkout(
   workoutId: string,
   extra: FinishExtra = {},
-): Promise<{ finished: boolean; summary?: SessionSummary }> {
+): Promise<{ finished: boolean; summary?: SessionSummary; minutes?: number }> {
   return withTransaction(async () => {
     const db = await getDb()
     const row = await rowById(db, workoutId)
-    if (!row) throw new Error('Workout not found')
+    if (row?.status !== 'in_progress') throw new Error('Workout not found')
     const anyDone = row.entries.some((e) => e.sets.some((set) => set.done))
     if (!anyDone) {
+      await clearSessionClock()
       await db.delete(workouts).where(eq(workouts.id, row.id))
       return { finished: false }
     }
-    const now = new Date()
-    const patch: Partial<WorkoutRow> = { status: 'done', finishedAt: now.toISOString() }
+    const savedAt = Date.now()
+    const end = extra.endedAt ?? savedAt
+    const now = new Date(end)
+    const timing = await sessionTiming(toWorkout(row), savedAt)
+    const finished = finishTiming(toWorkout(row), end, savedAt, timing.pauses)
+    const patch: Partial<WorkoutRow> = {
+      status: 'done',
+      finishedAt: finished.finishedAt,
+      pausedAt: null,
+      pausedMs: row.pausedAt || row.pausedMs != null ? finished.pausedMs : null,
+    }
+    await clearSessionClock()
     if (extra.effort !== undefined) patch.effort = extra.effort
     if (extra.note) patch.note = extra.note
-    // A session finished while paused: the pause ends with it, so its minutes read right.
-    if (row.pausedAt) {
-      patch.pausedMs = setPaused(toWorkout(row), false, now).pausedMs ?? 0
-      patch.pausedAt = null
-    }
     // Earlier sessions are read before this one joins them: the year for the week's count, and every session before
     // it for the bests, so "new best" means better than ever, not better than this year.
     const [past, older, s, plan, weighIns] = await Promise.all([
@@ -740,13 +782,22 @@ export async function finishWorkout(
     ])
     await db.update(workouts).set(patch).where(eq(workouts.id, row.id))
     const done = toWorkout({ ...row, ...patch })
-    return { finished: true, summary: finishSummary(done, [...past, ...older], weighIns, plan, s, now) }
+    const history = [...past, ...older].filter((w) => !w.finishedAt || Date.parse(w.finishedAt) <= end)
+    return {
+      finished: true,
+      minutes: activeMinutes(done, now),
+      summary: finishSummary(done, history, weighIns, plan, s, now),
+    }
   })
 }
 
 export async function discardWorkout(workoutId: string): Promise<void> {
-  const db = await getDb()
-  await db.delete(workouts).where(and(eq(workouts.id, workoutId), eq(workouts.status, 'in_progress')))
+  return withTransaction(async () => {
+    const db = await getDb()
+    if ((await rowById(db, workoutId))?.status !== 'in_progress') return
+    await db.delete(workouts).where(and(eq(workouts.id, workoutId), eq(workouts.status, 'in_progress')))
+    await clearSessionClock()
+  })
 }
 
 /** Today moves past `dayId` on the rolling schedule without a session: Next up becomes the day after it. */
@@ -820,17 +871,19 @@ export async function logPastWorkout(
 export async function updateWorkoutSets(
   workoutId: string,
   changes: { exerciseId: string; sets: LoggedSet[] }[],
+  minutes?: number,
 ): Promise<Workout> {
   const db = await getDb()
   const row = await rowById(db, workoutId)
-  if (!row) throw new Error('Workout not found')
+  if (row?.status !== 'done') throw new Error('Finished workout not found')
   const byId = new Map(changes.map((c) => [c.exerciseId, c.sets]))
   const entries = row.entries.map((e) => {
     const sets = byId.get(e.exerciseId)
     return sets ? { ...e, sets } : e
   })
-  await db.update(workouts).set({ entries }).where(eq(workouts.id, row.id))
-  return toWorkout({ ...row, entries })
+  const startedAt = minutes === undefined ? row.startedAt : startForDuration(toWorkout(row), minutes)
+  await db.update(workouts).set({ entries, startedAt }).where(eq(workouts.id, row.id))
+  return toWorkout({ ...row, entries, startedAt })
 }
 
 /** One finished session by id, for the editor; null when it is gone. */
@@ -916,7 +969,7 @@ async function syncSettingsWeight(): Promise<void> {
     .orderBy(desc(bodyweights.date), desc(bodyweights.day))
     .limit(1)
   const latest = rows[0]
-  if (latest) await saveSettings({ bodyweight: latest.weight })
+  await saveSettings({ bodyweight: latest?.weight })
 }
 
 /**
@@ -947,16 +1000,21 @@ export async function logBodyweight(
 }
 
 export async function updateBodyweight(id: string, weight: number): Promise<void> {
-  const db = await getDb()
-  const found = (await db.select({ id: bodyweights.id }).from(bodyweights).where(eq(bodyweights.id, id)).limit(1))[0]
-  if (!found) throw new Error('Log not found')
-  await db.update(bodyweights).set({ weight }).where(eq(bodyweights.id, id))
-  await syncSettingsWeight()
+  return withTransaction(async () => {
+    const db = await getDb()
+    const found = (await db.select({ id: bodyweights.id }).from(bodyweights).where(eq(bodyweights.id, id)).limit(1))[0]
+    if (!found) throw new Error('Log not found')
+    await db.update(bodyweights).set({ weight }).where(eq(bodyweights.id, id))
+    await syncSettingsWeight()
+  })
 }
 
 export async function deleteBodyweight(id: string): Promise<void> {
-  const db = await getDb()
-  await db.delete(bodyweights).where(eq(bodyweights.id, id))
+  return withTransaction(async () => {
+    const db = await getDb()
+    await db.delete(bodyweights).where(eq(bodyweights.id, id))
+    await syncSettingsWeight()
+  })
 }
 
 export async function listBodyweights(limit = 120): Promise<BodyweightLog[]> {

@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronUp } from 'lucide-react-native'
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import Svg from 'react-native-svg'
@@ -6,6 +7,7 @@ import { dayLineClass } from '@/components/day-icon'
 import { LineChart } from '@/components/line-chart'
 import { TokenPath } from '@/components/svg-tokens'
 import { BODY, CAPTION, H2, NUMBER, SECONDARY } from '@/components/typography'
+import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
 import { chartDay, chartPosition, timeAxis, valueAxis } from '@/lib/chart-scale'
 import { shortDate } from '@/lib/format'
@@ -72,9 +74,12 @@ export function LiftCard({ lift, trend, units, now }: { lift: LiftData; trend: T
           <Text className={CAPTION}>{`${latestSet} · ${TREND_LABEL[trend]} ${weeksText}`}</Text>
           {intentLabel ? <Text className={CAPTION}>{intentLabel}</Text> : null}
         </View>
-        <Svg width={72} height={32} aria-hidden>
-          <TokenPath d={path} fill="none" strokeWidth={2} strokeClassName={dayLineClass(ex.type)} />
-        </Svg>
+        <View className="flex-row items-center gap-2" aria-hidden>
+          <Svg width={72} height={32}>
+            <TokenPath d={path} fill="none" strokeWidth={2} strokeClassName={dayLineClass(ex.type)} />
+          </Svg>
+          <Icon as={open ? ChevronUp : ChevronDown} className="size-5 text-muted-foreground" />
+        </View>
       </Pressable>
       {open ? (
         <View className="mt-3 gap-3">
