@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router'
 import { ArrowLeft, Play, RotateCcw, SkipForward } from 'lucide-react-native'
 import { type ReactNode, useEffect, useState } from 'react'
 import { BackHandler, View } from 'react-native'
-
 import { AppMark } from '@/components/app-mark'
 import { BTN, BTN_GHOST, BTN_GHOST_TEXT, BTN_TEXT } from '@/components/button-styles'
 import { IconButton } from '@/components/icon-button'
@@ -23,6 +22,7 @@ import { GOAL_OPTIONS } from '@/lib/logic/goal'
 import { dayKey } from '@/lib/logic/stats'
 import { BUNDLED_SPLITS } from '@/lib/splits'
 import type { DayType, Goal, Settings, SplitId, TrainingAge, Units } from '@/lib/types'
+import { useCompleteSetup } from './use-complete-setup'
 
 // Units, split, bodyweight, training age. One question per screen, after the welcome.
 const STEPS = 4
@@ -79,6 +79,7 @@ function StepBody({ step, title, children }: { step: number; title: string; chil
 
 export function SetupScreen({ initial, startAt = 'welcome' }: { initial: Settings; startAt?: 'welcome' | 'split' }) {
   const router = useRouter()
+  const completeSetup = useCompleteSetup()
   // -1 is the welcome screen; 0 to 4 are the questions.
   const [step, setStep] = useState(startAt === 'split' ? SPLIT_STEP : -1)
   const [units, setUnits] = useState<Units>(initial.units)
@@ -128,7 +129,7 @@ export function SetupScreen({ initial, startAt = 'welcome' }: { initial: Setting
       if (bodyweight && (!initial.setupDone || bodyweight !== initial.bodyweight)) {
         await repo.logBodyweight(bodyweight, dayKey(new Date()))
       }
-      router.replace('/')
+      completeSetup()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save.')
       setSaving(false)

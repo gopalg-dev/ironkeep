@@ -2,7 +2,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { AlertCircle, ArrowLeft, Upload } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
-
 import { BTN, BTN_TEXT } from '@/components/button-styles'
 import { Card } from '@/components/card'
 import { DayIcon } from '@/components/day-icon'
@@ -19,6 +18,7 @@ import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
 import { restoreBackup } from '@/db/backup'
 import * as repo from '@/db/repo'
+import { useCompleteSetup } from '@/features/setup/use-complete-setup'
 import { announce } from '@/lib/announce'
 import { errorMessage, longDate } from '@/lib/format'
 import { dedupe, type ImportPreview, previewOf } from '@/lib/logic/import'
@@ -57,6 +57,7 @@ function spanLine(from?: string, to?: string): string {
  */
 export function ImportPreviewScreen() {
   const router = useRouter()
+  const completeSetup = useCompleteSetup()
   const { setup } = useLocalSearchParams<{ setup?: string }>()
   const [pending] = useState<PendingImport | null>(getImport)
   const [preview, setPreview] = useState<ImportPreview | null>(null)
@@ -130,7 +131,7 @@ export function ImportPreviewScreen() {
         announce('Sessions imported')
       }
       setImport(null)
-      if (setup) router.replace('/')
+      if (setup) completeSetup()
       else router.back()
     } catch (err) {
       setProblem(errorMessage(err, 'The import did not go through. Nothing was changed.'))
