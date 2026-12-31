@@ -1,6 +1,6 @@
 appId: app.ironkeep
 name: Report image sharing and cancellation
-# Restore fixtures/report-sharing.json on a disposable emulator before running.
+# Restore fixtures/report-sharing.zip on a disposable emulator before running.
 # Override PERIOD=month and REPORT_DATE=2026-09-01 for the monthly report.
 ---
 - openLink: "ironkeep://report?period=${PERIOD}&at=${REPORT_DATE}"

@@ -8,27 +8,27 @@ export const GOAL_OPTIONS: { value: Goal; label: string }[] = [
 
 /** The toast after picking a goal in Settings. */
 export const GOAL_DONE: Record<Goal, string> = {
-  gain: 'Gaining: aim for a quarter to half a kilo a week',
-  hold: 'Holding weight',
-  cut: 'Cutting: aim for a quarter to half a kilo a week down',
+  gain: 'Goal set to gain',
+  hold: 'Goal set to hold',
+  cut: 'Goal set to cut',
 }
 
 /**
- * How the week's change in bodyweight reads against the goal. The lean-gain pace is 0.2 to 0.75
- * percent a week; a steady cut is 0.2 to 1 percent down.
+ * How a bodyweight pace, in percent a week, sits against the goal's usual range: 0.2 to 0.75 up for a lean gain, 0.2 to
+ * 1 down for a steady cut. It says where the pace is, never what to eat.
  */
-export function paceNote(changePct: number, goal: Goal | undefined = 'hold'): string {
+export function paceNote(pct: number, goal: Goal | undefined = 'hold'): string {
   if (goal === 'gain') {
-    if (changePct > 0.75) return 'Faster than the lean-gain pace. Trim a little.'
-    if (changePct >= 0.2) return 'Right in the lean-gain pace.'
-    return 'Below the gain pace. Eat more.'
+    if (pct > 0.75) return 'Faster than the usual lean-gain range.'
+    if (pct >= 0.2) return 'In the usual lean-gain range.'
+    return 'Below the usual lean-gain range.'
   }
   if (goal === 'cut') {
-    if (changePct < -1) return 'Faster than a steady cut. Eat a little more.'
-    if (changePct <= -0.2) return 'A steady cut.'
-    return 'Not dropping. Eat less.'
+    if (pct < -1) return 'Faster than a steady cut.'
+    if (pct <= -0.2) return 'A steady cut.'
+    return 'Slower than a steady cut.'
   }
-  if (changePct > 0.3) return 'Drifting up.'
-  if (changePct < -0.3) return 'Drifting down.'
+  if (pct > 0.3) return 'Drifting up.'
+  if (pct < -0.3) return 'Drifting down.'
   return 'Holding steady.'
 }

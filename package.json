@@ -18,7 +18,7 @@
     "design:logo": "bun scripts/design-logo.ts"
   },
   "dependencies": {
-    "@expo/ui": "~58.1.1",
+    "@expo/ui": "~58.2.1",
     "@react-native-community/datetimepicker": "9.2.1",
     "@rn-primitives/checkbox": "^1.5.2",
     "@rn-primitives/slot": "^1.5.2",
@@ -28,21 +28,22 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
-    "expo": "~58.1.2",
+    "expo": "~58.1.5",
     "expo-build-properties": "~58.0.12",
     "expo-constants": "~58.0.16",
     "expo-document-picker": "~58.0.5",
-    "expo-file-system": "~58.0.17",
+    "expo-file-system": "~58.0.18",
     "expo-font": "~58.0.12",
     "expo-keep-awake": "~58.0.4",
-    "expo-linking": "~58.0.17",
+    "expo-linking": "~58.0.18",
     "expo-mail-composer": "~58.0.4",
-    "expo-router": "~58.0.35",
-    "expo-sharing": "~58.0.24",
-    "expo-splash-screen": "~58.0.15",
-    "expo-sqlite": "~58.0.18",
+    "expo-router": "~58.1.2",
+    "expo-sharing": "~58.0.25",
+    "expo-splash-screen": "~58.0.16",
+    "expo-sqlite": "~58.0.20",
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",
+    "fflate": "^0.8.3",
     "lucide-react-native": "^1.61.0",
     "react": "19.3.0",
     "react-native": "0.88.2",
@@ -68,7 +69,7 @@
     "drizzle-kit": "^0.31.11",
     "expo-doctor": "^1.21.5",
     "jest": "^30.5.2",
-    "jest-expo": "~58.0.16",
+    "jest-expo": "~58.0.18",
     "sharp": "^0.35.5",
     "typescript": "~6.0.3"
   },
@@ -79,8 +80,17 @@
       "<rootDir>/src/**/*.test.tsx"
     ]
   },
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": [
+          "expo-ui"
+        ]
+      }
+    }
+  },
   "patchedDependencies": {
     "react-native-view-shot@6.1.1": "patches/react-native-view-shot@6.1.1.patch",
-    "@expo/ui@58.1.1": "patches/@expo%2Fui@58.1.1.patch"
+    "@expo/ui@58.2.1": "patches/@expo%2Fui@58.2.1.patch"
   }
 }

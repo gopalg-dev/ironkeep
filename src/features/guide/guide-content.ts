@@ -166,6 +166,14 @@ export const CHAPTERS: Chapter[] = [
             text: 'The line under a lift’s name repeats its newest session, whichever plan day it was on: “Last time 60 kg × 8, 8, 7.”',
           },
           {
+            term: 'Best at a weight',
+            text: 'When an earlier session beat last time at the same weight, it has its own line: “Best at 60 kg: 9, 8, 8 · Dec 4”. It adds up the reps of as many sets as you planned. Bodyweight and timed lifts show one **Best**.',
+          },
+          {
+            term: 'Heaviest',
+            text: 'The best session at the heaviest weight you have done, when that is above last time’s: “Heaviest: 65 kg × 5, 5, 5 · Dec 8”.',
+          },
+          {
             term: 'Top of the range',
             text: 'Every set reached the top of the range last time. When the next weight up is more than 10% heavier, the line says how much: “The next step, 10 kg, is 100% more.” A jump that big is often better taken as more reps first, or with smaller plates.',
           },
@@ -311,17 +319,40 @@ export const CHAPTERS: Chapter[] = [
         facts: [
           {
             term: 'Lifts',
-            text: 'Pick a lift to see its best set each week: the one with the highest estimated one-rep max, which counts weight and reps together.',
+            text: 'Pick a lift to see its best set each week: the one with the highest estimated one-rep max, which counts weight and reps together. **Weight** and **Reps** switch the chart between the two.',
           },
           {
             term: 'Sessions',
-            text: 'The week’s totals, a calendar and a body map of hard sets per muscle. Tap a day to fix or delete its session, or an earlier day with none to log the session you did without the app.',
+            text: 'One week at a time: sessions against your plan, hard sets, weight lifted and time. The arrows step through the weeks. Its sessions are listed below, and a tap opens one to fix or delete it.',
           },
-          { term: 'Body', text: 'Bodyweight and tape on charts. Log either for today or a day you missed.' },
+          {
+            term: 'Calendar',
+            text: 'Tap a day to pick its week and open its session. An earlier day with none logs the session you did without the app.',
+          },
+          {
+            term: 'Week by week',
+            text: 'Twelve weeks as bars of **Hard sets**, **Weight** or **Time**. Tap a bar to pick that week.',
+          },
+          {
+            term: 'Muscle activity',
+            text: 'The map counts completed sets with reps or time in finished sessions. The period ends today or on the date selected above it. Tap a muscle or its row for its weekly history, exercises and sessions.',
+          },
+          {
+            term: 'Set counting',
+            text: 'Each set counts once under the first muscle listed for a matching library lift. Other lifts use their recorded group. Each additional listed muscle receives an estimated half set, shown separately as **Est. indirect**. Solid areas show direct sets, stripes show indirect work only and grey areas have neither in this period. **Plan** compares direct sets since Monday with the current plan. Indirect estimates never increase logged totals.',
+          },
+          {
+            term: 'Body',
+            text: 'Bodyweight and tape on charts. Log either for today or a day you missed. With three weigh-ins across two weeks, the pace of the last 4 weeks shows, read against your goal: gain, hold or cut.',
+          },
         ],
       },
       { kind: 'text', text: 'Chips on the Lifts tab filter your lifts by trend:' },
       { kind: 'trends' },
+      {
+        kind: 'text',
+        text: '**Below best** is separate: it lists the lifts whose last session was under an earlier one, with those bests on the cards. A lift can be climbing and still be below its best.',
+      },
       {
         kind: 'text',
         text: 'Trends compare the latest two finished sessions across the same number of completed sets. More reps at the same weight count, even when the best set stays the same. Adding sets alone does not change the trend. Across different weights, estimated performance is compared; holds use seconds. Bodyweight work uses reps, including bodyweight when both sessions have a weigh-in. These describe logged performance, not measured strength. Best-set charts and personal records remain separate. **Idle** means more than 14 days without a session. **New** means fewer than two comparable sessions, including after a logging-mode change. The same named lift in the same logging mode has one combined history across plan days and imported IDs.',
@@ -432,15 +463,15 @@ export const CHAPTERS: Chapter[] = [
         facts: [
           {
             term: 'Everything at once',
-            text: '**Backup** in Settings under Your data makes one file of everything: your settings, every plan, every session, weigh-in and measurement. Share it, save it to a folder, or send it to yourself.',
+            text: '**Backup file** in Settings, Your data, makes one zip of everything: your settings, every plan, every session, weigh-in and measurement. It also has sheets you can open yourself. Download it to a folder on your phone, share it, or email it to yourself. The web app reads it too.',
           },
           {
             term: 'Your logs',
-            text: '**Export** on Stats under Sessions, or in Your data: every set with its session’s rating and note, every weigh-in and every measurement, as Excel or CSV. Two layouts: **Log**, one row per set, for sorting and charts; **Tracker**, a sheet per plan day with the sets across, like a paper logbook (Excel only).',
+            text: '**Spreadsheet** in Your data: every set with its session’s rating and note. Excel also has your weigh-ins and measurements, and comes with one row per set, for sorting and charts, or a sheet per plan day with the sets across, like a paper logbook.',
           },
           {
             term: 'Bring it back',
-            text: '**Restore** in Your data loads a backup file, and **Import** loads logs from Excel or CSV, with a preview first.',
+            text: '**Import a file** in Your data reads a backup zip, from here or from the web app, or logs from Excel or CSV. A preview comes first. From a backup you tick what to bring back: plans, sessions, weigh-ins and measurements, settings.',
           },
           {
             term: 'Snapshots',

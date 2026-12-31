@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { View } from 'react-native'
+import { z } from 'zod'
 import * as repo from '@/db/repo'
 import { longDate } from '@/lib/format'
-import type { MeasurementLog } from '@/lib/types'
+import type { BodyweightLog, MeasurementLog } from '@/lib/types'
 import { Dialog } from './dialog'
 import { INPUT } from './input-styles'
 import { ReplaceDialog } from './replace-dialog'
@@ -11,49 +12,63 @@ import { Button } from './ui/button'
 import { Input } from './ui/input'
 import { Text } from './ui/text'
 
-const SITES = ['arm', 'chest', 'waist'] as const
+const positive = z
+  .string()
+  .trim()
+  .regex(/^\d*([.,]\d+)?$/)
+  .transform((s) => Number(s.replace(',', '.')))
+  .pipe(z.number().positive())
+const tapeValues = z.object({ arm: positive.optional(), chest: positive.optional(), waist: positive.optional() })
 export function MeasurementDialog({
   log,
   unit,
   onClose,
   onChanged,
 }: {
-  log: MeasurementLog | null
+  log: MeasurementLog | BodyweightLog
   unit: string
   onClose: () => void
   onChanged: () => Promise<void>
 }) {
-  const [values, setValues] = useState({ arm: '', chest: '', waist: '' })
+  const weight = 'weight' in log
+  const name = weight ? 'weigh-in' : 'measurement'
+  const [values, setValues] = useState(
+    (): Record<string, string> =>
+      weight
+        ? { bodyweight: String(log.weight) }
+        : { arm: String(log.arm ?? ''), chest: String(log.chest ?? ''), waist: String(log.waist ?? '') },
+  )
   const [remove, setRemove] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
-    if (log) setValues({ arm: String(log.arm ?? ''), chest: String(log.chest ?? ''), waist: String(log.waist ?? '') })
-    setError(null)
-    setRemove(false)
-  }, [log])
-  const parsed = Object.fromEntries(
-    SITES.map((site) => {
-      const n = Number(values[site].replace(',', '.'))
-      return [site, values[site].trim() && Number.isFinite(n) && n > 0 ? n : undefined]
-    }),
-  )
+  const fields = Object.entries(values).filter(([, value]) => value.trim())
+  const parsed = weight ? positive.safeParse(values.bodyweight) : tapeValues.safeParse(Object.fromEntries(fields))
+  const [busy, setBusy] = useState(false)
   const save = async () => {
-    if (!log) return
+    if (!parsed.success || busy) return
+    setBusy(true)
     try {
-      await repo.updateMeasurement(log.id, parsed)
+      if (typeof parsed.data === 'number') await repo.updateBodyweight(log.id, parsed.data)
+      else await repo.updateMeasurement(log.id, parsed.data)
       await onChanged()
       onClose()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save the measurement.')
+      setError(e instanceof Error ? e.message : `Could not save the ${name}.`)
+    } finally {
+      setBusy(false)
     }
   }
   return (
     <>
-      <Dialog open={log !== null && !remove} onClose={onClose}>
+      <Dialog
+        open={!remove}
+        onClose={() => {
+          if (!busy) onClose()
+        }}
+      >
         <Text className={H2} accessibilityRole="header">
-          {log ? longDate(log.date) : 'Measurements'}
+          {longDate(log.date)}
         </Text>
-        {SITES.map((site) => (
+        {Object.keys(values).map((site) => (
           <View key={site} className="flex-row items-center justify-between gap-3">
             <Text>{`${site} (${unit})`}</Text>
             <Input
@@ -66,29 +81,28 @@ export function MeasurementDialog({
           </View>
         ))}
         {error ? <Text className="text-destructive">{error}</Text> : null}
-        <Button disabled={!SITES.some((s) => parsed[s] !== undefined)} onPress={() => void save()}>
+        <Button disabled={busy || !parsed.success || !fields.length} onPress={() => void save()}>
           <Text>Save changes</Text>
         </Button>
-        <Button variant="secondary" onPress={() => setRemove(true)}>
-          <Text>Remove measurement</Text>
+        <Button disabled={busy} variant="secondary" onPress={() => setRemove(true)}>
+          <Text>Remove {name}</Text>
         </Button>
-        <Button variant="ghost" onPress={onClose}>
+        <Button disabled={busy} variant="ghost" onPress={onClose}>
           <Text>Cancel</Text>
         </Button>
       </Dialog>
       <ReplaceDialog
         open={remove}
-        title="Remove this measurement?"
-        phraseRequired="delete measurement"
+        title={`Remove this ${name}?`}
+        phraseRequired={`delete ${name}`}
         actionLabel="Remove"
-        consequence="This tape entry leaves your history and charts."
+        consequence={`This ${name} leaves your history and charts.`}
         onClose={() => setRemove(false)}
         onConfirm={async () => {
-          if (log) {
-            await repo.deleteMeasurement(log.id)
-            await onChanged()
-            onClose()
-          }
+          if (weight) await repo.deleteBodyweight(log.id)
+          else await repo.deleteMeasurement(log.id)
+          await onChanged()
+          onClose()
         }}
       />
     </>

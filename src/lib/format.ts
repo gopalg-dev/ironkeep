@@ -27,6 +27,11 @@ export function longDate(iso: string): string {
   return new Date(iso).toLocaleDateString(LOCALE, { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
+/** A day with its year only when that is not the current one: "Dec 4", or "Dec 4, 2025". */
+export function dateNear(iso: string, now: Date): string {
+  return new Date(iso).getFullYear() === now.getFullYear() ? shortDate(iso) : longDate(iso)
+}
+
 /** "Thursday, Oct 22" */
 export function weekdayDate(d: Date | string): string {
   return new Date(d).toLocaleDateString(LOCALE, { weekday: 'long', month: 'short', day: 'numeric' })

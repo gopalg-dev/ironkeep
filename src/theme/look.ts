@@ -1,7 +1,7 @@
 import { Appearance, AppState } from 'react-native'
 import { Uniwind } from 'uniwind'
 
-import { getPref, setPref } from '@/db/backup'
+import { getPref, setPref } from '@/db/prefs'
 import { getSystemPalettes } from '../../modules/system-colors'
 import { materialTokens } from './material-you'
 import { type AppTheme, THEMES, type ThemeScheme } from './themes'

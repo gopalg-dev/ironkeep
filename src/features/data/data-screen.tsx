@@ -2,9 +2,9 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import {
   ArrowLeft,
   ChevronRight,
-  FileJson,
+  Download,
+  FileArchive,
   FileSpreadsheet,
-  FileText,
   FolderOpen,
   History,
   Mail,
@@ -15,7 +15,7 @@ import {
 import { useCallback, useState } from 'react'
 import { View } from 'react-native'
 
-import { BTN, BTN_GHOST, BTN_GHOST_TEXT, BTN_SM2, BTN_SM2_TEXT, BTN_TEXT } from '@/components/button-styles'
+import { BTN, BTN_GHOST, BTN_GHOST_TEXT, BTN_TEXT } from '@/components/button-styles'
 import { Card } from '@/components/card'
 import { Dialog } from '@/components/dialog'
 import { IconButton } from '@/components/icon-button'
@@ -30,7 +30,8 @@ import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Input } from '@/components/ui/input'
 import { Text } from '@/components/ui/text'
-import { type DataCounts, dataCounts, getPref, setPref } from '@/db/backup'
+import { type DataCounts, dataCounts } from '@/db/backup'
+import { getPref, setPref } from '@/db/prefs'
 import * as repo from '@/db/repo'
 import { setPick } from '@/features/stats/pick-sheet'
 import { errorMessage, relativeDay } from '@/lib/format'
@@ -39,28 +40,31 @@ import type { Settings } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import {
   backupFolder,
+  type Destination,
   emailBackup,
+  folderName,
   forgetBackupFolder,
   lastBackupAt,
   listSnapshots,
   PREF_EMAIL,
   pickBackupFolder,
   pickFile,
-  shareBackup,
-  shareCsv,
-  shareExcel,
+  sendBackup,
+  sendSheet,
 } from './files'
 import { setImport } from './import-handoff'
 import { readImport } from './read-file'
 
+const SESSIONS = 'Spreadsheet'
 const EMAIL = 'Email to me'
 const FOLDER = 'Backup folder'
 const IMPORT_FILE = 'Import a file'
 const IMPORT_SUB = 'Backup, Excel or CSV'
 const SNAPSHOTS = 'Snapshots on this phone'
-const LAYOUTS: { id: ExportLayout; label: string }[] = [
-  { id: 'log', label: 'Log, one row per set' },
-  { id: 'tracker', label: 'Tracker, a sheet per day' },
+const SHEETS = [
+  { id: 'log', label: 'Excel, one row per set' },
+  { id: 'tracker', label: 'Excel, a sheet per day' },
+  { id: 'csv', label: 'CSV, one row per set' },
 ]
 
 interface Loaded {
@@ -72,15 +76,9 @@ interface Loaded {
   snapshots: { count: number; newest: string | null }
 }
 
-/** The folder's last path part, as the row shows it: "IronKeep" from a content URI. */
-function folderName(uri: string): string {
-  const tail = decodeURIComponent(uri.split(/[/:]/).pop() ?? '')
-  return tail || 'the folder you picked'
-}
-
 /**
  * Your data (canvas: SettingsData, DataDeleteAll): what the phone holds, the ways out (backup file,
- * Excel, CSV, mail, a folder), the ways in (a file, the snapshots), and Delete everything behind a
+ * the sessions as a spreadsheet, mail, a folder), the ways in (a file, the snapshots), and Delete everything behind a
  * typed phrase. The `/data` page, from Settings and from Stats.
  */
 export function DataScreen() {
@@ -88,6 +86,7 @@ export function DataScreen() {
   const [data, setData] = useState<Loaded | null>(null)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const [saved, setSaved] = useState<string | null>(null)
   const [askEmail, setAskEmail] = useState(false)
   const [email, setEmail] = useState('')
 
@@ -120,6 +119,7 @@ export function DataScreen() {
     if (busy) return
     setBusy(true)
     setProblem(null)
+    setSaved(null)
     try {
       await action()
       await load()
@@ -143,12 +143,19 @@ export function DataScreen() {
   const snapshotLine =
     snapshots.count === 0 ? 'None yet' : `${snapshots.count} kept, newest ${relativeDay(snapshots.newest ?? '')}`
 
-  function pickExcel() {
+  /** Sends a file out, and says where a download went. */
+  const send = (file: () => Promise<string | null>) =>
+    run(async () => {
+      const place = await file()
+      if (place) setSaved(`Saved in ${place}.`)
+    })
+
+  function pickSheet(to: Destination) {
     setPick({
-      title: 'Excel',
-      options: LAYOUTS,
-      current: 'log',
-      onPick: (id) => void run(() => shareExcel(id as ExportLayout, units)),
+      title: SESSIONS,
+      options: SHEETS,
+      current: undefined,
+      onPick: (id) => void send(() => sendSheet(to, id as ExportLayout | 'csv', units)),
     })
     router.push('/pick')
   }
@@ -190,25 +197,22 @@ export function DataScreen() {
         <Text className={cn(SECONDARY, NUMBER, 'mt-3')}>{backupLine}</Text>
       </Card>
       {problem ? <Text className={cn(BODY, 'mt-3 px-1 text-destructive')}>{problem}</Text> : null}
+      {saved ? (
+        <Text accessibilityLiveRegion="polite" className={cn(BODY, 'mt-3 px-1')}>
+          {saved}
+        </Text>
+      ) : null}
 
       <SectionTitle className="mt-6">Export</SectionTitle>
       <Group className="mt-2">
         <ExportRow
-          icon={FileJson}
+          icon={FileArchive}
           title="Backup file"
-          sub="Everything, as JSON"
-          primary
+          sub="All in one zip"
           busy={busy}
-          onPress={() => run(shareBackup)}
+          onSend={(to) => send(() => sendBackup(to))}
         />
-        <ExportRow icon={FileSpreadsheet} title="Excel" sub="Log or Tracker layout" busy={busy} onPress={pickExcel} />
-        <ExportRow
-          icon={FileText}
-          title="CSV"
-          sub="One row per set"
-          busy={busy}
-          onPress={() => run(() => shareCsv(units))}
-        />
+        <ExportRow icon={FileSpreadsheet} title={SESSIONS} sub="Excel or CSV" busy={busy} onSend={pickSheet} />
       </Group>
       <Group className="mt-2">
         <Row
@@ -293,21 +297,19 @@ export function DataScreen() {
   )
 }
 
-/** One export: what it is, and a Share button on the right; the backup's is the ink one. */
+/** One export: what it is, then share and download on the right, as icons so the words fit a 360 dp phone. */
 function ExportRow({
   icon,
   title,
   sub,
-  primary = false,
   busy,
-  onPress,
+  onSend,
 }: {
-  icon: typeof FileJson
+  icon: typeof FileArchive
   title: string
   sub: string
-  primary?: boolean
   busy: boolean
-  onPress: () => void
+  onSend: (to: Destination) => void
 }) {
   return (
     <Row tall accessibilityLabel={title}>
@@ -316,16 +318,13 @@ function ExportRow({
         <RowTitle>{title}</RowTitle>
         <RowSub>{sub}</RowSub>
       </RowBody>
-      <Button
-        variant={primary ? 'default' : 'secondary'}
-        className={BTN_SM2}
-        accessibilityLabel={`Share ${title}`}
+      <IconButton as={Share2} accessibilityLabel={`Share ${title}`} disabled={busy} onPress={() => onSend('share')} />
+      <IconButton
+        as={Download}
+        accessibilityLabel={`Download ${title}`}
         disabled={busy}
-        onPress={onPress}
-      >
-        <Icon as={Share2} className={cn('size-4', primary ? 'text-primary-foreground' : 'text-foreground')} />
-        <Text className={cn(BTN_SM2_TEXT, !primary && 'text-foreground')}>Share</Text>
-      </Button>
+        onPress={() => onSend('download')}
+      />
     </Row>
   )
 }

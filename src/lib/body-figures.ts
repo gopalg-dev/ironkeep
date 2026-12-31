@@ -1,12 +1,15 @@
-import type { Muscle } from './types'
+import { MUSCLES } from './logic/stats'
+
+/** Additional library regions apply only to Stats. Saved exercises keep their original group. */
+export const ACTIVITY_MUSCLES = [...MUSCLES, 'glutes', 'forearms', 'lower back', 'traps', 'adductors', 'lats'] as const
+export type ActivityMuscle = (typeof ACTIVITY_MUSCLES)[number]
 
 /**
  * The two figures of the body map, as polygon point lists in a 1000 × 2200 box.
  *
  * Taken from react-body-highlighter by GV79 (https://github.com/giavinh79/react-body-highlighter),
- * MIT License, Copyright (c) 2020 GV79. The original's twenty-three muscle groups are folded into
- * the nine this app tracks; the rest (head, neck, forearms, knees, glutes, hips, lower back) stay
- * in the body colour.
+ * MIT License, Copyright (c) 2020 GV79. The original groups are adapted to the library's regions,
+ * separating the upper traps, middle back and lats. The head, neck and knees stay neutral.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
  * associated documentation files (the "Software"), to deal in the Software without restriction,
@@ -21,7 +24,7 @@ export interface BodyFigure {
   /** Parts no tracked muscle owns, drawn in the body colour. */
   body: string[]
   /** Polygons per tracked muscle. */
-  regions: Partial<Record<Muscle, string[]>>
+  regions: Partial<Record<ActivityMuscle, string[]>>
 }
 
 export const BODY_VIEWBOX = '0 0 1000 2200'
@@ -31,16 +34,20 @@ export const FRONT_FIGURE: BodyFigure = {
     '555 237 506 335 506 392 616 400 706 449 694 367 633 351 584 306',
     '290 449 302 371 363 351 412 302 445 245 490 339 486 392 380 396',
     '424 29 400 118 420 196 461 233 498 253 547 224 576 192 592 102 571 24 498 0',
-    '527 1102 543 1249 600 1102 620 1000 649 943 600 927 567 1045',
-    '478 1106 449 1253 420 1159 404 1131 396 1073 380 1024 347 939 396 922 416 992 437 1053',
     '339 1400 347 1433 355 1473 363 1510 351 1567 298 1567 273 1527 273 1473 302 1441',
     '657 1400 722 1478 722 1522 698 1571 649 1567 629 1510',
-    '61 886 102 751 147 702 163 743 192 735 45 976 0 1000',
-    '845 698 833 735 800 731 951 984 1000 1004 935 894 898 763',
-    '776 722 776 776 804 841 853 898 922 1012 947 996',
-    '69 1012 135 906 188 841 216 771 212 718 49 988',
   ],
   regions: {
+    adductors: [
+      '527 1102 543 1249 600 1102 620 1000 649 943 600 927 567 1045',
+      '478 1106 449 1253 420 1159 404 1131 396 1073 380 1024 347 939 396 922 416 992 437 1053',
+    ],
+    forearms: [
+      '61 886 102 751 147 702 163 743 192 735 45 976 0 1000',
+      '845 698 833 735 800 731 951 984 1000 1004 935 894 898 763',
+      '776 722 776 776 804 841 853 898 922 1012 947 996',
+      '69 1012 135 906 188 841 216 771 212 718 49 988',
+    ],
     chest: ['518 416 510 551 580 580 678 555 706 473 620 416', '298 465 314 555 408 580 482 551 478 420 376 420'],
     abs: [
       '686 633 673 571 588 596 600 641 604 833 657 788 665 698',
@@ -74,23 +81,31 @@ export const FRONT_FIGURE: BodyFigure = {
 export const BACK_FIGURE: BodyFigure = {
   body: [
     '506 0 460 9 409 55 404 128 451 200 557 200 591 136 596 47 557 13',
-    '477 728 345 770 353 834 494 1021 468 830',
-    '523 728 655 770 647 834 506 1021 532 838',
-    '864 757 911 834 932 940 1000 1064 962 1043 881 894 843 838',
-    '136 757 89 838 68 936 0 1064 38 1043 123 885 157 830',
-    '813 796 774 779 791 847 911 1038 932 1089 945 1047',
-    '187 796 221 779 209 843 94 1030 68 1085 51 1047',
-    '447 996 302 1085 298 1187 315 1260 472 1213 494 1149',
-    '553 991 511 1145 523 1209 681 1260 698 1191 694 1085',
-    '481 1230 447 1230 413 1255 451 1443 485 1357 489 1294',
-    '519 1226 557 1234 591 1260 549 1443 519 1362 511 1294',
     '345 1532 311 1591 336 1664 374 1626',
     '664 1536 630 1630 668 1664 694 1591',
   ],
   regions: {
-    back: [
-      '447 217 477 217 472 383 477 647 383 532 353 409 311 366 391 332 438 272',
-      '523 217 557 217 566 272 609 328 689 366 647 404 617 532 523 647 532 383',
+    'lower back': ['477 728 345 770 353 834 494 1021 468 830', '523 728 655 770 647 834 506 1021 532 838'],
+    forearms: [
+      '864 757 911 834 932 940 1000 1064 962 1043 881 894 843 838',
+      '136 757 89 838 68 936 0 1064 38 1043 123 885 157 830',
+      '813 796 774 779 791 847 911 1038 932 1089 945 1047',
+      '187 796 221 779 209 843 94 1030 68 1085 51 1047',
+    ],
+    glutes: [
+      '447 996 302 1085 298 1187 315 1260 472 1213 494 1149',
+      '553 991 511 1145 523 1209 681 1260 698 1191 694 1085',
+    ],
+    adductors: [
+      '481 1230 447 1230 413 1255 451 1443 485 1357 489 1294',
+      '519 1226 557 1234 591 1260 549 1443 519 1362 511 1294',
+    ],
+    traps: [
+      '447 217 477 217 472 383 473 438 311 366 391 332 438 272',
+      '523 217 557 217 566 272 609 328 689 366 531 438 532 383',
+    ],
+    back: ['473 455 477 647 383 532 353 409 337 394', '531 455 663 394 647 404 617 532 523 647'],
+    lats: [
       '311 387 281 489 285 553 340 753 472 711 472 664 366 540 336 413',
       '689 387 719 494 715 562 660 753 528 711 528 664 634 545 664 417',
     ],

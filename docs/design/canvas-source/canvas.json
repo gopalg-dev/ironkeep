@@ -7,7 +7,7 @@
       "title": "Dark: plan",
       "w": 390,
       "x": 1410,
-      "y": 19647
+      "y": 20265
     },
     "DarkReportEmpty.dc.html": {
       "h": 844,
@@ -15,7 +15,7 @@
       "title": "Dark: Report (empty)",
       "w": 390,
       "x": 3290,
-      "y": 19647
+      "y": 20265
     },
     "DarkSessionNotification.dc.html": {
       "h": 660,
@@ -23,7 +23,7 @@
       "title": "Dark: Active workout notification",
       "w": 390,
       "x": 4230,
-      "y": 19647
+      "y": 20265
     },
     "DarkSessionWidget.dc.html": {
       "h": 1008,
@@ -31,15 +31,15 @@
       "title": "Dark: workout widget",
       "w": 390,
       "x": 4700,
-      "y": 19647
+      "y": 20265
     },
     "DarkSettingsData.dc.html": {
-      "h": 891,
+      "h": 844,
       "radius": 40,
       "title": "Dark: your data",
       "w": 390,
       "x": 3760,
-      "y": 19647
+      "y": 20265
     },
     "DarkSetupStart.dc.html": {
       "h": 844,
@@ -47,7 +47,7 @@
       "title": "Dark: setup start",
       "w": 390,
       "x": 0,
-      "y": 19647
+      "y": 20265
     },
     "DarkStatsBodyEmpty.dc.html": {
       "h": 844,
@@ -55,7 +55,7 @@
       "title": "Dark: Stats: body (empty)",
       "w": 390,
       "x": 2820,
-      "y": 19647
+      "y": 20265
     },
     "DarkStatsLifts.dc.html": {
       "h": 844,
@@ -63,7 +63,7 @@
       "title": "Dark: stats lifts",
       "w": 390,
       "x": 1880,
-      "y": 19647
+      "y": 20265
     },
     "DarkStatsLiftsEmpty.dc.html": {
       "h": 844,
@@ -71,7 +71,7 @@
       "title": "Dark: Stats: lifts (empty)",
       "w": 390,
       "x": 2350,
-      "y": 19647
+      "y": 20265
     },
     "DarkToday.dc.html": {
       "h": 952,
@@ -79,15 +79,15 @@
       "title": "Dark: today",
       "w": 390,
       "x": 470,
-      "y": 19647
+      "y": 20265
     },
     "DarkWorkout.dc.html": {
-      "h": 1024,
+      "h": 1094,
       "radius": 40,
       "title": "Dark: workout",
       "w": 390,
       "x": 940,
-      "y": 19647
+      "y": 20265
     },
     "DataDeleteAll.dc.html": {
       "h": 1029,
@@ -95,6 +95,14 @@
       "title": "Data: delete everything",
       "w": 390,
       "x": 5170,
+      "y": 17961
+    },
+    "DataImportBackup.dc.html": {
+      "h": 1040,
+      "radius": 40,
+      "title": "Import: a backup, by parts",
+      "w": 390,
+      "x": 8930,
       "y": 17961
     },
     "DataImportPreview.dc.html": {
@@ -113,8 +121,16 @@
       "x": 4700,
       "y": 17961
     },
+    "DataDeleteSnapshot.dc.html": {
+      "h": 964,
+      "radius": 40,
+      "title": "Delete snapshot",
+      "w": 390,
+      "x": 8460,
+      "y": 17961
+    },
     "DataRestore.dc.html": {
-      "h": 844,
+      "h": 964,
       "radius": 40,
       "title": "Data: snapshots",
       "w": 390,
@@ -151,7 +167,7 @@
       "title": "Exercise: drawer, from the Library",
       "w": 390,
       "x": 940,
-      "y": 17961
+      "y": 18928
     },
     "Guide.dc.html": {
       "h": 958,
@@ -322,7 +338,7 @@
       "y": 17961
     },
     "SettingsData.dc.html": {
-      "h": 891,
+      "h": 844,
       "radius": 40,
       "title": "Settings: your data",
       "w": 390,
@@ -370,7 +386,7 @@
       "y": 5581
     },
     "StatsBody.dc.html": {
-      "h": 1205,
+      "h": 1313,
       "radius": 40,
       "title": "Stats: body",
       "w": 390,
@@ -418,11 +434,35 @@
       "y": 15787
     },
     "StatsSessions.dc.html": {
-      "h": 1525,
+      "h": 3053,
       "radius": 40,
       "title": "Stats: sessions",
       "w": 390,
       "x": 940,
+      "y": 15787
+    },
+    "StatsMuscleHistory.dc.html": {
+      "h": 1336,
+      "radius": 40,
+      "title": "Stats: muscle history",
+      "w": 390,
+      "x": 4700,
+      "y": 15787
+    },
+    "StatsMuscleExercises.dc.html": {
+      "h": 1854,
+      "radius": 40,
+      "title": "Stats: exercises by muscle",
+      "w": 390,
+      "x": 5170,
+      "y": 15787
+    },
+    "StatsMuscleDay.dc.html": {
+      "h": 936,
+      "radius": 40,
+      "title": "Stats: add exercise to a plan day",
+      "w": 390,
+      "x": 5640,
       "y": 15787
     },
     "TodayAlerts.dc.html": {
@@ -466,11 +506,27 @@
       "y": 7827
     },
     "Workout.dc.html": {
-      "h": 1024,
+      "h": 1094,
       "radius": 40,
       "title": "Workout: set logger",
       "w": 390,
       "x": 3290,
+      "y": 7827
+    },
+    "WorkoutReview.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Workout: session review",
+      "w": 390,
+      "x": 7520,
+      "y": 7827
+    },
+    "WorkoutEarlier.dc.html": {
+      "h": 844,
+      "radius": 40,
+      "title": "Workout: finish earlier",
+      "w": 390,
+      "x": 7990,
       "y": 7827
     },
     "WorkoutFinish.dc.html": {
@@ -506,7 +562,7 @@
       "y": 7827
     },
     "ZenB.dc.html": {
-      "h": 861,
+      "h": 907,
       "radius": 40,
       "title": "Zen mode B: one set at a time",
       "w": 390,
@@ -514,7 +570,7 @@
       "y": 7827
     },
     "ZenBAfter.dc.html": {
-      "h": 861,
+      "h": 907,
       "radius": 40,
       "title": "Zen mode B: after a set",
       "w": 390,
@@ -530,7 +586,7 @@
       "y": 17961
     },
     "ZenTen.dc.html": {
-      "h": 915,
+      "h": 961,
       "radius": 40,
       "title": "Zen mode B: ten sets",
       "w": 390,
@@ -561,7 +617,7 @@
       "text": "Dark mode",
       "w": 240,
       "x": 0,
-      "y": 19347
+      "y": 19965
     },
     "t-design-system": {
       "kind": "title1",
@@ -640,7 +696,9 @@
     "WorkoutRepsLeft.dc.html",
     "WorkoutSwap.dc.html",
     "WorkoutSwapSearch.dc.html",
+    "WorkoutReview.dc.html",
     "WorkoutFinish.dc.html",
+    "WorkoutEarlier.dc.html",
     "WorkoutSummary.dc.html",
     "ZenB.dc.html",
     "ZenBAfter.dc.html",
@@ -658,6 +716,9 @@
     "StatsLifts.dc.html",
     "StatsLiftsEmpty.dc.html",
     "StatsSessions.dc.html",
+    "StatsMuscleHistory.dc.html",
+    "StatsMuscleExercises.dc.html",
+    "StatsMuscleDay.dc.html",
     "StatsSessionEditor.dc.html",
     "StatsPastDay.dc.html",
     "StatsBody.dc.html",
@@ -674,7 +735,9 @@
     "LookYou.dc.html",
     "SettingsData.dc.html",
     "DataImportPreview.dc.html",
+    "DataImportBackup.dc.html",
     "DataRestore.dc.html",
+    "DataDeleteSnapshot.dc.html",
     "DataReplace.dc.html",
     "DataDeleteAll.dc.html",
     "MigrationFailed.dc.html",

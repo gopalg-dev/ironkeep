@@ -32,7 +32,7 @@ export function SheetFrame({ onDismiss, holdOnBack, hideRef, color, height, chil
         showDragHandle={false}
         skipPartiallyExpanded
         containerColor={color}
-        // Patched in Expo UI (patches/@expo%2Fui@58.1.1.patch): back only asks, without the predictive shrink.
+        // Patched in Expo UI (patches/@expo%2Fui@58.2.1.patch): back only asks, without the predictive shrink.
         properties={{ askOnBackPress: holdOnBack }}
       >
         {/* React Native content goes in an RNHostView (Expo UI's documented setup): without it a scroll view inside

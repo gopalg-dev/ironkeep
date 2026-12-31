@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals'
-import { BACKUP_APP, dataCounts, exportBackup, getPref, isBackup, restoreBackup, setPref } from '@/db/backup'
+import { BACKUP_APP, dataCounts, exportBackup, isBackup, restoreBackup } from '@/db/backup'
 import { setDbForTests } from '@/db/handle'
+import { getPref, setPref } from '@/db/prefs'
 import * as repo from '@/db/repo'
 import { openTestDb } from '@/db/test-db'
 import { parseBackup } from '@/lib/backup'
@@ -135,6 +136,67 @@ describe('the backup envelope', () => {
     await repo.importLogs({ workouts: [{ ...session, id: 'w9' }], bodyweights: [], measurements: [] })
     await restoreBackup(b)
     expect((await exportBackup()).workouts.map((w) => w.id).sort()).toEqual(['w1', 'w2'])
+  })
+})
+
+describe('restoring part of a backup', () => {
+  it('replaces the parts taken and leaves the rest as it is', async () => {
+    await fill()
+    const b = await exportBackup()
+    await repo.startFresh()
+    await repo.saveSettings({ units: 'lb', trainingAge: 'over1', setupDone: true, split: 'full3' })
+    await repo.applySplit('full3')
+    await repo.importLogs({
+      workouts: [{ ...session, id: 'w9' }],
+      bodyweights: [{ id: 'b9', date: at(2026, 9, 11, 7), day: '2026-10-11', weight: 190 }],
+      measurements: [],
+    })
+    await setPref('email', 'kept@example.com')
+    await setPref('session-controls', 'old')
+    const before = await exportBackup()
+
+    await restoreBackup(b, ['sessions'])
+    const after = await exportBackup()
+    expect(after.workouts).toEqual(b.workouts)
+    expect(after.plans).toEqual(before.plans)
+    expect(after.bodyweights).toEqual(before.bodyweights)
+    expect(after.settings).toMatchObject({ trainingAge: 'over1', split: 'full3' })
+    expect(await getPref('email')).toBe('kept@example.com')
+    expect(await getPref('session-controls')).toBeNull()
+
+    await restoreBackup(b, ['plans', 'body', 'settings'])
+    expect(await getPref('email')).toBe('sam@example.com')
+    expect((await repo.getPlan()).days.map((d) => d.id)).toContain('pull-a')
+    expect((await exportBackup()).bodyweights).toEqual(b.bodyweights)
+  })
+
+  it.each([
+    { own: 'kg', weight: 81.74, arm: 38.1 },
+    { own: 'lb', weight: 180.2, arm: 15 },
+  ] as const)('writes a backup in lb onto a phone in $own', async ({ own, weight, arm }) => {
+    await fill()
+    const b = await exportBackup()
+    await repo.saveSettings({ units: own })
+    await restoreBackup(b, ['sessions', 'body'])
+    const after = await exportBackup()
+    expect(after.settings.units).toBe(own)
+    expect(after.bodyweights[0].weight).toBe(weight)
+    expect(after.measurements[0].arm).toBe(arm)
+  })
+
+  it('takes a large history, in more than one insert', async () => {
+    await fill()
+    const b = await exportBackup()
+    const many = Array.from({ length: 1301 }, (_, i) => ({ ...b.workouts[0], id: `s${i}`, entries: [] }))
+    await restoreBackup({ ...b, workouts: many })
+    expect((await exportBackup()).workouts).toHaveLength(1301)
+  })
+
+  it('changes nothing when no part is taken', async () => {
+    await fill()
+    const before = await exportBackup(new Date(2026, 9, 13, 10))
+    await expect(restoreBackup(before, [])).rejects.toThrow('at least one')
+    expect(await exportBackup(new Date(2026, 9, 13, 10))).toEqual(before)
   })
 })
 

@@ -4,19 +4,13 @@ import * as MailComposer from 'expo-mail-composer'
 import * as Sharing from 'expo-sharing'
 import * as XLSX from 'xlsx'
 
-import { type Backup, dataCounts, exportBackup, getPref, setPref } from '@/db/backup'
-import * as repo from '@/db/repo'
-import {
-  bodyweightsToRows,
-  type ExportLayout,
-  exportFileName,
-  measurementsToRows,
-  setHeaders,
-  setsToRows,
-  trackerSheets,
-} from '@/lib/logic/export'
-import { dayKey } from '@/lib/logic/stats'
+import { type Backup, dataCounts, exportBackup } from '@/db/backup'
+import { getPref, setPref } from '@/db/prefs'
+import { backupFileName, unzipBackup, ZIP_TYPE, zipBackup } from '@/lib/backup-zip'
+import { longDate } from '@/lib/format'
+import { backupMail, type ExportLayout, exportFileName } from '@/lib/logic/export'
 import type { Units } from '@/lib/types'
+import { backupZip, logsWorkbook, setsCsv, xlsxBytes } from './backup-file'
 
 /*
  * The files of Your data: the snapshots the app keeps on its own, the backup and the logs shared out,
@@ -32,7 +26,6 @@ export const PREF_FOLDER = 'backupFolder'
 export const PREF_EMAIL = 'email'
 const PREF_LAST = 'lastBackupAt'
 
-const JSON_TYPE = 'application/json'
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const CSV_TYPE = 'text/csv'
 
@@ -41,9 +34,6 @@ function snapshotDir(): Directory {
   if (!dir.exists) dir.create({ intermediates: true, idempotent: true })
   return dir
 }
-
-/** `ironkeep-backup-2026-10-22.json`: the backup file's name, by the day. */
-export const backupFileName = (now = new Date()): string => `ironkeep-backup-${dayKey(now)}.json`
 
 export interface Snapshot {
   file: File
@@ -57,7 +47,7 @@ export interface Snapshot {
 export function listSnapshots(): Snapshot[] {
   return snapshotDir()
     .list()
-    .filter((f): f is File => f instanceof File && f.name.endsWith('.json'))
+    .filter((f): f is File => f instanceof File && f.name.endsWith('.zip'))
     .map((file) => ({
       file,
       name: file.name,
@@ -67,6 +57,15 @@ export function listSnapshots(): Snapshot[] {
     .sort((a, b) => b.at.localeCompare(a.at))
 }
 
+/** Only delete a current entry in the private snapshot directory. Shared copies and the weekly schedule stay intact. */
+export function deleteSnapshot(snapshot: Snapshot): void {
+  const current = listSnapshots().find((s) => s.name === snapshot.name)
+  if (!current || current.at !== snapshot.at || current.bytes !== snapshot.bytes) {
+    throw new Error('This snapshot has changed or is no longer available.')
+  }
+  current.file.delete()
+}
+
 /** When the last backup was made, by the app or by hand; null before the first. */
 export async function lastBackupAt(): Promise<string | null> {
   return (await getPref(PREF_LAST)) ?? listSnapshots()[0]?.at ?? null
@@ -74,12 +73,11 @@ export async function lastBackupAt(): Promise<string | null> {
 
 /** Writes a snapshot of everything now, mirrors it to the folder when one is set, and keeps the newest eight. */
 export async function writeSnapshot(now = new Date()): Promise<Snapshot> {
-  const json = JSON.stringify(await exportBackup(now))
-  const file = new File(snapshotDir(), `ironkeep-snapshot-${now.toISOString().replace(/[:.]/g, '-')}.json`)
-  file.write(json)
+  const file = new File(snapshotDir(), `ironkeep-snapshot-${now.toISOString().replace(/[:.]/g, '-')}.zip`)
+  file.write(zipBackup(await exportBackup(now)))
   await setPref(PREF_LAST, now.toISOString())
   for (const old of listSnapshots().slice(SNAPSHOTS_KEPT)) old.file.delete()
-  await mirrorToFolder(json, backupFileName(now))
+  await mirrorToFolder(now)
   return { file, name: file.name, at: now.toISOString(), bytes: file.size ?? 0 }
 }
 
@@ -94,7 +92,9 @@ export async function autoSnapshot(now = new Date()): Promise<void> {
 
 /** Reads a snapshot back. */
 export async function readSnapshot(s: Snapshot): Promise<Backup> {
-  return JSON.parse(await s.file.text()) as Backup
+  const backup = unzipBackup(await s.file.bytes())
+  if (!backup) throw new Error('This snapshot is damaged.')
+  return backup
 }
 
 // ---------------------------------------------------------------- the folder
@@ -111,27 +111,42 @@ export async function backupFolder(): Promise<Directory | null> {
   }
 }
 
-export async function pickBackupFolder(): Promise<Directory | null> {
+/** Where the folder picker opens: Download/Ironkeep. Android refuses Download itself; without the folder it opens elsewhere. */
+const START_FOLDER = 'content://com.android.externalstorage.documents/document/primary%3ADownload%2FIronkeep'
+
+/** The system's folder picker; null when it was closed without one. */
+async function pickFolder(): Promise<Directory | null> {
   try {
-    const dir = await Directory.pickDirectoryAsync()
-    await setPref(PREF_FOLDER, dir.uri)
-    return dir
+    return await Directory.pickDirectoryAsync(START_FOLDER)
   } catch {
     return null
   }
+}
+
+export async function pickBackupFolder(): Promise<void> {
+  const dir = await pickFolder()
+  if (dir) await setPref(PREF_FOLDER, dir.uri)
+}
+
+/** The folder's last path part: "Ironkeep" from a content URI. */
+export function folderName(uri: string): string {
+  const tail = decodeURIComponent(uri).split(/[/:]/).filter(Boolean).pop()
+  return tail ?? 'the folder you picked'
 }
 
 export async function forgetBackupFolder(): Promise<void> {
   await setPref(PREF_FOLDER, null)
 }
 
-async function mirrorToFolder(json: string, name: string): Promise<void> {
+async function mirrorToFolder(now: Date): Promise<void> {
   const dir = await backupFolder()
   if (!dir) return
   try {
+    const name = backupFileName(now)
+    const zip = await backupZip(now)
     // A picked folder is a content URI: files in it are made through the folder, not by joining a path.
     for (const old of dir.list()) if (old instanceof File && old.name === name) old.delete()
-    dir.createFile(name, JSON_TYPE).write(json)
+    dir.createFile(name, ZIP_TYPE).write(zip)
   } catch {
     // A folder that is gone or no longer allowed is left for the next pick; the phone's own snapshot stands.
   }
@@ -147,65 +162,59 @@ export async function shareBytes(name: string, content: string | Uint8Array, mim
   await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: name })
 }
 
-/** The backup file, as JSON, to the share sheet; it counts as a backup. */
-export async function shareBackup(now = new Date()): Promise<void> {
-  const backup = await exportBackup(now)
-  await shareBytes(backupFileName(now), JSON.stringify(backup), JSON_TYPE)
-  await setPref(PREF_LAST, now.toISOString())
+/** Saves `content` on the phone: in the backup folder when one is set, else in a folder picked now. */
+async function downloadBytes(name: string, content: string | Uint8Array, mimeType: string): Promise<string | null> {
+  const dir = (await backupFolder()) ?? (await pickFolder())
+  if (!dir) return null
+  dir.createFile(name, mimeType).write(content)
+  return folderName(dir.uri)
 }
 
-/** The logs as a workbook: the Log layout's three sheets, or the Tracker layout's sheet per day. */
-export async function logsWorkbook(layout: ExportLayout, units: Units): Promise<XLSX.WorkBook> {
-  const data = await repo.getExportData()
-  const wb = XLSX.utils.book_new()
-  if (layout === 'tracker') {
-    for (const sheet of trackerSheets(data.workouts, units)) {
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([sheet.headers, ...sheet.rows]), sheet.name)
-    }
-  } else {
-    const rows = setsToRows(data.workouts).map((r) => {
-      const { Weight, ...rest } = r
-      return { ...rest, [`Weight (${units})`]: Weight }
-    })
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows, { header: setHeaders(units) }), 'Sets')
-  }
-  const weights = XLSX.utils.json_to_sheet(bodyweightsToRows(data.bodyweights))
-  XLSX.utils.sheet_add_aoa(weights, [['Date', `Weight (${units})`]], { origin: 'A1' })
-  const tape = XLSX.utils.json_to_sheet(measurementsToRows(data.measurements))
-  const length = units === 'kg' ? 'cm' : 'in'
-  XLSX.utils.sheet_add_aoa(tape, [['Date', `Arm (${length})`, `Chest (${length})`, `Waist (${length})`]], {
-    origin: 'A1',
-  })
-  XLSX.utils.book_append_sheet(wb, weights, 'Bodyweight')
-  XLSX.utils.book_append_sheet(wb, tape, 'Measurements')
-  return wb
+/** Where an export goes: the share sheet, or a folder on the phone. */
+export type Destination = 'share' | 'download'
+
+/** Hands the file over. Gives the folder's name after a download, and null when the folder picker was closed. */
+async function deliver(to: Destination, name: string, content: string | Uint8Array, mimeType: string) {
+  if (to === 'download') return downloadBytes(name, content, mimeType)
+  await shareBytes(name, content, mimeType)
+  return null
 }
 
-export async function shareExcel(layout: ExportLayout, units: Units, now = new Date()): Promise<void> {
-  const wb = await logsWorkbook(layout, units)
-  const bytes = XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer
-  await shareBytes(exportFileName('xlsx', now, layout), new Uint8Array(bytes), XLSX_TYPE)
+/** The backup file out of the app; it counts as a backup unless the folder picker was closed. */
+export async function sendBackup(to: Destination, now = new Date()): Promise<string | null> {
+  const folder = await deliver(to, backupFileName(now), await backupZip(now), ZIP_TYPE)
+  if (to === 'share' || folder) await setPref(PREF_LAST, now.toISOString())
+  return folder
 }
 
-/** The Log layout as CSV: the sets only, one row per set. */
-export async function shareCsv(units: Units, now = new Date()): Promise<void> {
-  const wb = await logsWorkbook('log', units)
-  const sheet = wb.Sheets[wb.SheetNames[0] ?? 'Sets']
-  if (!sheet) return
-  await shareBytes(exportFileName('csv', now), XLSX.utils.sheet_to_csv(sheet), CSV_TYPE)
+export async function shareBackup(): Promise<void> {
+  await sendBackup('share')
+}
+
+/** The sessions as a spreadsheet: Excel in either layout, or the sets alone as CSV, one row per set. */
+export async function sendSheet(
+  to: Destination,
+  kind: ExportLayout | 'csv',
+  units: Units,
+  now = new Date(),
+): Promise<string | null> {
+  if (kind === 'csv') return deliver(to, exportFileName('csv', now), await setsCsv(units), CSV_TYPE)
+  const bytes = xlsxBytes(await logsWorkbook(kind, units))
+  return deliver(to, exportFileName('xlsx', now, kind), bytes, XLSX_TYPE)
 }
 
 /** The backup file mailed to the address kept in prefs, through the phone's mail app. */
 export async function emailBackup(to: string, now = new Date()): Promise<boolean> {
   if (!(await MailComposer.isAvailableAsync())) return false
-  const backup = await exportBackup(now)
+  const [zip, counts] = await Promise.all([backupZip(now), dataCounts(now)])
   const file = new File(Paths.cache, backupFileName(now))
   if (file.exists) file.delete()
-  file.write(JSON.stringify(backup))
+  file.write(zip)
+  const day = longDate(now.toISOString())
   await MailComposer.composeAsync({
     recipients: [to],
-    subject: `IronKeep backup, ${dayKey(now)}`,
-    body: 'Everything the app holds, as one file. Restore it under Settings, Your data, Import a file.',
+    subject: `IronKeep backup, ${day}`,
+    body: backupMail({ day, ...counts }),
     attachments: [file.uri],
   })
   await setPref(PREF_LAST, now.toISOString())

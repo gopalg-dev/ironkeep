@@ -1,0 +1,20 @@
+-- Disposable emulator after initial setup, with an empty workout history.
+-- Relative dates keep the 7, 30 and 90 day checks valid across calendar boundaries.
+WITH history(age, kind, name, lifts) AS (VALUES
+  (0, 'push', 'Push A', '[{"exerciseId":"bench","name":"Barbell Bench Press","muscle":"chest","loadType":"weight","repMin":6,"repMax":12,"sets":[{"done":true,"reps":8,"weight":40},{"done":true,"reps":9,"weight":41},{"done":true,"reps":10,"weight":42},{"done":false,"reps":10},{"done":true,"reps":0}]}]'),
+  (1, 'pull', 'Pull A', '[{"exerciseId":"deadlift","name":"Conventional Deadlift","muscle":"hamstrings","loadType":"weight","repMin":6,"repMax":12,"sets":[{"done":true,"reps":8,"weight":40},{"done":true,"reps":9,"weight":41},{"done":true,"reps":10,"weight":42},{"done":true,"reps":11,"weight":43},{"done":false,"reps":10},{"done":true,"reps":0}]},{"exerciseId":"plank","name":"Plank","muscle":"abs","loadType":"time","repMin":6,"repMax":12,"sets":[{"done":true,"seconds":45},{"done":false,"reps":10},{"done":true,"reps":0}]}]'),
+  (3, 'legs', 'Legs A', '[{"exerciseId":"bridge","name":"Glute Bridge","muscle":"hamstrings","loadType":"bodyweight","repMin":6,"repMax":12,"sets":[{"done":true,"reps":8,"weight":40},{"done":true,"reps":9,"weight":41},{"done":true,"reps":10,"weight":42},{"done":false,"reps":10},{"done":true,"reps":0}]},{"exerciseId":"xcalf","name":"Custom Raise","muscle":"calves","loadType":"weight","repMin":6,"repMax":12,"sets":[{"done":true,"reps":8,"weight":40},{"done":true,"reps":9,"weight":41},{"done":false,"reps":10},{"done":true,"reps":0}]}]'),
+  (6, 'push', 'Push B', '[{"exerciseId":"incline","name":"Incline Barbell Bench Press","muscle":"chest","loadType":"weight","repMin":6,"repMax":12,"sets":[{"done":true,"reps":8,"weight":40},{"done":true,"reps":9,"weight":41},{"done":false,"reps":10},{"done":true,"reps":0}]}]'),
+  (7, 'push', 'Push A', '[{"exerciseId":"bench","name":"Barbell Bench Press","muscle":"chest","loadType":"weight","repMin":6,"repMax":12,"sets":[{"done":true,"reps":8,"weight":40},{"done":true,"reps":9,"weight":41},{"done":false,"reps":10},{"done":true,"reps":0}]}]'),
+  (29, 'push', 'Push A', '[{"exerciseId":"bench","name":"Barbell Bench Press","muscle":"chest","loadType":"weight","repMin":6,"repMax":12,"sets":[{"done":true,"reps":8,"weight":40},{"done":false,"reps":10},{"done":true,"reps":0}]}]'),
+  (30, 'push', 'Push A', '[{"exerciseId":"bench","name":"Barbell Bench Press","muscle":"chest","loadType":"weight","repMin":6,"repMax":12,"sets":[{"done":true,"reps":8,"weight":40},{"done":true,"reps":9,"weight":41},{"done":true,"reps":10,"weight":42},{"done":true,"reps":11,"weight":43},{"done":false,"reps":10},{"done":true,"reps":0}]}]'),
+  (89, 'push', 'Push A', '[{"exerciseId":"bench","name":"Barbell Bench Press","muscle":"chest","loadType":"weight","repMin":6,"repMax":12,"sets":[{"done":true,"reps":8,"weight":40},{"done":true,"reps":9,"weight":41},{"done":false,"reps":10},{"done":true,"reps":0}]}]'),
+  (90, 'push', 'Push A', '[{"exerciseId":"bench","name":"Barbell Bench Press","muscle":"chest","loadType":"weight","repMin":6,"repMax":12,"sets":[{"done":true,"reps":8,"weight":40},{"done":true,"reps":9,"weight":41},{"done":true,"reps":10,"weight":42},{"done":true,"reps":11,"weight":43},{"done":true,"reps":12,"weight":44},{"done":false,"reps":10},{"done":true,"reps":0}]}]'),
+  (370, 'push', 'Push A', '[{"exerciseId":"bench","name":"Barbell Bench Press","muscle":"chest","loadType":"weight","repMin":6,"repMax":12,"sets":[{"done":true,"reps":8,"weight":40},{"done":false,"reps":10},{"done":true,"reps":0}]}]')
+)
+INSERT INTO workouts(id, day_id, day_name, day_type, started_at, finished_at, status, entries)
+SELECT 'activity-' || age, kind || '-a', name, kind,
+       strftime('%Y-%m-%dT%H:%M:%fZ', 'now', 'localtime', 'start of day', '-' || age || ' days', 'utc'),
+       strftime('%Y-%m-%dT%H:%M:%fZ', 'now', 'localtime', 'start of day', '-' || age || ' days', '+45 minutes', 'utc'),
+       'done', lifts
+FROM history WHERE NOT EXISTS (SELECT 1 FROM workouts);

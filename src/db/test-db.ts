@@ -12,10 +12,17 @@ const MIGRATIONS = join(__dirname, '../../drizzle')
 /**
  * An in-memory SQLite for the repository tests, on Node's built-in driver: no native module to build,
  * no phone. The same migration files the app ships are applied, so the tests run on the real schema.
- * Rows are returned as value arrays, which is what Drizzle's proxy driver expects.
+ * Rows are returned as value arrays, which is what Drizzle's proxy driver expects. `sent` holds every statement the
+ * repository ran, and how many rows came back.
  */
-export function openTestDb(): { db: AppDb; close: () => void; execute: (sql: string) => void } {
+export function openTestDb(): {
+  db: AppDb
+  close: () => void
+  execute: (sql: string) => void
+  sent: { sql: string; rows: number }[]
+} {
   const sqlite = new DatabaseSync(':memory:')
+  const sent: { sql: string; rows: number }[] = []
   for (const name of readdirSync(MIGRATIONS)
     .filter((f) => f.endsWith('.sql'))
     .sort()) {
@@ -29,13 +36,17 @@ export function openTestDb(): { db: AppDb; close: () => void; execute: (sql: str
       const args = params as Parameters<typeof statement.all>
       if (method === 'run') {
         statement.run(...args)
+        sent.push({ sql, rows: 0 })
         return { rows: [] }
       }
       if (method === 'get') {
         const row = statement.get(...args)
+        sent.push({ sql, rows: row ? 1 : 0 })
         return { rows: row ? Object.values(row) : [] }
       }
-      return { rows: statement.all(...args).map((row) => Object.values(row)) }
+      const rows = statement.all(...args).map((row) => Object.values(row))
+      sent.push({ sql, rows: rows.length })
+      return { rows }
     },
     { schema },
   )
@@ -56,5 +67,6 @@ export function openTestDb(): { db: AppDb; close: () => void; execute: (sql: str
     execute: (sql) => {
       sqlite.exec(sql)
     },
+    sent,
   }
 }

@@ -131,7 +131,7 @@ describe('share card', () => {
   })
 
   it('names the file by the period', () => {
-    expect(shareCardFileName(week)).toBe('plates-week-2026-10-05.png')
-    expect(shareCardFileName(month)).toBe('plates-month-2026-09.png')
+    expect(shareCardFileName(week)).toBe('ironkeep-week-2026-10-05.png')
+    expect(shareCardFileName(month)).toBe('ironkeep-month-2026-09.png')
   })
 })

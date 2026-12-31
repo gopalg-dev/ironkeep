@@ -141,6 +141,20 @@ export interface SetTarget {
   seconds?: number
 }
 
+/**
+ * A lift's earlier session that beat last time (see `liftBests`): at last time's weight, at the heaviest weight, or
+ * overall for bodyweight and timed work.
+ */
+export interface LiftBest {
+  kind: 'at-weight' | 'heaviest' | 'overall'
+  /** The weight the sets were done at. Unset for `overall`. */
+  weight?: number
+  /** Reps, or seconds for timed work, of the done sets at that weight, in the order performed. */
+  values: number[]
+  /** When that session was finished, as an ISO instant. The client writes it out in the lifter's own time zone. */
+  at: string
+}
+
 export interface WorkoutEntry {
   exerciseId: string
   name: string
@@ -152,6 +166,8 @@ export interface WorkoutEntry {
   intent?: LiftIntent
   /** "Last time 60 kg × 8, 8, 7." and plain facts about the lift's last sessions (see `liftStart`). Never a target. */
   hint?: string
+  /** The lift's best earlier sessions, when they beat last time (see `liftBests`). Facts, never a target. */
+  bests?: LiftBest[]
   /** What each set starts from, by index: last time's set. Shown as placeholders, logged when a set is ticked as is. */
   prefill?: SetTarget[]
   /** This lift has earned one more set this week (see `lib/logic/ramp.ts`); a tap adds it, here and on the plan. */

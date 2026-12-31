@@ -1,23 +1,12 @@
-import { BACKUP_APP, BACKUP_VERSION, type Backup, backupSchema } from '@/lib/backup'
-import type {
-  BodyweightLog,
-  DayType,
-  LoggedSet,
-  MeasurementLog,
-  Muscle,
-  Plan,
-  Settings,
-  Workout,
-  WorkoutEntry,
-} from '../types'
+import { convertTape, convertWeighIn, convertWorkout } from '../convert-units'
+import type { BodyweightLog, DayType, LoggedSet, MeasurementLog, Muscle, Units, Workout, WorkoutEntry } from '../types'
 import { DAY_TYPES } from '../types'
 import { EFFORT_LABEL } from './effort'
 import { guessDayType } from './plan-sheet'
 import { dayKey, effectiveSets, MUSCLES } from './stats'
 
 /*
- * Reading files back in: a backup of this app, the web app's `everything.json` (schema version 0),
- * and the logs as the Log layout (one row per set) or the Tracker layout (a sheet per plan day).
+ * Reading the logs back in, as the Log layout (one row per set) or the Tracker layout (a sheet per plan day).
  * Pure, so every reader is tested on rows; the files are read on the page.
  */
 
@@ -32,44 +21,6 @@ export interface ImportWarning {
 /** A stable id for a row imported twice, so the second import finds the first. */
 export function importId(prefix: string, ...parts: (string | number)[]): string {
   return `${prefix}-${parts.join('-')}`.toLowerCase().replace(/[^a-z0-9:-]+/g, '-')
-}
-
-// ---------------------------------------------------------------- backups
-
-interface WebEverything {
-  exportedAt?: string
-  settings?: Partial<Settings>
-  plan?: Plan
-  workouts?: Workout[]
-  bodyweights?: BodyweightLog[]
-  measurements?: MeasurementLog[]
-}
-
-/**
- * A backup from parsed JSON: this app's own envelope, or the web app's `everything.json`, which
- * carried one plan and no slots. Null for anything else.
- */
-export function backupFromJson(value: unknown): Backup | null {
-  const checked = backupSchema.safeParse(value)
-  if (checked.success) return checked.data
-  if (!value || typeof value !== 'object' || 'app' in value || 'version' in value) return null
-  const v = value as WebEverything
-  if (!Array.isArray(v.workouts) || !v.plan || !Array.isArray(v.plan.days)) return null
-  const settings = { ...(v.settings ?? {}) }
-  const split = settings.split ?? 'custom'
-  const legacy = {
-    app: BACKUP_APP,
-    version: BACKUP_VERSION,
-    exportedAt: v.exportedAt ?? new Date().toISOString(),
-    settings: { ...settings, split, setupDone: true },
-    plans: [{ split, days: v.plan.days, updatedAt: v.plan.updatedAt ?? v.exportedAt ?? new Date().toISOString() }],
-    workouts: v.workouts,
-    bodyweights: v.bodyweights ?? [],
-    measurements: v.measurements ?? [],
-    prefs: {},
-  }
-  const converted = backupSchema.safeParse(legacy)
-  return converted.success ? converted.data : null
 }
 
 // ---------------------------------------------------------------- the Log layout
@@ -268,6 +219,31 @@ export function rowsToMeasurements(rows: SheetRow[]): MeasurementLog[] {
     if (arm !== undefined || chest !== undefined || waist !== undefined) out.push(m)
   }
   return out
+}
+
+/** The unit a sheet's headers name: "Weight (lb)", or "Arm (in)", which goes with lb. */
+export function sheetUnits(rows: SheetRow[]): Units | undefined {
+  const named = Object.keys(rows[0] ?? {}).map((k) => /\((kg|lb|cm|in)\)\s*$/i.exec(k)?.[1].toLowerCase())
+  if (named.some((u) => u === 'lb' || u === 'in')) return 'lb'
+  return named.some((u) => u === 'kg' || u === 'cm') ? 'kg' : undefined
+}
+
+interface Logs {
+  workouts: Workout[]
+  bodyweights: BodyweightLog[]
+  measurements: MeasurementLog[]
+}
+
+/** The logs in the unit asked for. A file that names no unit is taken as it is. */
+export function logsIn<T extends Logs & { units?: Units }>(logs: T, to: Units): T {
+  if (!logs.units || logs.units === to) return logs
+  return {
+    ...logs,
+    units: to,
+    workouts: logs.workouts.map((w) => convertWorkout(w, to)),
+    bodyweights: logs.bodyweights.map((b) => convertWeighIn(b, to)),
+    measurements: logs.measurements.map((m) => convertTape(m, to)),
+  }
 }
 
 // ---------------------------------------------------------------- what an import would do

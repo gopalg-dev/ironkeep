@@ -21,13 +21,13 @@ it('preserves the selected document name when Android copies it to the app cache
     canceled: false,
     assets: [
       {
-        name: 'everything.json',
-        uri: 'file:///cache/selected-backup.json',
-        mimeType: 'application/json',
+        name: 'ironkeep-backup-2026-10-23.zip',
+        uri: 'file:///cache/selected-backup.zip',
+        mimeType: 'application/zip',
         lastModified: 0,
       },
     ],
   })
   const picked = await pickFile()
-  expect(picked?.name).toBe('everything.json')
+  expect(picked?.name).toBe('ironkeep-backup-2026-10-23.zip')
 })

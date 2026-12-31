@@ -1,0 +1,35 @@
+appId: app.ironkeep.debug
+name: Review and finish a forgotten workout
+# Disposable emulator with one old, unfinished session. The last tick is 42 minutes after start.
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Continue workout"
+    timeout: 90000
+- assertVisible: "Last set .*"
+- tapOn: "Finish earlier"
+- assertVisible: "Duration .*42 min"
+- tapOn: "Save and finish"
+- assertVisible: "Workout saved"
+- assertVisible: ".*42 min.*"
+- tapOn: "Done"
+- tapOn: "Stats"
+- tapOn: "Sessions"
+- tapOn:
+    text: ".*December 9, Pull A.*"
+    repeat: 3
+    delay: 40
+- assertVisible: "Save changes"
+- back
+- assertVisible: "Sessions"
+- assertNotVisible: "Save changes"
+- tapOn: ".*December 9, Pull A.*"
+- extendedWaitUntil:
+    visible: "Duration in minutes"
+    timeout: 20000
+- tapOn: "Duration in minutes"
+- eraseText
+- inputText: "47"
+- hideKeyboard
+- tapOn: "Save changes"

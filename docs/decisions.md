@@ -435,7 +435,7 @@ system touch-feedback setting), behind a Haptics switch in Settings. Waiting for
 2026-12-08: fixes from the phone pass (Pixel 6a, Android 17). A drawer with unsaved edits now holds on a back gesture.
 Material's sheet hides itself before it asks, and with predictive back the gesture's shrink stayed on the sheet once
 the guard brought it back up, so Keep editing and Discard no longer sat under what was drawn. Expo UI is patched
-(`patches/@expo%2Fui@58.1.1.patch`, `askOnBackPress`): for such a drawer, back goes straight to the guard through the
+(`patches/@expo%2Fui@58.2.1.patch`, `askOnBackPress`): for such a drawer, back goes straight to the guard through the
 dialog's own back callback, with no shrink. A drawer with nothing to lose keeps Material's predictive back. A drawer
 now leaves by popping its own route, not the top one. A link opened while the Share drawer was up (from a
 notification or the widget) put a page above it; Back then popped that page and left the drawer's empty, see-through
@@ -482,3 +482,63 @@ bar from the editor, whose Empty bar field now shows only on barbell lifts (blan
 The "next step is N% more" fact is left out when a plate-loaded lift's bar is not known or is none, since a share of
 plates alone overstates the jump. Not built: warm-up ramps (they prescribe), "closest weight" offers, plate pictures, a
 stepper floor at the bar (plates only needs 0). Changing the setting never touches logged weights.
+
+2026-12-31: the backup is one zip, `ironkeep-backup-<day>.zip` with `backup.json` inside, about a fifteenth of the old
+file. Share, email, the folder copy and the snapshots all write it, and Import and Restore read only it (Excel and CSV
+logs as before). Few people use the app yet, so the plain JSON file and the web's old `everything.json` are no longer
+read. Snapshots written before this as `.json` are no longer listed; nothing deletes them. `src/lib/backup-zip.ts` is
+the same file in the web repo; change them together.
+
+2026-12-31: a restore from a file brings back the parts ticked: Plans, Sessions, Weigh-ins and measurements, Settings,
+all on at first. A ticked part replaces what is on the phone, an unticked one stays, nothing is merged; the snapshot of
+today is written first as before, and a snapshot is still restored whole. `src/lib/restore-parts.ts` and
+`src/lib/convert-units.ts` are the same files in the web repo; change them together. Logs hold bare numbers in the unit
+Settings names, so with only some parts taken a backup in the other unit is converted to the phone's: weights, bars,
+weigh-ins, and tape between cm and inches. With every part taken, or before setup, the phone takes the backup's unit.
+Excel and CSV logs follow the unit their headers name, "Weight (lb)" or "Arm (in)", which was ignored before; headers
+without one are taken as the phone's. Rows are inserted in batches, not one by one.
+
+2026-12-31: changing the unit, in Settings or in setup, converts everything on the phone (`src/db/units.ts`, one
+transaction): sets, bars, weigh-ins, tape between cm and inches, latest bodyweight; each step and the bar move to their
+twin in the other unit. Before, only the label changed, and a logged 60 kg read 60 lb. The user asked for this. A weight
+within 0.01 of a multiple of 2.5 lb is taken as that multiple, so plates logged in lb come back exactly after a trip
+through kg.
+
+2026-12-31: what the web app gained while the phone app stood still, brought over.
+- **Bests** beside "Last time", on the workout card and in zen (`logic/bests.ts`, `components/lift-bests.tsx`): the best
+  earlier session at last time's weight, and at the heaviest weight, only when they beat last time. They read the whole
+  history; the facts in the hint still read six sessions. A session already open gains them once (`HISTORY_REVISION` 2).
+- **Lifts**: a **Below best** chip with those bests on the cards, a Weight or Reps switch on an open weighted lift, and
+  the small line follows the score, so reps climbing at one weight are not drawn flat.
+- **Sessions**: arrows step through the weeks, from the first one there is, in place of "Back to this week"; the week's
+  sessions are listed and open the editor; **Week by week** draws twelve weeks of hard sets, weight or time.
+- **Body**: the pace is a straight line through the last 28 days (three weigh-ins across 14 days at least) in place of
+  one week against the one before, which read flat after two equal weigh-ins. The goal and the three-week alert say where
+  the scale is; "Eat more" and "Eat less" are gone, as the app never prescribes.
+- **Library**: Adductor Machine, Cable Hip Adduction and Abductor Machine. Empty Recent bests has a trophy picture.
+
+2026-12-31: the backup zip that leaves the phone (Share, Email to me, the backup folder) holds what the web's holds:
+`backup.json` for a restore, and for people `README.md`, `sessions.csv`, `weigh-ins.csv`, `tape.csv` and `plan.xlsx`
+(`features/data/backup-file.ts`). There is no account or feedback on the phone, so no files for them. Snapshots inside
+the app stay `backup.json` alone, since only the app reads them.
+Excel and CSV are one row, **Spreadsheet**, as on the web; a tap lists the three files it can make. Mail,
+the backup folder and snapshots stay, as only the phone has them.
+Both exports have a download icon beside share (a labelled button broke "Spreadsheet" at 360 dp): into the backup folder when one is set, else into a folder picked then. The picker
+opens at Download/Ironkeep when that folder exists, as Android does not let an app use Download itself.
+
+2026-12-31: every `Dialog` keeps above the keyboard, not only a filling one (this replaces that part of the picker's
+entry). The typed restore confirmation had its Cancel behind the keyboard on the Pixel 6a.
+
+2026-12-31: the backup mail lists what the zip holds, what each file is and how to restore it (`backupMail` in
+`lib/logic/export.ts`). Plain text: Gmail drops the bold an HTML body would add.
+
+2026-12-31: the spreadsheet files are named `ironkeep-logs-…` and `ironkeep-tracker-…`, and the report pictures
+`ironkeep-week-…` and `ironkeep-month-…`, no longer after the web app.
+
+2026-12-31: a chart whose date interval gives under two labels tries one more at a time (`timeAxis`). Doubling the count
+put more labels on a narrow chart than on a wide one, and they touched at 360 dp.
+
+2026-12-31: Expo packages moved to the patches SDK 58 expects (`expo-doctor` fails without them). A patch file is tied to
+one exact version: `bun add` left the `@expo/ui` one out without a word when the version moved, so it is renamed with
+each bump (now `58.2.1`). The patch's Kotlin half was never in a built app: Expo links `@expo/ui` as a prebuilt library.
+`expo.autolinking.android.buildFromSource` in `package.json` now has `expo-ui` compiled from its patched source.

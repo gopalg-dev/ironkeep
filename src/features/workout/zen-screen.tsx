@@ -6,6 +6,7 @@ import { View } from 'react-native'
 import { BTN } from '@/components/button-styles'
 import { ExerciseThumb } from '@/components/exercise-thumb'
 import { IconButton } from '@/components/icon-button'
+import { LiftBests } from '@/components/lift-bests'
 import { Screen } from '@/components/screen'
 import { Segmented } from '@/components/segmented'
 import { adjustable, fmtStep, stepValue } from '@/components/stepper'
@@ -324,6 +325,7 @@ function LiftPage({
         </>
       )}
       {entry.hint ? <Text className={cn(CAPTION, NUMBER, 'mt-3 text-center')}>{entry.hint}</Text> : null}
+      <LiftBests entry={entry} units={units} centred />
       {/* At a large font size the buttons wrap to more lines rather than cut their words. */}
       <View className="mt-3 flex-row flex-wrap gap-2">
         <Button

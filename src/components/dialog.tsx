@@ -36,10 +36,9 @@ export function Dialog({ open, onClose, children, className, fill = false }: Dia
       onRequestClose={onClose}
       onShow={focusCard}
     >
-      {/* A filling dialog shrinks above the keyboard, so the end of its list stays in reach. */}
+      {/* The dialog keeps above the keyboard: a filling one shrinks, any other moves up, so its buttons stay in reach. */}
       <KeyboardAvoidingView
         behavior="padding"
-        enabled={fill}
         className={cn('flex-1 justify-center bg-scrim', fill ? 'px-4 pt-14 pb-10' : 'px-8')}
       >
         <Pressable aria-hidden className="absolute inset-0" onPress={onClose} />

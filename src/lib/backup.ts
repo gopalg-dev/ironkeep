@@ -17,7 +17,7 @@ const absent = <T extends z.ZodType>(schema: T) => schema.nullish().transform((v
 const mark = z.object({ dayId: id, at })
 const snooze = z.object({ at, times: number.int() })
 
-const settingsSchema = z.object({
+export const settingsSchema = z.object({
   units: z.enum(['kg', 'lb']).default('kg'),
   trainingAge: z.enum(['under1', 'over1']).default('over1'),
   setupDone: z.boolean().default(false),
@@ -76,6 +76,16 @@ const entrySchema = z.object({
   repMax: number,
   hint: absent(z.string()),
   prefill: absent(z.array(z.object({ weight: absent(number), reps: absent(number), seconds: absent(number) }))),
+  bests: absent(
+    z.array(
+      z.object({
+        kind: z.enum(['at-weight', 'heaviest', 'overall']),
+        weight: absent(number),
+        values: z.array(number),
+        at,
+      }),
+    ),
+  ),
   rampOffer: absent(z.boolean()),
   equipment: absent(z.enum(EQUIPMENT)),
   plateLoaded: absent(z.literal(true)),
@@ -181,5 +191,3 @@ export function parseBackup(text: string): Backup {
   }
   return result.data
 }
-
-export const backupFileName = (now = new Date()) => `ironkeep-backup-${now.toISOString().slice(0, 10)}.json`

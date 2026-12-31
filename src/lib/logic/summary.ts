@@ -1,5 +1,13 @@
 import type { BodyweightLog, Plan, Settings, Units, Workout } from '../types'
-import { attachBodyweight, bestSet, effectiveSets, finished, sessionsInWeek, setScore } from './stats'
+import {
+  attachBodyweight,
+  bestSet,
+  effectiveSets,
+  finished,
+  type ScoredSession,
+  sessionsInWeek,
+  setScore,
+} from './stats'
 import { fmtSet, fmtWeight } from './units'
 
 /** One line per exercise in the finish summary: the best set, and whether it moved. */
@@ -36,7 +44,7 @@ export function plannedPerWeek(plan: Plan, settings: Pick<Settings, 'schedule'>)
  */
 export function finishSummary(
   done: Workout,
-  past: Workout[],
+  past: ScoredSession[],
   weighIns: BodyweightLog[],
   plan: Plan,
   settings: Pick<Settings, 'units' | 'schedule'>,
@@ -55,7 +63,7 @@ export function finishSummary(
  */
 export function summarize(
   workout: Workout,
-  earlier: Workout[],
+  earlier: ScoredSession[],
   units: Units,
   week: { done: number; planned: number },
 ): SessionSummary {

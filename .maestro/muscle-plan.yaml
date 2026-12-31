@@ -1,0 +1,33 @@
+appId: app.ironkeep.debug
+name: Add a direct exercise from muscle history
+# Disposable emulator only. Default six-day plan and muscle-activity.sql, Stats > Sessions open.
+---
+- extendedWaitUntil:
+    visible: "Sessions"
+    timeout: 60000
+- scrollUntilVisible:
+    element: "Glutes, 3 direct sets, .*"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Glutes, 3 direct sets, .*"
+- tapOn: "Find exercises for Glutes, current plan, 0 direct, 5 indirect"
+- assertVisible: "Legs A .* Indirect"
+- tapOn: "Glute Bridge, Bodyweight, add to plan"
+- tapOn: "Add Glute Bridge to Legs A"
+- assertVisible: "Add to Legs A"
+- assertVisible: "Glute Bridge"
+- back
+- tapOn: "Glutes, 3 direct sets, .*"
+- tapOn: "Find exercises for Glutes, current plan, 0 direct, 5 indirect"
+- tapOn: "Glute Bridge, Bodyweight, add to plan"
+- tapOn: "Add Glute Bridge to Legs A"
+- tapOn: "Add to day"
+- tapOn: "Glutes, 3 direct sets, .*"
+- tapOn: "Find exercises for Glutes, current plan, 1 direct, 5 indirect"
+- scrollUntilVisible:
+    element: "Glute Bridge, Bodyweight, add to plan"
+    direction: DOWN
+- tapOn: "Glute Bridge, Bodyweight, add to plan"
+- assertVisible:
+    text: "Legs A, Already on this day"
+    enabled: false

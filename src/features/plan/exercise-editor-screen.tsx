@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { BookOpen, Check, ChevronDown, Minus, Plus, Trash2, X } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
+import { z } from 'zod'
 
 import { BTN, BTN_DANGER, BTN_GHOST, BTN_GHOST_TEXT, BTN_SM2, BTN_SM2_TEXT, BTN_TEXT } from '@/components/button-styles'
 import { ChipChoices, Chips } from '@/components/chip'
@@ -20,7 +21,7 @@ import { Input } from '@/components/ui/input'
 import { Text } from '@/components/ui/text'
 import * as repo from '@/db/repo'
 import { LOAD_LABEL } from '@/lib/format'
-import { EQUIPMENT_LABEL, findLibraryByName, type LibraryRow, searchLibrary } from '@/lib/library'
+import { EQUIPMENT_LABEL, findLibrary, findLibraryByName, type LibraryRow, searchLibrary } from '@/lib/library'
 import { LIBRARY } from '@/lib/library-data'
 import { sameLiftAs } from '@/lib/logic/lift-intent'
 import { MUSCLE_BY_DAY } from '@/lib/logic/plan-sheet'
@@ -63,9 +64,14 @@ const VALUE = 'text-lg font-semibold text-foreground'
  * the type, a weight lift's empty bar, the muscle, a note and the alternates. Opened for a lift of a day,
  * or with no lift to add one at the end of the day. The `/edit-exercise` sheet.
  */
+const editorParams = z.object({ day: z.string(), id: z.string().optional(), library: z.string().optional() })
+
 export function ExerciseEditorScreen() {
   const router = useRouter()
-  const { day: dayId, id } = useLocalSearchParams<{ day: string; id?: string }>()
+  const params = editorParams.safeParse(useLocalSearchParams())
+  const { day: dayId, id, library } = params.data ?? {}
+  const preset = !id && library ? findLibrary(LIBRARY, library) : undefined
+  const [failed, setFailed] = useState(false)
   const [loaded, setLoaded] = useState<{
     day: PlanDay
     exercise: Exercise | null
@@ -74,46 +80,66 @@ export function ExerciseEditorScreen() {
   } | null>(null)
   useEffect(() => {
     let live = true
-    Promise.all([repo.getPlan(), repo.getSettings()]).then(([plan, settings]) => {
-      const day = plan.days.find((d) => d.id === dayId)
-      if (!live || !day) return
-      const exercise = day.exercises.find((e) => e.id === id) ?? null
-      const others = plan.days.flatMap((d) => d.exercises.filter((e) => d.id !== day.id || e.id !== exercise?.id))
-      setLoaded({ day, exercise, others, settings })
-    })
+    Promise.all([repo.getPlan(), repo.getSettings()])
+      .then(([plan, settings]) => {
+        const day = plan.days.find((d) => d.id === dayId)
+        if (!live) return
+        if (!day) return setFailed(true)
+        const exercise = day.exercises.find((e) => e.id === id) ?? null
+        if (id && !exercise) return setFailed(true)
+        const others = plan.days.flatMap((d) => d.exercises.filter((e) => d.id !== day.id || e.id !== exercise?.id))
+        setLoaded({ day, exercise, others, settings })
+      })
+      .catch(() => {
+        if (live) setFailed(true)
+      })
     return () => {
       live = false
     }
   }, [dayId, id])
-  if (!loaded) return <SheetScroll>{null}</SheetScroll>
+  if (failed || !params.success || (library && !preset))
+    return (
+      <SheetScroll>
+        <Text>Exercise unavailable</Text>
+      </SheetScroll>
+    )
+  if (!loaded) return null
   return (
-    <EditorForm key={`${loaded.day.id}:${loaded.exercise?.id ?? 'new'}`} {...loaded} onDone={() => router.back()} />
+    <EditorForm
+      key={`${loaded.day.id}:${loaded.exercise?.id ?? preset?.id ?? 'new'}`}
+      {...loaded}
+      preset={preset}
+      onDone={() => router.back()}
+    />
   )
 }
 
 function EditorForm({
   day,
   exercise,
+  preset,
   others,
   settings,
   onDone,
 }: {
   day: PlanDay
   exercise: Exercise | null
+  preset?: LibraryRow
   /** Every other line of the plan: the same lift on another day lends this one its goal and its bar. */
   others: Exercise[]
   settings: Settings
   onDone: () => void
 }) {
   // What the form opens with, to tell edits not yet saved.
+  const initial = exercise ?? preset
   const start = {
-    name: exercise?.name ?? '',
-    sets: exercise?.sets ?? 3,
-    repMin: String(exercise?.repMin ?? 8),
-    repMax: String(exercise?.repMax ?? 12),
-    loadType: exercise?.loadType ?? 'weight',
+    name: initial?.name ?? '',
+    sets: initial?.sets ?? 3,
+    repMin: String(initial?.repMin ?? 8),
+    repMax: String(initial?.repMax ?? 12),
+    loadType: initial?.loadType ?? 'weight',
     intent: exercise?.intent ?? 'progress',
-    muscle: exercise?.muscle ?? MUSCLE_BY_DAY[day.type],
+    muscle: initial?.muscle ?? MUSCLE_BY_DAY[day.type],
     note: exercise?.note ?? '',
     alternates: exercise?.alternates ?? [],
   } satisfies Record<string, unknown>
@@ -288,7 +314,7 @@ function EditorForm({
 
   return (
     <SheetScroll footer={footer} unsaved={unsaved && !busy}>
-      <SheetHeader title={exercise ? exercise.name : 'New exercise'} />
+      <SheetHeader title={exercise ? exercise.name : preset ? `Add to ${day.name}` : 'New exercise'} />
       <LibraryPicker open={libraryOpen} onClose={() => setLibraryOpen(false)} onPick={take} />
       <View className="gap-2">
         {/* As on the web: the label, and the way into the library beside it. */}
@@ -424,7 +450,7 @@ function EditorForm({
         </View>
       ) : null}
       <View className="gap-2">
-        <Text className={FIELD_LABEL}>Muscle</Text>
+        <Text className={FIELD_LABEL}>{preset ? 'Plan muscle group' : 'Muscle'}</Text>
         {/* A select, as the web's: the value in an outlined box with the chevron that opens the choices. */}
         <Pressable
           accessibilityRole="button"

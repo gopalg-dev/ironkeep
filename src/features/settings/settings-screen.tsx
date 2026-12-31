@@ -5,7 +5,7 @@ import {
   Calendar,
   CalendarDays,
   ChevronRight,
-  FileJson,
+  FileArchive,
   LayoutGrid,
   type LucideIcon,
   Palette,
@@ -36,8 +36,10 @@ import { Icon } from '@/components/ui/icon'
 import { Input } from '@/components/ui/input'
 import { Text } from '@/components/ui/text'
 import * as repo from '@/db/repo'
+import { changeUnits } from '@/db/units'
 import { lastBackupAt, shareBackup } from '@/features/data/files'
 import { setPick } from '@/features/stats/pick-sheet'
+import { announce } from '@/lib/announce'
 import { planSourceInfo } from '@/lib/content'
 import { relativeDay } from '@/lib/format'
 import { GOAL_OPTIONS } from '@/lib/logic/goal'
@@ -183,7 +185,7 @@ export function SettingsScreen() {
                 { id: 'lb', label: UNIT_LABEL.lb },
               ],
               settings.units,
-              (units) => repo.saveSettings({ units }),
+              (units) => changeUnits(units).then(() => announce(`Everything you logged is in ${units} now`)),
             )
           }
         />
@@ -306,7 +308,7 @@ export function SettingsScreen() {
           <Text className={cn(BODY, 'text-muted-foreground')}>{DELETE_LINE}</Text>
         </View>
         <Button variant="secondary" className={cn(BTN, 'bg-background')} disabled={busy} onPress={backupFirst}>
-          <Icon as={FileJson} className="size-4.5 text-foreground" />
+          <Icon as={FileArchive} className="size-4.5 text-foreground" />
           <Text className={cn(BTN_TEXT, 'text-foreground')}>{SHARE_FIRST}</Text>
         </Button>
         <Input

@@ -1,3 +1,4 @@
+import { signed } from '../format'
 import type { BodyweightLog, Goal, Units, Workout } from '../types'
 import { liftIdentity } from './lift-identity'
 import { improvedDuring, performanceHistory } from './lift-performance'
@@ -96,7 +97,7 @@ function avg(xs: number[]): number | undefined {
 
 /**
  * Three weeks of weigh-ins against the goal. Gaining or cutting without the scale moving by at least
- * 0.1 kg a week says the food is wrong, not the training.
+ * 0.1 kg a week is worth a line: how it moved, and the goal it is read against. Never what to eat.
  */
 export function bodyweightAlert(logs: BodyweightLog[], goal: Goal | undefined, units: Units, now: Date): Alert | null {
   // Said the week it starts, not every week the scale stays flat.
@@ -119,24 +120,15 @@ function flatScale(logs: BodyweightLog[], goal: Goal | undefined, units: Units, 
   if (latest === undefined || middle === undefined || oldest === undefined) return null
   const perWeek = (latest - oldest) / 2
   const flat = units === 'kg' ? 0.1 : 0.2
-  const key = `weight:${dayKey(startOfWeek(now))}`
-  if (goal === 'gain' && perWeek < flat) {
-    return {
-      kind: 'weight',
-      key,
-      title: 'Weight flat for 3 weeks.',
-      detail: `Eat more: aim for +${units === 'kg' ? '0.25 kg' : '0.5 lb'} a week.`,
-      to: '/stats?tab=body',
-    }
+  const offPace = goal === 'gain' ? perWeek < flat : perWeek > -flat
+  if (!offPace) return null
+  const trend = Math.abs(perWeek) < flat ? 'flat for' : perWeek > 0 ? 'up over' : 'down over'
+  return {
+    kind: 'weight',
+    key: `weight:${dayKey(startOfWeek(now))}`,
+    title: `Weight ${trend} 3 weeks.`,
+    // Rounded first, so a hair under zero reads 0 and not -0.
+    detail: `Average change: ${signed(Math.round(perWeek * 100) / 100 || 0, 2)} ${units} a week. Goal: ${goal}.`,
+    to: '/stats?tab=body',
   }
-  if (goal === 'cut' && perWeek > -flat) {
-    return {
-      kind: 'weight',
-      key,
-      title: 'Weight flat for 3 weeks.',
-      detail: `Eat less: aim for −${units === 'kg' ? '0.25 kg' : '0.5 lb'} a week.`,
-      to: '/stats?tab=body',
-    }
-  }
-  return null
 }

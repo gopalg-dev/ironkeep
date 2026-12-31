@@ -1,9 +1,11 @@
-import { eq } from 'drizzle-orm'
-
-import { backupSchema, parseBackup } from '@/lib/backup'
+import { and, count, eq, isNotNull, ne } from 'drizzle-orm'
+import { backupSchema, parseBackup, settingsSchema } from '@/lib/backup'
+import { RESTORE_PARTS, type RestorePart, restorePlan } from '@/lib/restore-parts'
 import type { BodyweightLog, MeasurementLog, PlanDay, Settings, Workout } from '@/lib/types'
+import { inBatches } from './batches'
 import { getDb, withTransaction } from './handle'
 import { bodyweights, measurements, plans, prefs, settings, workouts } from './schema'
+import { convertLogs } from './units'
 
 /*
  * The backup envelope (requirements 7.3): everything the phone holds, from every table, so that a
@@ -22,7 +24,7 @@ export interface PlanSlot {
 
 export interface Backup {
   app: typeof BACKUP_APP
-  version: number
+  version: typeof BACKUP_VERSION
   exportedAt: string
   settings: Partial<Settings>
   plans: PlanSlot[]
@@ -80,7 +82,7 @@ export async function exportBackup(now = new Date()): Promise<Backup> {
       ...(m.waist != null ? { waist: m.waist } : {}),
     })),
     // Native action receipts are local and must never revive old controls after restore.
-    prefs: Object.fromEntries(pr.filter((p) => p.key !== 'session-controls').map((p) => [p.key, p.value])),
+    prefs: Object.fromEntries(pr.filter((p) => p.key !== SESSION_CONTROLS).map((p) => [p.key, p.value])),
   }
 }
 
@@ -89,52 +91,76 @@ export function isBackup(value: unknown): value is Backup {
   return backupSchema.safeParse(value).success
 }
 
-/** Replaces everything with the backup, in one transaction: all of it lands, or none of it. */
-export async function restoreBackup(input: unknown): Promise<void> {
-  const b = parseBackup(JSON.stringify(input))
+/** Native action receipts, local to this phone: never in a backup. */
+const SESSION_CONTROLS = 'session-controls'
+
+/**
+ * Replaces the picked parts with the backup's, in one transaction: all of it lands, or none of it. A part left out
+ * stays as it is, and what comes in is converted to the unit of what stays.
+ */
+export async function restoreBackup(input: unknown, parts: readonly RestorePart[] = RESTORE_PARTS): Promise<void> {
+  const backup = parseBackup(JSON.stringify(input))
   const db = await getDb()
   await withTransaction(async () => {
+    const [mine] = await db.select().from(settings).limit(1)
+    const own = settingsSchema.parse(mine?.value ?? {})
+    const b = restorePlan(own, backup, parts)
+    // Before setup the phone takes the backup's unit, and what it already holds goes along.
+    if (parts.length < RESTORE_PARTS.length && b.settings.units !== own.units) await convertLogs(db, b.settings.units)
     await db.delete(settings)
-    await db.delete(plans)
-    await db.delete(workouts)
-    await db.delete(bodyweights)
-    await db.delete(measurements)
-    await db.delete(prefs)
     await db.insert(settings).values({ id: SETTINGS_ROW, value: b.settings })
-    for (const p of b.plans) await db.insert(plans).values({ split: p.split, days: p.days, updatedAt: p.updatedAt })
-    for (const w of b.workouts) {
-      await db.insert(workouts).values({
-        id: w.id,
-        dayId: w.dayId,
-        dayName: w.dayName,
-        dayType: w.dayType,
-        startedAt: w.startedAt,
-        finishedAt: w.finishedAt ?? null,
-        pausedAt: w.pausedAt ?? null,
-        pausedMs: w.pausedMs ?? null,
-        status: w.status,
-        effort: w.effort ?? null,
-        note: w.note ?? null,
-        entries: w.entries,
-      })
+    if (parts.includes('plans')) {
+      await db.delete(plans)
+      await inBatches(b.plans, (batch) => db.insert(plans).values(batch))
     }
-    for (const l of b.bodyweights) {
-      await db
-        .insert(bodyweights)
-        .values({ id: l.id, date: l.date, day: l.day ?? l.date.slice(0, 10), weight: l.weight })
+    if (parts.includes('sessions')) {
+      await db.delete(workouts)
+      // The controls of a session go with it.
+      await db.delete(prefs).where(eq(prefs.key, SESSION_CONTROLS))
+      await inBatches(b.workouts, (batch) =>
+        db.insert(workouts).values(
+          batch.map((w) => ({
+            id: w.id,
+            dayId: w.dayId,
+            dayName: w.dayName,
+            dayType: w.dayType,
+            startedAt: w.startedAt,
+            finishedAt: w.finishedAt ?? null,
+            pausedAt: w.pausedAt ?? null,
+            pausedMs: w.pausedMs ?? null,
+            status: w.status,
+            effort: w.effort ?? null,
+            note: w.note ?? null,
+            entries: w.entries,
+          })),
+        ),
+      )
     }
-    for (const m of b.measurements) {
-      await db.insert(measurements).values({
-        id: m.id,
-        date: m.date,
-        day: m.day ?? m.date.slice(0, 10),
-        arm: m.arm ?? null,
-        chest: m.chest ?? null,
-        waist: m.waist ?? null,
-      })
+    if (parts.includes('body')) {
+      await db.delete(bodyweights)
+      await db.delete(measurements)
+      await inBatches(b.bodyweights, (batch) =>
+        db
+          .insert(bodyweights)
+          .values(batch.map((l) => ({ id: l.id, date: l.date, day: l.day ?? l.date.slice(0, 10), weight: l.weight }))),
+      )
+      await inBatches(b.measurements, (batch) =>
+        db.insert(measurements).values(
+          batch.map((m) => ({
+            id: m.id,
+            date: m.date,
+            day: m.day ?? m.date.slice(0, 10),
+            arm: m.arm ?? null,
+            chest: m.chest ?? null,
+            waist: m.waist ?? null,
+          })),
+        ),
+      )
     }
-    for (const [key, value] of Object.entries(b.prefs ?? {})) {
-      if (key !== 'session-controls') await db.insert(prefs).values({ key, value })
+    if (parts.includes('settings')) {
+      await db.delete(prefs).where(ne(prefs.key, SESSION_CONTROLS))
+      const kept = Object.entries(b.prefs).filter(([key]) => key !== SESSION_CONTROLS)
+      await inBatches(kept, (batch) => db.insert(prefs).values(batch.map(([key, value]) => ({ key, value }))))
     }
   })
 }
@@ -148,30 +174,31 @@ export interface DataCounts {
   tapeDays: number
 }
 
+async function rowCount(table: typeof workouts | typeof bodyweights | typeof measurements): Promise<number> {
+  const db = await getDb()
+  const [row] = await db.select({ n: count() }).from(table)
+  return row?.n ?? 0
+}
+
+/** Whether anything is logged on the phone. */
+export async function hasLogs(): Promise<boolean> {
+  const counts = await Promise.all([rowCount(workouts), rowCount(bodyweights), rowCount(measurements)])
+  return counts.some((n) => n > 0)
+}
+
 /** What the phone holds, for the Your data page. */
 export async function dataCounts(now = new Date()): Promise<DataCounts> {
   const db = await getDb()
-  const [ws, bs, ms] = await Promise.all([
-    db.select().from(workouts),
-    db.select().from(bodyweights),
-    db.select().from(measurements),
+  const [done, weighIns, tapeDays] = await Promise.all([
+    db
+      .select({ finishedAt: workouts.finishedAt, entries: workouts.entries })
+      .from(workouts)
+      .where(and(eq(workouts.status, 'done'), isNotNull(workouts.finishedAt))),
+    rowCount(bodyweights),
+    rowCount(measurements),
   ])
-  const done = ws.filter((w) => w.status === 'done' && w.finishedAt)
   const sets = done.reduce((n, w) => n + w.entries.reduce((k, e) => k + e.sets.filter((s) => s.done).length, 0), 0)
   const first = done.map((w) => new Date(w.finishedAt as string).getTime()).sort((a, b) => a - b)[0]
   const months = first === undefined ? 0 : Math.max(1, Math.round((now.getTime() - first) / (30.44 * 86_400_000)))
-  return { sessions: done.length, sets, months, weighIns: bs.length, tapeDays: ms.length }
-}
-
-/** A pref the phone keeps outside the training log: the mail address, the backup folder. */
-export async function getPref(key: string): Promise<string | null> {
-  const db = await getDb()
-  const rows = await db.select().from(prefs).where(eq(prefs.key, key)).limit(1)
-  return rows[0]?.value ?? null
-}
-
-export async function setPref(key: string, value: string | null): Promise<void> {
-  const db = await getDb()
-  if (value === null) await db.delete(prefs).where(eq(prefs.key, key))
-  else await db.insert(prefs).values({ key, value }).onConflictDoUpdate({ target: prefs.key, set: { value } })
+  return { sessions: done.length, sets, months, weighIns, tapeDays }
 }

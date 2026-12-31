@@ -261,6 +261,16 @@ describe('plan', () => {
     expect(plan.days.every((d) => d.weekday !== undefined)).toBe(true)
   })
 
+  it('keeps the default plan as it was edited when a plan of your own is gone', async () => {
+    await repo.applySplit('ppl6')
+    const day = (await repo.getPlan()).days[0]
+    await repo.removeExercise(day.id, day.exercises[0].id)
+    const edited = await repo.getPlan()
+    await repo.saveSettings({ split: 'custom' })
+    expect(await repo.getPlan()).toEqual(edited)
+    expect((await repo.getSettings()).split).toBe('ppl6')
+  })
+
   it('builds a plan of your own in the custom slot', async () => {
     await expect(repo.applySplit('custom')).rejects.toThrow(/No plan of your own/)
     const plan = await repo.createCustomPlan(['upper', 'lower', 'upper', 'lower'])
@@ -500,6 +510,41 @@ describe('workouts', () => {
     expect(refreshed.hint).not.toContain('Stale')
   })
 
+  it('shows bests from beyond the last six sessions, before the session only, and adds them to an active one', async () => {
+    const on = (day: number) => `2026-01-${String(day).padStart(2, '0')}T12:00:00.000Z`
+    const log = (day: number, weight: number, reps: number[]) =>
+      repo.logPastWorkout('legs-a', on(day), [
+        { exerciseId: 'leg-curl', sets: reps.map((r) => ({ weight, reps: r, done: true })) },
+      ])
+    await log(1, 20, [20, 20, 20])
+    await log(2, 25, [12, 12, 12])
+    for (let day = 4; day < 12; day++) await log(day, 20, [13, 13])
+
+    const active = await repo.startWorkout('legs-a')
+    const curl = must(
+      active.entries.find((e) => e.exerciseId === 'leg-curl'),
+      'active curl',
+    )
+    expect(curl.bests).toMatchObject([
+      { kind: 'at-weight', weight: 20, values: [20, 20, 20] },
+      { kind: 'heaviest', weight: 25, values: [12, 12, 12] },
+    ])
+    expect(curl.hint).toContain('Last time 20 kg × 13, 13.')
+
+    // A session started before the bests existed gains them once; its sets, hint and prefill stay as they were.
+    const { bests, ...older } = curl
+    const before = { ...older, hint: 'As it was.', sets: [{ weight: 22.5, reps: 11, done: true }] }
+    const db = await getDb()
+    await db
+      .update(workouts)
+      .set({ entries: [before], historyRevision: 1 })
+      .where(eq(workouts.id, active.id))
+    for (let read = 0; read < 2; read++) {
+      const entry = must(await repo.getActiveWorkout(), 'active').entries[0]
+      expect(entry).toMatchObject({ hint: 'As it was.', prefill: curl.prefill, sets: before.sets, bests })
+    }
+  })
+
   it('renaming an exercise starts a separate history identity', async () => {
     await finishSession('legs-a', async (workout) => {
       await repo.saveEntrySets(workout.id, 'leg-curl', [{ weight: 50, reps: 12, done: true }])
@@ -726,6 +771,8 @@ describe('workouts', () => {
     ])
     const stats = await repo.getStatsData()
     expect(stats.workouts).toHaveLength(0)
+    expect(stats.sessionHistory).toHaveLength(1)
+    expect(stats.sessionHistory[0].finishedAt).toBe(longAgo)
     expect(stats.bestBefore['barbell-squat']).toBeCloseTo(120 * (1 + 5 / 30))
     const lower = await finishSession('legs-a', async (w) => {
       await repo.saveEntrySets(w.id, 'barbell-squat', [{ weight: 100, reps: 8, done: true }])
@@ -838,7 +885,21 @@ describe('body logs', () => {
     expect((await repo.getSettings()).bodyweight).toBe(71.9)
     await repo.deleteBodyweight(log.id)
     expect(await repo.listBodyweights()).toEqual([])
+    expect((await repo.getSettings()).bodyweight).toBeUndefined()
     await expect(repo.updateBodyweight(log.id, 70)).rejects.toThrow()
+  })
+
+  it('edits by id without moving the date and restores the previous weight after removal', async () => {
+    const older = await repo.logBodyweight(72, undefined, new Date('2026-10-10T10:00:00Z'))
+    const latest = await repo.logBodyweight(73, undefined, new Date('2026-10-12T10:00:00Z'))
+    await repo.updateBodyweight(older.id, 71.2)
+    expect(await repo.listBodyweights()).toMatchObject([
+      { id: older.id, date: older.date, weight: 71.2 },
+      { id: latest.id, weight: 73 },
+    ])
+    expect((await repo.getSettings()).bodyweight).toBe(73)
+    await repo.deleteBodyweight(latest.id)
+    expect((await repo.getSettings()).bodyweight).toBe(71.2)
   })
 
   it('stores measurements and merges a second entry on the same day', async () => {

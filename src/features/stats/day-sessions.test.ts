@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals'
 
 import type { FinishedWorkout } from '@/lib/logic/stats'
-import { sessionChoiceLine, sessionsOnDay } from './day-sessions'
+import { sessionChoiceLine, sessionsOfWeek, sessionsOnDay, sessionWeekLine } from './day-sessions'
 
 const session = (id: string, hour: number): FinishedWorkout => ({
   id,
@@ -31,6 +31,17 @@ describe('sessions on a calendar day', () => {
     }
     expect(sessionsOnDay([overnight], '2026-10-23')).toEqual([])
     expect(sessionsOnDay([overnight], '2026-10-24')).toEqual([overnight])
+  })
+
+  it('lists a week from its Monday to its Sunday, in the order they were done', () => {
+    const on = (day: number) => ({
+      ...session(`d${day}`, 18),
+      startedAt: new Date(2026, 9, day, 18).toISOString(),
+      finishedAt: new Date(2026, 9, day, 18, 45).toISOString(),
+    })
+    const workouts = [18, 19, 25, 26].map(on)
+    expect(sessionsOfWeek(workouts, '2026-10-19').map((w) => w.id)).toEqual(['d19', 'd25'])
+    expect(sessionWeekLine(on(19))).toBe('Oct 19 · 0 sets · 45 min')
   })
 
   it('excludes active or unstamped workouts and returns the single finished session unchanged', () => {

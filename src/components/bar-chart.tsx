@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useWindowDimensions, View } from 'react-native'
+import { Pressable, useWindowDimensions } from 'react-native'
 import Svg from 'react-native-svg'
 import { TokenLine, TokenRect, TokenText } from '@/components/svg-tokens'
 import { axisNumber, valueAxis } from '@/lib/chart-scale'
@@ -8,11 +8,24 @@ interface BarPoint {
   key: string
   label: string
   value: number
+  /** The value in words, when the plain number does not say it. */
+  said?: string
   current: boolean
 }
 
-/** Period categories share one zero baseline and one labelled value axis. */
-export function BarChart({ points, accessibilityLabel }: { points: BarPoint[]; accessibilityLabel: string }) {
+/**
+ * Period categories share one zero baseline and one labelled value axis. With `onSelect`, a tap anywhere in a column
+ * picks it, and a screen reader steps through them.
+ */
+export function BarChart({
+  points,
+  accessibilityLabel,
+  onSelect,
+}: {
+  points: BarPoint[]
+  accessibilityLabel: string
+  onSelect?: (key: string) => void
+}) {
   const [width, setWidth] = useState(0)
   const { fontScale } = useWindowDimensions()
   const fontSize = 12 * fontScale
@@ -27,15 +40,30 @@ export function BarChart({ points, accessibilityLabel }: { points: BarPoint[]; a
   const plot = Math.max(0, width - left - 8)
   const column = plot / Math.max(1, points.length)
   const y = (v: number) => (116 - (v / axis.domain[1]) * 104) * fontScale
+  const at = points.findIndex((p) => p.current)
+  const say = (p: BarPoint) => p.said ?? String(p.value)
+  const pick = (i: number) => {
+    const point = points[Math.max(0, Math.min(points.length - 1, i))]
+    if (point) onSelect?.(point.key)
+  }
   const every = Math.max(1, Math.ceil(points.length / Math.max(1, Math.floor(plot / (fontSize * 6)))))
   return (
-    <View
+    <Pressable
+      disabled={!onSelect}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      onPress={(e) => pick(Math.floor((e.nativeEvent.locationX - left) / column))}
       accessible
-      accessibilityRole="image"
-      accessibilityLabel={`${accessibilityLabel}: ${points.map((p) => `${p.label}, ${p.value}`).join('; ')}`}
+      accessibilityRole={onSelect ? 'adjustable' : 'image'}
+      accessibilityLabel={
+        onSelect
+          ? accessibilityLabel
+          : `${accessibilityLabel}: ${points.map((p) => `${p.label}, ${say(p)}`).join('; ')}`
+      }
+      accessibilityValue={onSelect && points[at] ? { text: `${points[at].label}, ${say(points[at])}` } : undefined}
+      accessibilityActions={onSelect ? [{ name: 'increment' }, { name: 'decrement' }] : undefined}
+      onAccessibilityAction={(e) => pick(at + (e.nativeEvent.actionName === 'increment' ? 1 : -1))}
     >
-      <Svg width={width} height={144 * fontScale}>
+      <Svg width={width} height={144 * fontScale} pointerEvents="none">
         {axis.ticks.map((tick, i) => (
           <TokenText
             key={tick}
@@ -85,6 +113,6 @@ export function BarChart({ points, accessibilityLabel }: { points: BarPoint[]; a
             </TokenText>
           ))}
       </Svg>
-    </View>
+    </Pressable>
   )
 }

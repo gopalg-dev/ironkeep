@@ -13,6 +13,7 @@ import { autoSnapshot } from '@/features/data/files'
 import { MigrationFailedScreen } from '@/features/data/migration-failed-screen'
 import { ExerciseListProvider } from '@/features/library/exercise-list'
 import { useSessionNotifications } from '@/features/workout/session-notifications'
+import { SessionReview } from '@/features/workout/session-review'
 import { followPhone, restoreLook } from '@/theme/look'
 import { useNavTheme } from '@/theme/nav-theme'
 import { useThemeScheme } from '@/theme/use-theme-scheme'
@@ -99,9 +100,11 @@ function Gate({ onRetry }: { onRetry: () => void }) {
               <Stack.Screen name="share" options={sheet} />
               <Stack.Screen name="steps" options={sheet} />
               <Stack.Screen name="split" options={sheet} />
+              <Stack.Screen name="muscle-history" options={sheet} />
               <Stack.Screen name="session-editor" options={sheet} />
               <Stack.Screen name="past-day" options={sheet} />
             </Stack>
+            <SessionReview />
           </ExerciseListProvider>
         )}
       </TextClassContext.Provider>

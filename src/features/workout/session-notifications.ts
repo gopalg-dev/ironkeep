@@ -54,6 +54,11 @@ export function useSessionNotifications(ready: boolean): void {
   }, [ready])
 }
 
+const sessionScreens = new Set<() => void>()
+export function refreshSessionScreens() {
+  for (const refresh of sessionScreens) refresh()
+}
+
 /** Native SQLite writes do not emit expo-sqlite events; reload mounted screens on a native tap/resume. */
 export function useNativeSessionChanges(reload: () => undefined | (() => void)): void {
   useEffect(() => {
@@ -62,6 +67,7 @@ export function useNativeSessionChanges(reload: () => undefined | (() => void)):
       clean?.()
       clean = reload()
     }
+    sessionScreens.add(trigger)
     const native = sessionNotification?.addListener('onSessionChanged', trigger)
     const state = AppState.addEventListener('change', (next) => {
       if (next === 'active') trigger()
@@ -69,6 +75,7 @@ export function useNativeSessionChanges(reload: () => undefined | (() => void)):
     return () => {
       native?.remove()
       state.remove()
+      sessionScreens.delete(trigger)
       clean?.()
     }
   }, [reload])

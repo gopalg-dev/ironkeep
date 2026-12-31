@@ -2327,6 +2327,66 @@
     "images": ["Pull_Through/0.jpg", "Pull_Through/1.jpg"]
   },
   {
+    "id": "adductor-machine",
+    "name": "Adductor Machine",
+    "muscle": "hamstrings",
+    "muscles": ["adductors", "glutes", "hamstrings"],
+    "equipment": "machine",
+    "loadType": "weight",
+    "sets": 3,
+    "repMin": 12,
+    "repMax": 15,
+    "level": "beginner",
+    "cues": [
+      "To begin, sit down on the adductor machine and select a weight you are comfortable with. When your legs are positioned properly on the leg pads of the machine, grip the handles on each side. Your entire upper body (from the waist up) should be stationary. This is the starting position.",
+      "Slowly press against the machine with your legs to move them towards each other while exhaling.",
+      "Feel the contraction for a second and begin to move your legs back to the starting position while breathing in. Note: Remember to keep your upper body stationary and avoid fast jerking motions in order to prevent any injuries from occurring.",
+      "Repeat for the recommended amount of repetitions."
+    ],
+    "images": ["Thigh_Adductor/0.jpg", "Thigh_Adductor/1.jpg"]
+  },
+  {
+    "id": "cable-hip-adduction",
+    "name": "Cable Hip Adduction",
+    "muscle": "hamstrings",
+    "muscles": ["adductors"],
+    "equipment": "cable",
+    "loadType": "weight",
+    "sets": 3,
+    "repMin": 12,
+    "repMax": 15,
+    "level": "beginner",
+    "cues": [
+      "Stand in front of a low pulley facing forward with one leg next to the pulley and the other one away.",
+      "Attach the ankle cuff to the cable and also to the ankle of the leg that is next to the pulley.",
+      "Now step out and away from the stack with a wide stance and grasp the bar of the pulley system.",
+      "Stand on the foot that does not have the ankle cuff (the far foot) and allow the leg with the cuff to be pulled towards the low pulley. This will be your starting position.",
+      "Move the cuffed leg across the front of the standing leg by drawing it toward the body's midline with the inner thigh muscles. Breathe out during this movement.",
+      "Slowly return to the starting position as you breathe in.",
+      "Repeat for the recommended amount of repetitions and then repeat the same movement with the opposite leg."
+    ],
+    "images": ["Cable_Hip_Adduction/0.jpg", "Cable_Hip_Adduction/1.jpg"]
+  },
+  {
+    "id": "abductor-machine",
+    "name": "Abductor Machine",
+    "muscle": "hamstrings",
+    "muscles": ["glutes", "abductors"],
+    "equipment": "machine",
+    "loadType": "weight",
+    "sets": 3,
+    "repMin": 12,
+    "repMax": 15,
+    "level": "beginner",
+    "cues": [
+      "To begin, sit down on the abductor machine and select a weight you are comfortable with. When your legs are positioned properly, grip the handles on each side. Your entire upper body (from the waist up) should be stationary. This is the starting position.",
+      "Slowly press against the machine with your legs to move them away from each other while exhaling.",
+      "Feel the contraction for a second and begin to move your legs back to the starting position while breathing in. Note: Remember to keep your upper body stationary to prevent any injuries from occurring.",
+      "Repeat for the recommended amount of repetitions."
+    ],
+    "images": ["Thigh_Abductor/0.jpg", "Thigh_Abductor/1.jpg"]
+  },
+  {
     "id": "standing-calf-raise",
     "name": "Standing Calf Raise",
     "muscle": "calves",

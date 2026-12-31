@@ -1,0 +1,34 @@
+appId: ${APP_ID}
+name: Inspect Body chart points before editing
+# Disposable emulator with two recent weigh-ins and arm measurements.
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Stats"
+    timeout: 120000
+- tapOn:
+    point: "62%,93%"
+- scrollUntilVisible:
+    element: "Body"
+    direction: UP
+    timeout: 30000
+- tapOn: "Body"
+- assertVisible: "Edit bodyweight, .*"
+- tapOn: "Bodyweight, .*"
+- assertNotVisible: "Save changes"
+- takeScreenshot: "${OUT}-weight"
+- tapOn: "Edit bodyweight, .*"
+- assertVisible: "Save changes"
+- assertVisible: "Remove weigh-in"
+- tapOn: "Cancel"
+- scrollUntilVisible:
+    element: "Edit measurements, .*"
+    direction: DOWN
+- tapOn: "(Arm|Chest|Waist):.*"
+- assertNotVisible: "Save changes"
+- takeScreenshot: "${OUT}-tape"
+- tapOn: "Edit measurements, .*"
+- assertVisible: "Save changes"
+- assertVisible: "Remove measurement"
+- tapOn: "Cancel"

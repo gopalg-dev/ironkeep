@@ -59,10 +59,15 @@ export function startOfWeek(d: Date): Date {
 /** A workout that was finished: done, and stamped with the time it ended. */
 export type FinishedWorkout = Workout & { finishedAt: string }
 
+/** A session cut to what a best is judged by: when it was, and each lift's sets. */
+export type ScoredSession = Pick<Workout, 'id' | 'startedAt' | 'finishedAt' | 'status' | 'bodyweight'> & {
+  entries: Pick<WorkoutEntry, 'exerciseId' | 'loadType' | 'sets'>[]
+}
+
 /** The finished workouts, oldest first. The type carries the finish time, so callers need no assertion. */
-export function finished(ws: Workout[]): FinishedWorkout[] {
+export function finished<T extends Pick<Workout, 'status' | 'finishedAt'>>(ws: T[]): (T & { finishedAt: string })[] {
   return ws
-    .filter((w): w is FinishedWorkout => w.status === 'done' && Boolean(w.finishedAt))
+    .filter((w): w is T & { finishedAt: string } => w.status === 'done' && Boolean(w.finishedAt))
     .sort((a, b) => new Date(a.finishedAt).getTime() - new Date(b.finishedAt).getTime())
 }
 
@@ -71,7 +76,7 @@ function inRange(iso: string, start: Date, end: Date): boolean {
   return t >= start.getTime() && t < end.getTime()
 }
 
-export function effectiveSets(entry: WorkoutEntry): LoggedSet[] {
+export function effectiveSets(entry: Pick<WorkoutEntry, 'sets'>): LoggedSet[] {
   return entry.sets.filter((s) => s.done && ((s.reps ?? 0) > 0 || (s.seconds ?? 0) > 0))
 }
 
@@ -79,22 +84,27 @@ export function effectiveSets(entry: WorkoutEntry): LoggedSet[] {
  * Gives each session the weigh-in in force at the time: the latest on or before it, else the first
  * after it. Sessions keep no bodyweight of their own, so a weigh-in logged late still counts.
  */
-export function attachBodyweight(ws: Workout[], logs: BodyweightLog[]): Workout[] {
-  if (logs.length === 0) return ws
-  const sorted = [...logs].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+export function attachBodyweight<T extends Pick<Workout, 'startedAt' | 'finishedAt' | 'bodyweight'>>(
+  ws: T[],
+  logs: Pick<BodyweightLog, 'date' | 'weight'>[],
+): T[] {
+  if (logs.length === 0 || ws.length === 0) return ws
+  const sorted = logs.map((l) => ({ at: Date.parse(l.date), weight: l.weight })).sort((a, b) => a.at - b.at)
   return ws.map((w) => {
-    const at = new Date(w.finishedAt ?? w.startedAt).getTime()
-    let before: BodyweightLog | undefined
-    for (const l of sorted) {
-      if (new Date(l.date).getTime() <= at) before = l
-      else break
+    const at = Date.parse(w.finishedAt ?? w.startedAt)
+    // Find the first later weigh-in. Stable sorting keeps the last equal-time log in force.
+    let low = 0
+    let high = sorted.length
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2)
+      if (sorted[mid].at <= at) low = mid + 1
+      else high = mid
     }
-    const bodyweight = (before ?? sorted[0]).weight
-    return { ...w, bodyweight }
+    return { ...w, bodyweight: sorted[Math.max(0, low - 1)].weight }
   })
 }
 
-export function bestSet(entry: WorkoutEntry): LoggedSet | undefined {
+export function bestSet(entry: Pick<WorkoutEntry, 'loadType' | 'sets'>): LoggedSet | undefined {
   let best: LoggedSet | undefined
   let bestScore = 0
   for (const s of effectiveSets(entry)) {
@@ -109,7 +119,7 @@ export function bestSet(entry: WorkoutEntry): LoggedSet | undefined {
 
 // ---- consistency ----
 
-export function sessionsInWeek(ws: Workout[], now: Date): number {
+export function sessionsInWeek(ws: Pick<Workout, 'status' | 'finishedAt'>[], now: Date): number {
   const start = startOfWeek(now)
   const end = addDays(start, 7)
   return finished(ws).filter((w) => inRange(w.finishedAt, start, end)).length
@@ -324,6 +334,21 @@ export function weekTotals(ws: Workout[], at: Date): WeekTotals {
   return totalsBetween(ws, start, addDays(start, 7))
 }
 
+export interface WeekPoint extends WeekTotals {
+  /** Monday of the week, local, YYYY-MM-DD. */
+  week: string
+  sessions: number
+}
+
+/** Each of the `count` weeks up to the one that holds `at`, oldest first. A week with no session reads zero. */
+export function weeklyTotals(ws: Workout[], at: Date, count: number): WeekPoint[] {
+  const last = startOfWeek(at)
+  return Array.from({ length: count }, (_, i) => {
+    const start = addDays(last, -7 * (count - 1 - i))
+    return { week: dayKey(start), sessions: sessionsInWeek(ws, start), ...weekTotals(ws, start) }
+  })
+}
+
 /** Totals over sessions finished from `start` up to, not including, `end`. */
 export function totalsBetween(ws: Workout[], start: Date, end: Date): WeekTotals {
   const out: WeekTotals = { sets: 0, lifted: 0, minutes: 0 }
@@ -353,7 +378,7 @@ export interface PR {
 }
 
 /** Each exercise's best score over the sessions given: what a later set must beat to be a new best. */
-export function allTimeBests(ws: Workout[]): Record<string, number> {
+export function allTimeBests(ws: ScoredSession[]): Record<string, number> {
   const out: Record<string, number> = {}
   for (const w of finished(ws)) {
     for (const e of w.entries) {
@@ -416,8 +441,8 @@ export interface BodyweightTrend {
   latest?: number
   latestDate?: string
   weekAvg?: number
-  prevWeekAvg?: number
-  changePct?: number
+  /** How fast the scale has moved lately; undefined with too few weigh-ins to say. */
+  pace?: { perWeek: number; pct: number }
 }
 
 function avg(xs: number[]): number | undefined {
@@ -430,22 +455,36 @@ export function averageWeight(logs: BodyweightLog[], start: Date, end: Date): nu
   return avg(logs.filter((l) => inRange(l.date, start, end)).map((l) => l.weight))
 }
 
+/** The days the pace is read over: long enough that one heavy or light morning does not decide it. */
+const PACE_DAYS = 28
+/** The fewest weigh-ins, and the fewest days between the first and the last, that make a pace. */
+const PACE_LOGS = 3
+const PACE_SPAN = 14
+
+/** The straight line through the last four weeks of weigh-ins: units a week, and percent of bodyweight a week. */
+function bodyweightPace(logs: BodyweightLog[], now: Date): BodyweightTrend['pace'] {
+  const since = addDays(now, -PACE_DAYS).getTime()
+  const points = logs
+    .map((l) => ({ day: new Date(l.date).getTime() / 86_400_000, weight: l.weight }))
+    .filter((p) => p.day * 86_400_000 >= since)
+  const days = points.map((p) => p.day)
+  const day = avg(days)
+  const weight = avg(points.map((p) => p.weight))
+  if (points.length < PACE_LOGS || day === undefined || !weight) return undefined
+  if (Math.max(...days) - Math.min(...days) < PACE_SPAN) return undefined
+  const spread = points.reduce((n, p) => n + (p.day - day) ** 2, 0)
+  const perWeek = (points.reduce((n, p) => n + (p.day - day) * (p.weight - weight), 0) / spread) * 7
+  return { perWeek, pct: (perWeek / weight) * 100 }
+}
+
 export function bodyweightTrend(logs: BodyweightLog[], now: Date): BodyweightTrend {
   const sorted = [...logs].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
   const latest = sorted.at(-1)
-  const weekAgo = addDays(now, -7)
-  const weekAvg = averageWeight(sorted, weekAgo, addDays(now, 1))
-  const prevWeekAvg = averageWeight(sorted, addDays(now, -14), weekAgo)
-  const changePct =
-    weekAvg !== undefined && prevWeekAvg !== undefined && prevWeekAvg > 0
-      ? ((weekAvg - prevWeekAvg) / prevWeekAvg) * 100
-      : undefined
   return {
     latest: latest?.weight,
     latestDate: latest?.date,
-    weekAvg,
-    prevWeekAvg,
-    changePct,
+    weekAvg: averageWeight(sorted, addDays(now, -7), addDays(now, 1)),
+    pace: bodyweightPace(sorted, now),
   }
 }
 

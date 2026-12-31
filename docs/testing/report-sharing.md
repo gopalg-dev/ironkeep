@@ -25,7 +25,7 @@ bodyweight privacy and the highlight options.
 
 ## Android regression
 
-Use a disposable emulator. Restore `.maestro/fixtures/report-sharing.json` using
+Use a disposable emulator. Restore `.maestro/fixtures/report-sharing.zip` using
 the app's backup import. This replaces its data with synthetic workouts and
 weigh-ins, so do not restore it on a personal device. The fixture's report dates
 are October 12, 2026 (week) and September 2026 (month); the verification clock was

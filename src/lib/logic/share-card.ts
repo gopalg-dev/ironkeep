@@ -140,8 +140,8 @@ export function shareCardContent(
   return card
 }
 
-/** "plates-week-2026-10-05.png" or "plates-month-2026-09.png". */
+/** "ironkeep-week-2026-10-05.png" or "ironkeep-month-2026-09.png". */
 export function shareCardFileName(period: Period): string {
   const key = dayKey(period.start)
-  return `plates-${period.kind}-${period.kind === 'week' ? key : key.slice(0, 7)}.png`
+  return `ironkeep-${period.kind}-${period.kind === 'week' ? key : key.slice(0, 7)}.png`
 }

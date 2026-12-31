@@ -8,6 +8,9 @@ const curl = { repMin: 10, repMax: 12, muscle: 'biceps', loadType: 'weight' } as
 const pullups = { repMin: 6, repMax: 12, muscle: 'back', loadType: 'bodyweight' } as const
 const plank = { repMin: 30, repMax: 45, muscle: 'abs', loadType: 'time' } as const
 
+/** The hint and prefill go by order alone; what the dates are for is in bests.test.ts. */
+const at = '2026-10-01T10:00:00.000Z'
+
 function entry(sets: LoggedSet[]): WorkoutEntry {
   return { exerciseId: 'x', name: 'x', muscle: 'chest', loadType: 'weight', repMin: 5, repMax: 8, sets }
 }
@@ -19,7 +22,7 @@ function session(
   effort?: number,
   range: Pick<WorkoutEntry, 'repMin' | 'repMax'> = bench,
 ): PastEntry {
-  return { entry: { ...entry(reps.map((r) => ({ weight, reps: r, done: true }))), ...range }, effort }
+  return { entry: { ...entry(reps.map((r) => ({ weight, reps: r, done: true }))), ...range }, at, effort }
 }
 
 describe('liftStart, weight lifts', () => {
@@ -64,6 +67,7 @@ describe('liftStart, weight lifts', () => {
     expect(s.hint).toBe('Last time 60 kg × 8, 7, 6.')
     // A pyramid keeps each rung.
     const pyramid: PastEntry = {
+      at,
       entry: entry([
         { weight: 40, reps: 12, done: true },
         { weight: 50, reps: 10, done: true },
@@ -125,6 +129,9 @@ describe('liftStart, weight lifts', () => {
     // The history reads six sessions back: six or more reads "6+".
     const six = Array.from({ length: 6 }, () => session(60, [7, 6, 6]))
     expect(liftStart(bench, 3, six, 'kg').hint).toBe('Last time 60 kg × 7, 6, 6. Same weight for 6+ sessions.')
+    // The whole history comes in for the bests; the facts still read the newest six.
+    const nine = [...six, session(60, [5, 5, 5]), session(60, [5, 5, 5]), session(60, [5, 5, 5])]
+    expect(liftStart(bench, 3, nine, 'kg').hint).toBe('Last time 60 kg × 7, 6, 6. Same weight for 6+ sessions.')
   })
 
   it('says when the last session was rated too much', () => {
@@ -134,7 +141,7 @@ describe('liftStart, weight lifts', () => {
   })
 
   it('treats a session with nothing ticked like no history', () => {
-    const past: PastEntry = { entry: entry([{ weight: 60, reps: 8, done: false }]) }
+    const past: PastEntry = { at, entry: entry([{ weight: 60, reps: 8, done: false }]) }
     expect(liftStart(bench, 3, [past], 'kg').hint).toBeUndefined()
   })
 
@@ -148,6 +155,7 @@ describe('liftStart, weight lifts', () => {
 
 describe('liftStart, bodyweight and timed work', () => {
   const bw = (reps: number[]): PastEntry => ({
+    at,
     entry: { ...entry(reps.map((r) => ({ reps: r, done: true }))), ...pullups },
   })
 
@@ -170,6 +178,7 @@ describe('liftStart, bodyweight and timed work', () => {
 
   it('repeats a hold in seconds', () => {
     const hold: PastEntry = {
+      at,
       entry: { ...entry([45, 45].map((seconds) => ({ seconds, done: true }))), ...plank },
     }
     const s = liftStart(plank, 2, [hold], 'kg')

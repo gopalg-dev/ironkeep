@@ -38,3 +38,26 @@ export function setPaused(w: Pause, paused: boolean, now: Date): Pause {
   const spent = Math.max(0, now.getTime() - new Date(w.pausedAt).getTime())
   return { pausedMs: (w.pausedMs ?? 0) + spent }
 }
+
+export const REVIEW_AFTER = 6 * 60 * 60 * 1000
+
+/** Subtract just the part of each pause before a corrected finish. Older sessions have only a total. */
+export function finishTiming(w: Timed, end: number, now: number, pauses: [number, number][] = []) {
+  const start = Date.parse(w.startedAt)
+  if (!Number.isFinite(end) || end < start || end > now)
+    throw new Error('Finish time must be between the start and now.')
+  let paused = w.pausedMs ?? 0
+  for (const [from, to] of pauses) {
+    if (from >= start && to >= from && to <= now) paused -= Math.max(0, to - Math.max(from, end))
+  }
+  if (w.pausedAt) paused += Math.max(0, end - Date.parse(w.pausedAt))
+  return { finishedAt: new Date(end).toISOString(), pausedMs: Math.min(end - start, Math.max(0, paused)) }
+}
+
+/** Preserve the finish instant used for the calendar, reports and lift history. */
+export function startForDuration(w: Timed, minutes: number) {
+  if (!w.finishedAt || !Number.isSafeInteger(minutes) || minutes < 0) throw new Error('Invalid duration')
+  const start = new Date(Date.parse(w.finishedAt) - minutes * 60_000 - (w.pausedMs ?? 0))
+  if (!Number.isFinite(start.getTime()) || start.getUTCFullYear() < 1) throw new Error('Invalid duration')
+  return start.toISOString()
+}

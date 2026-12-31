@@ -22,11 +22,11 @@ const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 // The name: 'Pick session', the user's pick over 'Pick a day' (a calendar) and 'Other days', 2026-10-21.
 export function PickDayScreen() {
   const router = useRouter()
-  const [data, setData] = useState<repo.TodayData | null>(null)
+  const [data, setData] = useState<repo.PickDayData | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     let live = true
-    repo.getTodayData().then((d) => {
+    repo.getPickDayData().then((d) => {
       if (live) setData(d)
     })
     return () => {
