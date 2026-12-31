@@ -1,73 +1,52 @@
 # Ironkeep
 
-A personal gym logbook for Android, built for a phone between sets: see the next session, log a set
-in two taps, and read stats drawn only from what you logged. Your data stays on the phone. No account,
-no internet, no ads.
+A gym logbook for Android that works with no internet and no account. Everything you log stays on your phone.
 
-Ironkeep is the offline port of a web logbook (Plates). It keeps the same training logic and adds a
-local database, backups and restore, so the whole record lives on your device.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/screens-dark.webp">
+  <img src="docs/readme/screens-light.webp" alt="Four phone screens: today's session, logging a set, the plan and lifts by trend">
+</picture>
 
-## What it does
+Ironkeep is the offline version of Plates, my web logbook. It remembers your numbers and shows how each lift is
+moving. What to do about it is up to you, so there are no reminders to train and no guilt about a missed week.
 
-- **Today** — the next session, each lift with last time's sets, and a two-tap set logger with a rest
-  timer. A focus (Zen) mode shows one set at a time.
-- **Plan** — your split and its days, lifts reordered by drag, swap or edit a lift, or import a plan
-  from a spreadsheet.
-- **Stats** — lifts by trend with a weekly chart, a month calendar of sessions, and bodyweight and
-  tape logs. Fix or add a past session from the calendar.
-- **Report** — a week or month at a glance, with a share card.
-- **Library** — every exercise with pictures and cues.
-- **Your data** — export and import (backup zip, Excel, CSV), email a backup, save to a folder, automatic
-  snapshots, and restore. A backup is the whole database, so moving to a new phone is one restore.
+The release build doesn't ask Android for internet access, so the app can't send your log anywhere by itself.
 
-It never pushes you. No streak guilt, no "sessions left", no "do it now". It shows the facts and
-leaves every decision to you.
+## What's in it
 
-## Built with
-
-- [Expo](https://expo.dev) 58 and React Native 0.88 (new architecture), [Expo Router](https://docs.expo.dev/router/introduction/)
-- [Uniwind](https://www.uniwind.dev) + Tailwind 4 and [react-native-reusables](https://reactnativereusables.com) for the UI
-- [Drizzle ORM](https://orm.drizzle.team) over [expo-sqlite](https://docs.expo.dev/versions/latest/sdk/sqlite/) for local storage
-- Biome, TypeScript (strict), Jest, and [Maestro](https://maestro.dev) for end-to-end flows
-- Fonts: Barlow and Barlow Condensed (OFL). Exercise pictures and cues from
-  [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (Unlicense).
-
-## Status
-
-Pre-1.0 (`0.1.0`). The app is built and runs on-device; release hardening (keystore, store listing,
-CI) and a couple of native extras are still open. `CHECKLIST.md` holds the live status and the test
-counts.
+- **Today** has the next session, with last time's sets beside each lift. Zen mode shows one lift at a time.
+- **Plan** is your split. Drag lifts around, swap them, or import a plan from a spreadsheet.
+- **Stats** covers lifts, sessions, muscles, bodyweight and tape measurements.
+- **Report** sums up a week or a month, with a picture to share.
+- **Library** has 160 exercises with pictures and instructions.
+- **Your data** saves everything as one zip, so a new phone is one restore away. Excel and CSV work too.
 
 ## Run it
 
-Needs [Bun](https://bun.sh), the Android SDK, and a device or emulator.
+You need [Bun](https://bun.sh), the Android SDK, and a phone or emulator.
 
 ```sh
 bun install
-bun run start        # Metro, then open on a device with the dev client
+bun run android       # builds the dev app, installs it and starts Metro
 ```
 
-A release APK is built per ABI:
+After that, `bun run start` is enough. To build release APKs:
 
 ```sh
 bunx expo prebuild --platform android --no-install
 cd android && ./gradlew assembleRelease
-bun run release:check   # checks the release APK (no INTERNET permission, size)
 ```
 
-Before any change is called done, the check must be clean:
+`bun run check` runs Expo Doctor, TypeScript, Biome and the colour checks. `bun run test` runs the unit tests.
 
-```sh
-bun run check           # Expo Doctor + TypeScript + Biome + colour/contrast checks
-bun run test            # Jest unit suites
-```
+## Built with
 
-## Docs
+[Expo](https://expo.dev) 58 and React Native 0.88, [Uniwind](https://www.uniwind.dev) with
+[react-native-reusables](https://reactnativereusables.com), and [Drizzle](https://orm.drizzle.team) on SQLite.
 
-The project is documented in `docs/` (start with `docs/README.md`): the requirements, the design
-brief, the research behind each choice, the engineering standards, and the decisions log. The design
-of every screen lives on a canvas kept in sync with the code.
+The notes behind the design and code are in [docs](docs/README.md). Exercise pictures and instructions come from
+[free-exercise-db](https://github.com/yuhonas/free-exercise-db), and the font is Barlow.
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE). Currently at version 0.1.0.
