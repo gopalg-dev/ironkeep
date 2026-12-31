@@ -540,6 +540,5 @@ put more labels on a narrow chart than on a wide one, and they touched at 360 dp
 
 2026-12-31: Expo packages moved to the patches SDK 58 expects (`expo-doctor` fails without them). A patch file is tied to
 one exact version: `bun add` left the `@expo/ui` one out without a word when the version moved, so it is renamed with
-each bump (now `58.2.1`). Open: the patch's Kotlin half is not in the built app. Expo links `@expo/ui` as a prebuilt
-library, and nothing sets `buildFromSource` for it; `askOnBackPress` is absent from the release APK's dex and from the
-debug build on the Pixel 6a.
+each bump (now `58.2.1`). The patch's Kotlin half was never in a built app: Expo links `@expo/ui` as a prebuilt library.
+`expo.autolinking.android.buildFromSource` in `package.json` now has `expo-ui` compiled from its patched source.

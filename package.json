@@ -80,6 +80,15 @@
       "<rootDir>/src/**/*.test.tsx"
     ]
   },
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": [
+          "expo-ui"
+        ]
+      }
+    }
+  },
   "patchedDependencies": {
     "react-native-view-shot@6.1.1": "patches/react-native-view-shot@6.1.1.patch",
     "@expo/ui@58.2.1": "patches/@expo%2Fui@58.2.1.patch"
