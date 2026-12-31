@@ -1,6 +1,6 @@
 appId: app.ironkeep.debug
 name: Back leaves the app after first setup
-# Fresh emulator. Set RESTORE to yes with report-sharing.json in Downloads for the restore path.
+# Fresh emulator. Set RESTORE to yes with report-sharing.zip in Downloads for the restore path.
 ---
 - launchApp:
     stopApp: false
@@ -15,14 +15,14 @@ name: Back leaves the app after first setup
       - tapOn: "Pick a file"
       - runFlow:
           when:
-            notVisible: "report-sharing.json"
+            notVisible: "report-sharing.zip"
           commands:
             - tapOn: "Show roots"
             - tapOn: "Downloads"
       - extendedWaitUntil:
-          visible: "report-sharing.json"
+          visible: "report-sharing.zip"
           timeout: 15000
-      - tapOn: "report-sharing.json"
+      - tapOn: "report-sharing.zip"
       - tapOn: "Restore this backup"
 - runFlow:
     when:

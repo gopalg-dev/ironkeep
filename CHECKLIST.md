@@ -11,6 +11,12 @@ release/device coverage are separate items; a partial parent stays open when onl
 
 ## December 2026 follow-up
 
+- [~] Muscle history uses the plan colours and opens once after loading. Find exercises shows direct and indirect coverage, with a library selection leading to the existing plan editor. Local designs updated, shared publication pending.
+  - [x] Verified cancelling, adding to the chosen day and preventing a duplicate with `.maestro/muscle-plan.yaml` on the disposable emulator.
+
+- [~] Stats → Sessions muscle activity. Rolling 7, 30 and 90 day views end on the chosen calendar date. Plan compares direct sets since Monday with planned sets using the same muscle assignments as search and history. Solid fills mark direct sets and stripes mark indirect work only. Local Sessions and muscle history boards updated. Shared canvas publication pending.
+  - [x] Verified the body map and drawer at 360 and 412 dp in light and dark. `.maestro/muscle-activity.yaml` passed for range totals, rapid taps, lift history, logged days, session editing navigation and indirect sets. Test data is in `.maestro/fixtures/muscle-activity.sql`.
+
 - [~] Stats chart inspection and editing, lift disclosure arrows, session recovery and duration edits. Updated local boards and captures. Shared canvas publication pending.
   - [~] Verify Body and recovery flows, repeated calendar taps and first-run Back navigation on Android. Run the full light and dark device matrix before closing.
 
@@ -177,6 +183,7 @@ and a Pixel 6a pass.
 - [x] Import: Tracker xlsx, with preview (noon stamp) 2026-10-22 (`trackerToWorkouts`; the day's kind guessed from the sheet name)
 - [x] Import: web `everything.json` (schema version 0) 2026-10-22 (`backupFromJson` turns it into the envelope; the zip itself is not read, the user picks the JSON inside it)
 - [x] Automatic snapshots (7 days, keep 8, mirror to folder), "Last backup" line, restore list 2026-10-22: `autoSnapshot` at launch once the data is open, `/data/snapshots` lists them with Share and Restore (a snapshot of today first) and Write a snapshot now
+- [ ] 2026-12-31: the backup is a zip everywhere (share, email, folder, snapshots, import), the JSON file no longer read; unit tests in `src/lib/backup-zip.test.ts` and `read-file.test.ts`. Open: share, snapshot and restore on the phone
 - [x] Restore from a file on first launch 2026-10-22: setup's Restore from a file opens `/restore`, which picks a file and hands it to the preview; a restore lands on Today
 - [x] Delete all data (typed phrase, export inside the dialog) 2026-10-22: the dialog on Your data, Share a backup first inside it, the button live only on the typed phrase; `startFresh` and back to setup
 - [x] Migration-failed screen with raw DB export 2026-10-22: `MigrationFailedScreen` in the root layout (Try again mounts the database gate afresh; Share the database file hands `SQLite/ironkeep.db` to the share sheet). No Report the problem: offline, there is nowhere to report to; the board lost the button too
@@ -280,3 +287,17 @@ and a Pixel 6a pass.
   pending. Canvas boards published (Workout, DarkWorkout, ZenB, ZenBAfter, ZenTen, Settings, DataDeleteAll,
   DataReplace); `docs/design/screens/` not yet refreshed.
 - [x] Canvas published and `docs/design/screens/` refreshed.
+- [x] Restore by parts and unit conversion (`docs/decisions.md` 2026-12-31, `check` and tests clean): four ticks on the
+  restore preview, kg and lb converted both ways, unit read from Excel and CSV headers; the Units setting converts all logs. The
+  backup preview with its four ticks seen on the Pixel 6a, and a full restore: a session
+  under way was replaced, 59 sessions back, a recovery snapshot kept. The switch to lb and back
+  to kg seen there: lifts, bodyweight, tape and steps converted, and the values looked at came back the same.
+- [ ] Bests, weeks and pace from the web (`docs/decisions.md` 2026-12-31, `check` and tests clean). Seen on the
+  Pixel 6a in dark, and the card and Sessions in light. Canvas and
+  `docs/design/screens/` refreshed. Zen seen on the Pixel 6a in dark. The pace line and
+  360 dp (Lifts, Sessions, Body, workout, Zen) seen there in dark; date labels no longer touch at 360 dp. Maestro
+  `body-edit` and `workout-actions` passed. Pending: the other Maestro flows (`training-goal` stops at the exercise
+  editor, whose drawer shows the test tool nothing inside it).
+- [ ] Your data: Download beside share, one Spreadsheet row (`docs/decisions.md` 2026-12-31, `check` and tests clean).
+  Backup download and its import preview seen on the Pixel 6a in dark. The three
+  Spreadsheet files saved and read back (1,095 sets), and 360 dp seen in dark. Pending: light.

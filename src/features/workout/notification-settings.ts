@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { getPref, setPref } from '@/db/backup'
+import { getPref, setPref } from '@/db/prefs'
 import { sessionNotification } from '../../../modules/session-notification'
 import { requestNotificationPermission } from './notification-permission'
 

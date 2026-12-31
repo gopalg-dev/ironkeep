@@ -1,6 +1,6 @@
-import { Pressable } from 'react-native'
+import { Pressable, View } from 'react-native'
 
-import { BODY } from '@/components/typography'
+import { BODY, NUMBER, SECONDARY } from '@/components/typography'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Text } from '@/components/ui/text'
 import { useRipple } from '@/components/use-ripple'
@@ -11,18 +11,25 @@ export function CheckOption({
   checked,
   onChange,
   label,
+  about,
+  disabled = false,
   className,
 }: {
   checked: boolean
   onChange: (checked: boolean) => void
   label: string
+  /** A quieter line under the words. */
+  about?: string
+  disabled?: boolean
   className?: string
 }) {
   const ripple = useRipple()
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
+      accessibilityLabel={about ? `${label}, ${about}` : label}
+      accessibilityState={{ checked, disabled }}
+      disabled={disabled}
       onPress={() => onChange(!checked)}
       android_ripple={ripple}
       // The line has no fill; its rounded clip only shapes the ripple.
@@ -30,6 +37,7 @@ export function CheckOption({
     >
       <Checkbox
         checked={checked}
+        disabled={disabled}
         onCheckedChange={onChange}
         // A square-ish box (6px corners), so it is not mistaken for a radio; its outline reads 3:1 unticked.
         className={cn('size-6 rounded-[6px] border-2 bg-transparent', checked ? 'border-foreground' : 'border-outline')}
@@ -37,7 +45,10 @@ export function CheckOption({
         indicatorClassName="bg-foreground"
         iconClassName="text-background"
       />
-      <Text className={BODY}>{label}</Text>
+      <View className="shrink">
+        <Text className={BODY}>{label}</Text>
+        {about ? <Text className={cn(SECONDARY, NUMBER)}>{about}</Text> : null}
+      </View>
     </Pressable>
   )
 }

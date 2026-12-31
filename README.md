@@ -17,7 +17,7 @@ local database, backups and restore, so the whole record lives on your device.
   tape logs. Fix or add a past session from the calendar.
 - **Report** — a week or month at a glance, with a share card.
 - **Library** — every exercise with pictures and cues.
-- **Your data** — export and import (JSON, Excel, CSV), email a backup, save to a folder, automatic
+- **Your data** — export and import (backup zip, Excel, CSV), email a backup, save to a folder, automatic
   snapshots, and restore. A backup is the whole database, so moving to a new phone is one restore.
 
 It never pushes you. No streak guilt, no "sessions left", no "do it now". It shows the facts and

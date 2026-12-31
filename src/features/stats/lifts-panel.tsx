@@ -5,7 +5,7 @@ import { ChipChoices, Chips } from '@/components/chip'
 import { DayIcon } from '@/components/day-icon'
 import { EmptyState } from '@/components/empty-state'
 import { Group, Row, RowBody, RowSub, RowTitle, RowValue } from '@/components/row'
-import { H2, SECONDARY } from '@/components/typography'
+import { H2 } from '@/components/typography'
 import { Text } from '@/components/ui/text'
 import type { StatsData } from '@/db/repo'
 import { shortDate } from '@/lib/format'
@@ -17,6 +17,8 @@ import { cn } from '@/lib/utils'
 import { LiftOverview } from './lift-overview'
 import { liftsFrom, trendsOf } from './stats-model'
 
+type LiftFilter = Trend | 'all' | 'below'
+
 /**
  * Lifts (canvas: Stats lifts): the lifts by trend, one picked, its best this week with the trend in
  * the day's colour, the weekly line, the last weeks as a table, and the recent bests.
@@ -27,11 +29,19 @@ export function LiftsPanel({ data }: { data: StatsData }) {
   const units = settings.units
   const lifts = liftsFrom(plan, workouts)
   const { byLift, counts } = trendsOf(lifts, now)
-  const [trend, setTrend] = useState<Trend | 'all'>('all')
-  const activeTrend = trend === 'all' || counts.has(trend) ? trend : 'all'
+  const [trend, setTrend] = useState<LiftFilter>('all')
+  // Lifts whose last session was under an earlier one, whatever their trend: a lift can climb and still be below.
+  const below = lifts.filter((l) => l.bests.length > 0)
+  const available = trend === 'all' || (trend === 'below' ? below.length > 0 : counts.has(trend))
+  const activeTrend = available ? trend : 'all'
   // Clear an unavailable selection permanently, including when a category returns later.
   if (activeTrend !== trend) setTrend(activeTrend)
-  const shown = activeTrend === 'all' ? lifts : lifts.filter((l) => byLift.get(l.key) === activeTrend)
+  const shown =
+    activeTrend === 'all'
+      ? lifts
+      : activeTrend === 'below'
+        ? below
+        : lifts.filter((l) => byLift.get(l.key) === activeTrend)
   const prs = recentPRs(workouts, now, 14, bestBefore)
   const typeOf = new Map(lifts.map((l) => [l.ex.id, l.ex.type]))
 
@@ -49,13 +59,14 @@ export function LiftsPanel({ data }: { data: StatsData }) {
               value: t,
               label: `${TREND_LABEL[t]} ${counts.get(t)}`,
             })),
+            ...(below.length > 0 ? [{ value: 'below' as const, label: `Below best ${below.length}` }] : []),
           ]}
           value={activeTrend}
           onChange={setTrend}
           accessibilityLabel="Trend"
         />
       </Chips>
-      <LiftOverview lifts={shown} trends={byLift} units={units} now={now} />
+      <LiftOverview lifts={shown} trends={byLift} units={units} now={now} showBests={activeTrend === 'below'} />
       {prs.length > 0 ? (
         <>
           <Text accessibilityRole="header" className={cn(H2, 'mt-8')}>
@@ -87,7 +98,7 @@ export function LiftsPanel({ data }: { data: StatsData }) {
           <Text accessibilityRole="header" className={cn(H2, 'mt-8')}>
             Recent bests
           </Text>
-          <Text className={cn(SECONDARY, 'mt-3')}>None in the last two weeks.</Text>
+          <EmptyState small illustration="bests" line="None in the last two weeks." />
         </>
       )}
     </View>

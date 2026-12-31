@@ -79,7 +79,8 @@ export function timeAxis(times: number[], start?: number, end?: number, count = 
       month += months
     }
   }
-  if (ticks.length < 2 && count < 64) return timeAxis(times, min, max, count * 2)
+  // One more at a time: a bigger jump would crowd the labels of a narrow chart.
+  if (ticks.length < 2 && count < 64) return timeAxis(times, min, max, count + 1)
   return { domain: [min, max], ticks }
 }
 

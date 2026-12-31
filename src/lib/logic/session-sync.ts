@@ -22,7 +22,7 @@ function fitted(entry: WorkoutEntry, ex: Exercise, trainingAge: TrainingAge, fre
   const sets: LoggedSet[] = Array.from({ length: count }, (_, i) => entry.sets[i] ?? { done: false })
   const source = fresh ?? entry
   const prefill: SetTarget[] | undefined = source.prefill && toLength(source.prefill, count)
-  const { hint: _hint, prefill: _prefill, rampOffer: _rampOffer, intent: _intent, ...kept } = entry
+  const { hint: _hint, prefill: _prefill, bests: _bests, rampOffer: _rampOffer, intent: _intent, ...kept } = entry
   return {
     ...kept,
     name: ex.name,
@@ -33,6 +33,7 @@ function fitted(entry: WorkoutEntry, ex: Exercise, trainingAge: TrainingAge, fre
     ...(ex.intent ? { intent: ex.intent } : {}),
     ...(prefill ? { prefill } : {}),
     ...(source.hint ? { hint: source.hint } : {}),
+    ...(source.bests ? { bests: source.bests } : {}),
     ...(ex.intent !== 'maintain' && source.rampOffer ? { rampOffer: source.rampOffer } : {}),
     sets,
   }

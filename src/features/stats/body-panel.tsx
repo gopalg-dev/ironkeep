@@ -28,6 +28,7 @@ import {
   bodyweightLine,
   latestTapes,
   lengthUnit,
+  paceLine,
   RANGE_LABEL,
   RANGES,
   type Range,
@@ -72,6 +73,7 @@ export function BodyPanel({
   const [range, setRange] = useState<Range>('12')
   const [tape, setTape] = useState<Tape>('arm')
   const trend = bodyweightTrend(bodyweights, now)
+  const pace = paceLine(trend, units, settings.goal)
   const weightLine = bodyweightLine(trend)
   const points = weighInsIn(bodyweights, range, now)
   const latest = latestTapes(measurements)
@@ -106,6 +108,7 @@ export function BodyPanel({
                 <Text className="ml-1 text-lg font-semibold text-muted-foreground">{units}</Text>
               </View>
             ) : null}
+            {pace ? <Text className={cn(SECONDARY, NUMBER, 'mt-2')}>{pace}</Text> : null}
             {weightLine ? <Text className={cn(SECONDARY, NUMBER, 'mt-2')}>{weightLine}</Text> : null}
           </View>
           <Button

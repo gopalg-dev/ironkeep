@@ -1,21 +1,16 @@
 import type { Family } from '@/components/day-icon'
+import { ACTIVITY_MUSCLES, type ActivityMuscle } from '@/lib/body-figures'
 import { shortDate, signed, timeOfDay, weekdayDate } from '@/lib/format'
 import { EFFORT_LABEL, type Effort } from '@/lib/logic/effort'
+import { paceNote } from '@/lib/logic/goal'
 import { type LiftData, liftsFrom, trendsOf } from '@/lib/logic/lift-groups'
 import { NUDGE_EVERY } from '@/lib/logic/nudges'
 import { activeMinutes } from '@/lib/logic/session-time'
-import {
-  type BodyweightTrend,
-  dayKey,
-  effectiveSets,
-  keyTime,
-  MUSCLE_LABEL,
-  MUSCLES,
-  startOfWeek,
-  type WeeklyPoint,
-} from '@/lib/logic/stats'
+import { type BodyweightTrend, dayKey, effectiveSets, keyTime, startOfWeek, type WeeklyPoint } from '@/lib/logic/stats'
 import { fmtWeight } from '@/lib/logic/units'
-import type { BodyweightLog, LoadType, MeasurementLog, Muscle, Units, Workout } from '@/lib/types'
+import type { BodyweightLog, Goal, LoadType, MeasurementLog, Units, Workout } from '@/lib/types'
+
+import { LABEL } from './muscle-activity'
 
 /*
  * What the Stats tabs show, worked out from the data. Pure, so it is tested without a screen. The
@@ -95,12 +90,14 @@ export function sessionLine(w: Workout): string {
   return parts.join(', ')
 }
 
-/** "2 weeks in a row, effort ok": the streak and the week's effort, whichever are known. */
+/** "2 weeks in a row, effort ok", or "Effort ok": the streak and the week's effort, whichever are known. */
 export function thisWeekLine(streak: number, effort: number | undefined): string {
   const parts: string[] = []
   if (streak > 0) parts.push(`${streak} ${streak === 1 ? 'week' : 'weeks'} in a row`)
   if (effort !== undefined)
-    parts.push(`effort ${EFFORT_LABEL[Math.min(4, Math.max(1, Math.round(effort))) as Effort].toLowerCase()}`)
+    parts.push(
+      `${parts.length > 0 ? 'effort' : 'Effort'} ${EFFORT_LABEL[Math.min(4, Math.max(1, Math.round(effort))) as Effort].toLowerCase()}`,
+    )
   return parts.join(', ')
 }
 
@@ -112,14 +109,17 @@ export function sessionSets(w: Workout): number {
 /** "9,420": a big total with thousands marked. */
 export const thousands = (n: number): string => Math.round(n).toLocaleString('en-US')
 
-/** "7-day average 73.2, down 0.3% on last week" (no advice: the number only). */
+/** "+0.31 kg a week over the last 4 weeks, +0.5%. In the usual lean-gain range." Where the pace is, never what to eat. */
+export function paceLine(t: BodyweightTrend, units: Units, goal: Goal | undefined): string | null {
+  if (!t.pace) return null
+  return `${signed(t.pace.perWeek, 2)} ${units} a week over the last 4 weeks, ${signed(t.pace.pct, 1)}%. ${paceNote(t.pace.pct, goal)}`
+}
+
+/** "7-day average 73.2" */
 export function bodyweightLine(t: BodyweightTrend): string | null {
   if (t.weekAvg === undefined) return null
-  const avg = `7-day average ${fmtWeight(t.weekAvg)}`
-  if (t.changePct === undefined) return avg
-  const pct = Math.abs(t.changePct).toFixed(1).replace(/\.0$/, '')
-  if (Number(pct) === 0) return `${avg}, level with last week`
-  return `${avg}, ${t.changePct > 0 ? 'up' : 'down'} ${pct}% on last week`
+  // One weigh-in in the week is its own average.
+  return t.weekAvg === t.latest ? null : `7-day average ${fmtWeight(t.weekAvg)}`
 }
 
 /** "Measured Oct 16. Next tape day Nov 13." or, once due, "Measured Oct 16. Tape day is due." */
@@ -174,38 +174,39 @@ export function latestTapes(logs: MeasurementLog[]): Partial<Record<Tape, number
 export const lengthUnit = (units: Units): 'cm' | 'in' => (units === 'kg' ? 'cm' : 'in')
 
 export interface HardSetRow {
-  muscle: Muscle
+  muscle: ActivityMuscle
   label: string
   done: number
   planned: number
 }
 
 /** The week's hard sets against the plan, the biggest plans first, muscles with nothing planned and nothing done left out. */
-export function hardSetRows(done: Record<Muscle, number>, planned: Record<Muscle, number>): HardSetRow[] {
-  return MUSCLES.map((m) => ({ muscle: m, label: MUSCLE_LABEL[m], done: done[m] ?? 0, planned: planned[m] ?? 0 }))
+export function hardSetRows(
+  done: Partial<Record<ActivityMuscle, number>>,
+  planned: Partial<Record<ActivityMuscle, number>>,
+): HardSetRow[] {
+  return ACTIVITY_MUSCLES.map((m) => ({ muscle: m, label: LABEL[m], done: done[m] ?? 0, planned: planned[m] ?? 0 }))
     .filter((r) => r.planned > 0 || r.done > 0)
     .sort((a, b) => b.planned - a.planned || b.done - a.done)
 }
 
 /** Which plate colour a muscle takes: the day family that trains it. */
-export const MUSCLE_FAMILY: Record<Muscle, Family> = {
+export const MUSCLE_FAMILY: Record<ActivityMuscle, Family> = {
   chest: 'push',
   shoulders: 'push',
   triceps: 'push',
   back: 'pull',
   biceps: 'pull',
+  forearms: 'pull',
+  lats: 'pull',
+  traps: 'pull',
+  'lower back': 'pull',
   quads: 'legs',
   hamstrings: 'legs',
   calves: 'legs',
+  glutes: 'legs',
+  adductors: 'legs',
   abs: 'mixed',
-}
-
-/** How a muscle is painted on the body map: trained in full, partly, planned and not yet, or not in the plan. */
-export type MapState = 'trained' | 'partly' | 'planned' | 'off'
-export function mapState(done: number, planned: number): MapState {
-  if (done <= 0 && planned <= 0) return 'off'
-  if (done <= 0) return 'planned'
-  return done >= planned ? 'trained' : 'partly'
 }
 
 /** "48 of 64": the week's hard sets against the plan's, over every muscle. */

@@ -1,8 +1,9 @@
-import { parseBackup } from '../src/lib/backup'
+import { unzipBackup, zipBackup } from '../src/lib/backup-zip'
 
 // Only the bundled synthetic Maestro fixture is rewritten; no app database is accessed.
-const file = new URL('../.maestro/fixtures/training-goal.json', import.meta.url)
-const fixture = parseBackup(await Bun.file(file).text())
+const file = new URL('../.maestro/fixtures/training-goal.zip', import.meta.url)
+const fixture = unzipBackup(await Bun.file(file).bytes())
+if (!fixture) throw new Error('The fixture is not a backup')
 const now = new Date(Date.now() - 5 * 60_000)
 const offset = now.getTime() - new Date(fixture.exportedAt).getTime()
 const shift = (at: string) => new Date(new Date(at).getTime() + offset).toISOString()
@@ -16,7 +17,5 @@ const updated = {
     ...(workout.finishedAt ? { finishedAt: shift(workout.finishedAt) } : {}),
   })),
 }
-const text = `${JSON.stringify(updated, null, 2)}\n`
-parseBackup(text)
-await Bun.write(file, text)
+await Bun.write(file, zipBackup(updated))
 console.log('Refreshed the synthetic training-goal fixture dates.')

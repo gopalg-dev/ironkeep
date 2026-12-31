@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals'
 import {
+  backupMail,
   bodyweightsToRows,
   countedSets,
   exportFileName,
@@ -106,7 +107,17 @@ describe('export rows', () => {
   })
 
   it('names the file by the day', () => {
-    expect(exportFileName('xlsx', new Date(2026, 9, 10))).toBe('plates-logs-2026-10-10.xlsx')
-    expect(exportFileName('csv', new Date(2026, 0, 2))).toBe('plates-logs-2026-01-02.csv')
+    expect(exportFileName('xlsx', new Date(2026, 9, 10))).toBe('ironkeep-logs-2026-10-10.xlsx')
+    expect(exportFileName('csv', new Date(2026, 0, 2))).toBe('ironkeep-logs-2026-01-02.csv')
+  })
+})
+
+describe('backupMail', () => {
+  it('says what the zip holds, one of a thing included', () => {
+    const mail = backupMail({ day: 'Dec 31, 2026', sessions: 59, sets: 1095, weighIns: 1, tapeDays: 2 })
+    expect(mail).toContain('Your IronKeep backup\nDec 31, 2026')
+    expect(mail).toContain('59 sessions, 1,095 sets')
+    expect(mail).toContain('1 weigh-in, 2 tape days')
+    expect(mail).toContain('Settings, Your data, Import a file')
   })
 })

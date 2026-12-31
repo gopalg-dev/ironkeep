@@ -7,9 +7,9 @@ import {
   hardSetRows,
   hardSetsTotal,
   latestTapes,
-  mapState,
   monthBounds,
   monthIndex,
+  paceLine,
   sessionLine,
   tapeLine,
   tapePoints,
@@ -56,10 +56,14 @@ describe('week words', () => {
 })
 
 describe('body words', () => {
-  it('says the average and the move, never advice', () => {
-    expect(bodyweightLine({ weekAvg: 73.2, changePct: -0.3 })).toBe('7-day average 73.2, down 0.3% on last week')
-    expect(bodyweightLine({ weekAvg: 73.2, changePct: 0.04 })).toBe('7-day average 73.2, level with last week')
-    expect(bodyweightLine({ weekAvg: 80 })).toBe('7-day average 80')
+  it('says the pace and where it sits, and the average only when it is not the latest weigh-in', () => {
+    const t = { latest: 74, weekAvg: 73.2, pace: { perWeek: 0.31, pct: 0.5 } }
+    expect(paceLine(t, 'kg', 'gain')).toBe(
+      '+0.31 kg a week over the last 4 weeks, +0.5%. In the usual lean-gain range.',
+    )
+    expect(paceLine({ latest: 74 }, 'kg', 'gain')).toBeNull()
+    expect(bodyweightLine(t)).toBe('7-day average 73.2')
+    expect(bodyweightLine({ latest: 80, weekAvg: 80 })).toBeNull()
     expect(bodyweightLine({})).toBeNull()
   })
 
@@ -104,21 +108,12 @@ describe('session words', () => {
   it('says the streak and the effort, whichever are known', () => {
     expect(thisWeekLine(2, 2.2)).toBe('2 weeks in a row, effort ok')
     expect(thisWeekLine(1, undefined)).toBe('1 week in a row')
-    expect(thisWeekLine(0, 3)).toBe('effort hard')
+    expect(thisWeekLine(0, 3)).toBe('Effort hard')
     expect(thisWeekLine(0, undefined)).toBe('')
   })
 })
 
 describe('body map', () => {
-  it('paints a muscle by its sets against the plan', () => {
-    expect(mapState(12, 12)).toBe('trained')
-    expect(mapState(13, 12)).toBe('trained')
-    expect(mapState(5, 12)).toBe('partly')
-    expect(mapState(0, 12)).toBe('planned')
-    expect(mapState(0, 0)).toBe('off')
-    expect(mapState(2, 0)).toBe('trained')
-  })
-
   it('totals the week', () => {
     const zero = { chest: 0, back: 0, shoulders: 0, biceps: 0, triceps: 0, quads: 0, hamstrings: 0, calves: 0, abs: 0 }
     expect(hardSetsTotal(hardSetRows({ ...zero, back: 11, chest: 9 }, { ...zero, back: 12, chest: 12 }))).toBe(

@@ -1,7 +1,7 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react-native'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import Svg from 'react-native-svg'
 import { DayCell } from '@/components/day-cell'
@@ -17,27 +17,32 @@ import { Text } from '@/components/ui/text'
 import { useRipple } from '@/components/use-ripple'
 import type { StatsData } from '@/db/repo'
 import * as repo from '@/db/repo'
+import type { ActivityMuscle } from '@/lib/body-figures'
 import { axisNumber, valueAxis } from '@/lib/chart-scale'
 import { monthYear, shortDate } from '@/lib/format'
 import { sessionNamesByDay } from '@/lib/logic/day-names'
 import { DELOAD_NOTE, deloadHint, effortThisWeek } from '@/lib/logic/effort'
 import {
+  addDays,
   type CalendarDay,
   dayKey,
+  finished,
   monthCalendar,
-  plannedVolumeByMuscle,
+  noon,
   sessionsInWeek,
-  volumeByMuscleInWeek,
+  startOfWeek,
   weeklyStreak,
   weekTotals,
 } from '@/lib/logic/stats'
 import { plannedPerWeek } from '@/lib/logic/summary'
 import { spokenDay } from '@/lib/spoken'
-import type { Muscle } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import { BodyMap } from './body-map'
-import { sessionsOnDay } from './day-sessions'
+import { sessionsOfWeek, sessionsOnDay, sessionWeekLine } from './day-sessions'
 import { DaySessionsDialog } from './day-sessions-dialog'
+import { type ActivityRange, muscleActivity } from './muscle-activity'
+import { MusclePanel } from './muscle-panel'
+import { plannedActivity } from './muscle-plan'
+import { SessionRows } from './session-rows'
 import {
   hardSetRows,
   hardSetsTotal,
@@ -47,26 +52,26 @@ import {
   thisWeekLine,
   thousands,
 } from './stats-model'
+import { WeekBars } from './week-bars'
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 /**
- * Sessions (canvas: Stats sessions): the week's count against the plan with its streak, effort and
- * totals; a month of sessions as a calendar (a day opens its session, or logs one); the week's hard
- * sets by muscle with the body map behind them.
+ * Sessions (canvas: Stats sessions): a week's count against the plan with its streak, effort, totals and sessions, the
+ * arrows stepping through the weeks; twelve weeks side by side; a month of sessions as a calendar (a day opens its session, or logs one), muscle activity and current plan comparison.
  */
 export function SessionsPanel({ data, onChanged }: { data: StatsData; onChanged: () => Promise<void> }) {
   const router = useRouter()
   const now = new Date()
-  const { plan, workouts, settings } = data
+  const { plan, sessionHistory: workouts, settings } = data
   const [offset, setOffset] = useState(0)
   const ripple = useRipple()
   const [week, setWeek] = useState<string | null>(null)
   const weekAt = week ? new Date(`${week}T12:00:00`) : now
   const ramped = plan.days.reduce((n, d) => n + d.exercises.filter((e) => e.ramp).length, 0)
-  const [picked, setPicked] = useState<Muscle | null>(null)
+  const [range, setRange] = useState<ActivityRange>('7')
   const [dayOpen, setDayOpen] = useState<string | null>(null)
-  const pick = (m: Muscle) => setPicked((cur) => (cur === m ? null : m))
+
   const month = new Date(now.getFullYear(), now.getMonth() + offset, 1)
   const { lowest, highest } = monthBounds(now, settings.joinedAt)
   const at = monthIndex(month)
@@ -89,8 +94,28 @@ export function SessionsPanel({ data, onChanged }: { data: StatsData; onChanged:
   const planned = plannedPerWeek(plan, settings)
   const ofPlanned = `of ${planned} ${planned === 1 ? 'session' : 'sessions'}`
   const totals = weekTotals(workouts, weekAt)
-  const line = thisWeekLine(weeklyStreak(workouts, now), effortThisWeek(workouts, weekAt))
-  const rows = hardSetRows(volumeByMuscleInWeek(workouts, weekAt), plannedVolumeByMuscle(plan, settings.trainingAge))
+  const monday = dayKey(startOfWeek(weekAt))
+  const thisWeek = dayKey(startOfWeek(now))
+  // The streak runs to now, so only this week's card says it.
+  const line = thisWeekLine(monday === thisWeek ? weeklyStreak(workouts, now) : 0, effortThisWeek(workouts, weekAt))
+  const logged = finished(workouts)
+  /** Monday of the first week there is anything to see: the one joined in, or an earlier logged one. */
+  const firstWeek =
+    [settings.joinedAt, logged[0]?.finishedAt]
+      .flatMap((at) => (at ? [dayKey(startOfWeek(new Date(at)))] : []))
+      .sort()[0] ?? thisWeek
+  /** A week is held by its Sunday, so the muscle map under it reads the whole of it. */
+  const selectWeek = (start: string) => setWeek(start === thisWeek ? null : dayKey(addDays(new Date(noon(start)), 6)))
+  const stepWeek = (by: number) => selectWeek(dayKey(addDays(new Date(noon(monday)), by * 7)))
+  const end = week ?? dayKey(now)
+  const activity = useMemo(() => muscleActivity(workouts, end, range), [workouts, end, range])
+  const rows =
+    range === 'plan'
+      ? hardSetRows(
+          Object.fromEntries(activity.rows.map((r) => [r.muscle, r.done])),
+          plannedActivity(plan.days, settings.trainingAge),
+        )
+      : []
   const volumeAxis = valueAxis(
     rows.flatMap((r) => [r.done, r.planned]),
     1,
@@ -101,6 +126,7 @@ export function SessionsPanel({ data, onChanged }: { data: StatsData; onChanged:
   const todayKey = dayKey(now)
   const names = sessionNamesByDay(workouts)
 
+  const weekSessions = sessionsOfWeek(workouts, monday)
   const daySessions = dayOpen ? sessionsOnDay(workouts, dayOpen) : []
   // A second tap can arrive before the native sheet covers the calendar.
   const opening = useRef(false)
@@ -109,6 +135,11 @@ export function SessionsPanel({ data, onChanged }: { data: StatsData; onChanged:
       opening.current = false
     }, []),
   )
+  const openMuscle = (muscle: ActivityMuscle) => {
+    if (opening.current) return
+    opening.current = true
+    router.push({ pathname: '/muscle-history', params: { muscle, range, end: week ?? todayKey } })
+  }
   const openSession = (id: string) => {
     if (opening.current) return
     opening.current = true
@@ -134,12 +165,27 @@ export function SessionsPanel({ data, onChanged }: { data: StatsData; onChanged:
     <View>
       <DaySessionsDialog date={dayOpen} sessions={daySessions} onClose={() => setDayOpen(null)} onPick={openSession} />
       <View className="mt-4 rounded-xl bg-card px-4 pt-5 pb-4">
-        <Text className={SECONDARY}>{week ? `Week of ${shortDate(weekAt.toISOString())}` : 'This week'}</Text>
-        {week ? (
-          <Button variant="ghost" onPress={() => setWeek(null)}>
-            <Text>Back to this week</Text>
-          </Button>
-        ) : null}
+        <View className="flex-row items-center justify-between gap-2">
+          <Text className={cn(SECONDARY, 'shrink')}>
+            {monday === thisWeek ? 'This week' : `Week of ${shortDate(noon(monday))}`}
+          </Text>
+          <View className="flex-row gap-2">
+            <IconButton
+              as={ChevronLeft}
+              size="sm"
+              accessibilityLabel="Previous week"
+              disabled={monday <= firstWeek}
+              onPress={() => stepWeek(-1)}
+            />
+            <IconButton
+              as={ChevronRight}
+              size="sm"
+              accessibilityLabel="Next week"
+              disabled={monday === thisWeek}
+              onPress={() => stepWeek(1)}
+            />
+          </View>
+        </View>
         <View accessible accessibilityLabel={`${done} ${ofPlanned}`} className="flex-row items-baseline">
           <Text maxFontSizeMultiplier={HERO_FONT_CAP} className={BIG_NUMBER}>
             {done}
@@ -154,7 +200,11 @@ export function SessionsPanel({ data, onChanged }: { data: StatsData; onChanged:
         </View>
       </View>
 
-      {deloadHint(workouts, now) ? (
+      {weekSessions.length > 0 ? (
+        <SessionRows sessions={weekSessions} lineOf={sessionWeekLine} onPick={openSession} className="mt-3" />
+      ) : null}
+
+      {monday === thisWeek && deloadHint(workouts, now) ? (
         <View className="mt-3 gap-3 rounded-xl bg-card p-4">
           <Text className={SECONDARY}>{DELOAD_NOTE}</Text>
           {ramped > 0 ? (
@@ -233,78 +283,84 @@ export function SessionsPanel({ data, onChanged }: { data: StatsData; onChanged:
         ))}
       </View>
 
-      <View className="mt-8 flex-row items-center justify-between gap-3">
-        <Text accessibilityRole="header" className={cn(H2, 'shrink')}>
-          {week ? `Hard sets, week of ${shortDate(weekAt.toISOString())}` : 'Hard sets this week'}
-        </Text>
-        <Text className={cn(SECONDARY, NUMBER)}>{hardSetsTotal(rows)}</Text>
-      </View>
-      <BodyMap rows={rows} picked={picked} onPick={pick} className="mt-3" />
-      {rows.length > 0 ? (
-        <View className="mt-2 gap-1.5 rounded-xl bg-card px-2 py-2">
-          <View className="flex-row items-center gap-3 px-2">
-            <View className="w-30" />
-            <View className="flex-1 flex-row justify-between">
-              {volumeAxis.ticks.map((tick) => (
-                <Text key={tick} className={CAPTION}>
-                  {axisNumber(tick, volumeAxis.step)}
-                </Text>
-              ))}
-            </View>
-            <View className="w-11" />
+      {logged.length > 0 ? (
+        <WeekBars history={workouts} selected={monday} onSelect={selectWeek} units={settings.units} now={now} />
+      ) : null}
+
+      <MusclePanel activity={activity} range={range} setRange={setRange} end={end} openMuscle={openMuscle} />
+      {range === 'plan' ? (
+        <>
+          <View className="mt-3 flex-row items-center justify-between gap-3">
+            <Text accessibilityRole="header" className={cn(H2, 'shrink')}>
+              Current plan
+            </Text>
+            <Text className={cn(SECONDARY, NUMBER)}>{hardSetsTotal(rows)}</Text>
           </View>
-          {rows.map((r) => {
-            const on = picked === r.muscle
-            return (
-              <Pressable
-                key={r.muscle}
-                accessibilityRole="button"
-                accessibilityLabel={`${r.label}, ${r.done} of ${r.planned} sets`}
-                accessibilityState={{ selected: on }}
-                onPress={() => pick(r.muscle)}
-                className={cn('flex-row items-center gap-3 rounded-sm px-2 py-0.5', on && 'bg-secondary')}
-              >
-                {/* The muscle's colour on the figures, so a bar and a region read as one. */}
-                <View className="w-30 flex-row items-center gap-2">
-                  <View
-                    className={cn('size-2.5 rounded-full', familyColourClass(MUSCLE_FAMILY[r.muscle]))}
-                    aria-hidden
-                  />
-                  <Text className={cn(SECONDARY, 'shrink', on && 'text-foreground')} numberOfLines={1}>
-                    {r.label}
-                  </Text>
+
+          {rows.length > 0 ? (
+            <View className="mt-2 gap-1.5 rounded-xl bg-card px-2 py-2">
+              <View className="flex-row items-center gap-3 px-2">
+                <View className="w-30" />
+                <View className="flex-1 flex-row justify-between">
+                  {volumeAxis.ticks.map((tick) => (
+                    <Text key={tick} className={CAPTION}>
+                      {axisNumber(tick, volumeAxis.step)}
+                    </Text>
+                  ))}
                 </View>
-                <View className="flex-1" accessible accessibilityLabel={`${r.done} sets; plan ${r.planned} sets`}>
-                  <Svg width="100%" height={18}>
-                    <TokenRect
-                      y={5}
-                      width={`${(r.planned / volumeMaximum) * 100}%`}
-                      height={8}
-                      rx={3}
-                      fillClassName="accent-border"
-                    />
-                    <TokenRect
-                      y={5}
-                      width={`${(r.done / volumeMaximum) * 100}%`}
-                      height={8}
-                      rx={3}
-                      fillClassName="accent-primary"
-                    />
-                    <TokenLine
-                      x1={`${(r.planned / volumeMaximum) * 100}%`}
-                      x2={`${(r.planned / volumeMaximum) * 100}%`}
-                      y1={2}
-                      y2={16}
-                      strokeWidth={2}
-                      strokeClassName="accent-muted-foreground"
-                    />
-                  </Svg>
-                </View>
-                <Text className={cn(CAPTION, NUMBER, 'w-11 text-right')}>{`${r.done} / ${r.planned}`}</Text>
-              </Pressable>
-            )
-          })}
-        </View>
+                <View className="w-11" />
+              </View>
+              {rows.map((r) => {
+                return (
+                  <Pressable
+                    key={r.muscle}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${r.label}, ${r.done} of ${r.planned} sets`}
+                    onPress={() => openMuscle(r.muscle)}
+                    className="min-h-12 flex-row items-center gap-3 rounded-sm px-2 py-0.5"
+                  >
+                    <View className="w-30 flex-row items-center gap-2">
+                      <View
+                        className={cn('size-2.5 rounded-full', familyColourClass(MUSCLE_FAMILY[r.muscle]))}
+                        aria-hidden
+                      />
+                      <Text className={cn(SECONDARY, 'shrink')} numberOfLines={1}>
+                        {r.label}
+                      </Text>
+                    </View>
+                    <View className="flex-1" accessible accessibilityLabel={`${r.done} sets; plan ${r.planned} sets`}>
+                      <Svg width="100%" height={18}>
+                        <TokenRect
+                          y={5}
+                          width={`${(r.planned / volumeMaximum) * 100}%`}
+                          height={8}
+                          rx={3}
+                          fillClassName="accent-border"
+                        />
+                        <TokenRect
+                          y={5}
+                          width={`${(r.done / volumeMaximum) * 100}%`}
+                          height={8}
+                          rx={3}
+                          fillClassName="accent-primary"
+                        />
+                        <TokenLine
+                          x1={`${(r.planned / volumeMaximum) * 100}%`}
+                          x2={`${(r.planned / volumeMaximum) * 100}%`}
+                          y1={2}
+                          y2={16}
+                          strokeWidth={2}
+                          strokeClassName="accent-muted-foreground"
+                        />
+                      </Svg>
+                    </View>
+                    <Text className={cn(CAPTION, NUMBER, 'w-11 text-right')}>{`${r.done} / ${r.planned}`}</Text>
+                  </Pressable>
+                )
+              })}
+            </View>
+          ) : null}
+        </>
       ) : null}
     </View>
   )

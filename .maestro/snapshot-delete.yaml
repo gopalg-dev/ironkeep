@@ -1,0 +1,29 @@
+appId: app.ironkeep.debug
+name: Delete one local snapshot after typed confirmation
+# Disposable emulator on Snapshots with two test files dated Oct 18 and Dec 20, 2026.
+---
+- assertVisible: "Delete snapshot from Dec 20, 2026.*"
+- tapOn: "Delete snapshot from Oct 18, 2026.*"
+- assertVisible: "Delete this snapshot.*"
+- assertVisible:
+    text: "Delete snapshot"
+    enabled: false
+- tapOn: "Cancel"
+- tapOn: "Delete snapshot from Oct 18, 2026.*"
+- tapOn: "Type delete snapshot"
+- inputText: "delete"
+- hideKeyboard
+- assertVisible:
+    text: "Delete snapshot"
+    enabled: false
+- tapOn: "delete"
+- eraseText
+- inputText: "delete snapshot"
+- hideKeyboard
+- tapOn:
+    text: "Delete snapshot"
+    below: "Type delete snapshot"
+    enabled: true
+- assertNotVisible: "Delete this snapshot.*"
+- assertNotVisible: "Delete snapshot from Oct 18, 2026.*"
+- assertVisible: "Delete snapshot from Dec 20, 2026.*"

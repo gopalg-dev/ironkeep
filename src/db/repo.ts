@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lt } from 'drizzle-orm'
+import { and, desc, eq, gte, lt, or, type SQL, sql } from 'drizzle-orm'
 
 import { DEFAULT_SPLIT, emptyDays } from '@/lib/content'
 import { buildCustomDays, buildDay } from '@/lib/day-blocks'
@@ -19,6 +19,7 @@ import { nextDayId, rollingCursor } from '@/lib/logic/next-day'
 import { assertPlanRanges } from '@/lib/logic/plan-ranges'
 import { barOf, stepsOf } from '@/lib/logic/progression'
 import { rampOffer } from '@/lib/logic/ramp'
+import { PERIOD_KINDS, reviewFresh } from '@/lib/logic/report'
 import { assignWeekdays, type Finished } from '@/lib/logic/schedule'
 import { setsLeft, swapEntries, syncEntries } from '@/lib/logic/session-sync'
 import {
@@ -35,6 +36,7 @@ import {
   dayKey,
   plannedSetsFor,
   plannedVolumeByMuscle,
+  type ScoredSession,
   startOfWeek,
 } from '@/lib/logic/stats'
 import { finishSummary, type SessionSummary } from '@/lib/logic/summary'
@@ -56,6 +58,7 @@ import {
   type Workout,
   type WorkoutEntry,
 } from '@/lib/types'
+import { inBatches } from './batches'
 import { readContent, splitTemplate } from './content'
 import { type AppDb, getDb, withTransaction } from './handle'
 import { newId } from './ids'
@@ -69,7 +72,11 @@ import { clearSessionClock, recordActivity, sessionTiming } from './session-cloc
  */
 
 type WorkoutRow = typeof workouts.$inferSelect
-const HISTORY_REVISION = 1
+/**
+ * What a session's hints, prefill and bests were built with; one in progress from an older revision is brought up once,
+ * when it is read. 1: last time follows the newest session across ranges. 2: the bests beside it.
+ */
+const HISTORY_REVISION = 2
 
 const DEFAULT_SETTINGS: Settings = { units: 'kg', trainingAge: 'over1', setupDone: false }
 const SETTINGS_ROW = 1
@@ -159,17 +166,27 @@ async function savePlanFor(split: PlanSource, days: PlanDay[]): Promise<Plan> {
   return updated
 }
 
-/** The plan for the split the user is on, built from its template the first time. */
-export async function getPlan(): Promise<Plan> {
-  let source = await currentSource()
-  const found = await findPlan(source)
+/** The plan for `split`, the one the user is on, built from its template the first time. */
+async function planFor(split: PlanSource): Promise<Plan> {
+  const found = await findPlan(split)
   if (found) return found
-  if (source === 'custom') {
-    // Nothing imported survives; fall back to the default template.
-    source = DEFAULT_SPLIT
-    await saveSettings({ split: source })
+  if (split === 'custom') {
+    // Nothing imported survives; fall back to the default split, as it was left if it was ever on.
+    await saveSettings({ split: DEFAULT_SPLIT })
+    return planFor(DEFAULT_SPLIT)
   }
-  return savePlanFor(source, splitTemplate(source))
+  return savePlanFor(split, splitTemplate(split))
+}
+
+/** The plan for the split the user is on. */
+export async function getPlan(): Promise<Plan> {
+  return planFor(await currentSource())
+}
+
+/** The settings and the current plan. The settings name the plan's split, so they are read once for both. */
+async function getSettingsAndPlan(): Promise<{ s: Settings; plan: Plan }> {
+  const s = await getSettings()
+  return { s, plan: await planFor(s.split ?? DEFAULT_SPLIT) }
 }
 
 /** Saves the plan for the split the user is on. */
@@ -207,11 +224,10 @@ export async function applySplit(split: SplitId, { empty = false } = {}): Promis
   })
 }
 
-/** Every split the user has a plan for, with its day count. */
+/** Every split the user has a plan for, with its day count. The days are counted in the database, not read. */
 export async function planSlots(): Promise<{ split: PlanSource; days: number }[]> {
   const db = await getDb()
-  const rows = await db.select({ split: plans.split, days: plans.days }).from(plans)
-  return rows.map((r) => ({ split: r.split, days: r.days.length }))
+  return db.select({ split: plans.split, days: sql<number>`json_array_length(${plans.days})` }).from(plans)
 }
 
 /** Rolling or by weekday. Going by weekday gives every day without one a sensible weekday. */
@@ -297,7 +313,7 @@ export async function reorderExercises(dayId: string, order: string[]): Promise<
 
 /** A new day of one type at the end of the plan, with the block's exercises. Up to 14 days. */
 export async function addDay(type: DayType): Promise<Plan> {
-  const [plan, s] = await Promise.all([getPlan(), getSettings()])
+  const { s, plan } = await getSettingsAndPlan()
   if (plan.days.length >= MAX_DAYS) throw new Error(`A plan holds up to ${MAX_DAYS} days`)
   plan.days.push(buildDay(type, plan.days))
   if (s.schedule === 'weekday') plan.days = assignWeekdays(plan.days)
@@ -369,26 +385,37 @@ export async function getActiveWorkout(): Promise<Workout | null> {
   if (row.historyRevision >= HISTORY_REVISION) return toWorkout(row)
   const s = await getSettings()
   const { library } = readContent()
-  const entries = await Promise.all(
-    row.entries.map(async (entry) => {
-      const ex = lineOf(entry, entry.sets.length)
-      const start = await startFor(ex, entry.sets.length, s, library)
-      const { hint: _hint, prefill: _prefill, ...kept } = entry
-      return {
-        ...kept,
-        ...(start.hint ? { hint: start.hint } : {}),
-        ...(start.prefill ? { prefill: start.prefill } : {}),
-      }
-    }),
+  const sessions = await liftSessions(
+    db,
+    row.entries.map((entry) => entry.exerciseId),
   )
+  const entries = row.entries.map((entry) => {
+    const ex = lineOf(entry, entry.sets.length)
+    const start = startFor(ex, entry.sets.length, recentEntriesFrom(sessions, ex.id, ex.loadType), s, library)
+    // From revision 1 on, the hint and prefill are already right, and the plan's facts in them stay as they were.
+    if (row.historyRevision > 0) return { ...entry, ...(start.bests ? { bests: start.bests } : {}) }
+    const { hint: _hint, prefill: _prefill, bests: _bests, ...kept } = entry
+    return {
+      ...kept,
+      ...(start.hint ? { hint: start.hint } : {}),
+      ...(start.prefill ? { prefill: start.prefill } : {}),
+      ...(start.bests ? { bests: start.bests } : {}),
+    }
+  })
   await db.update(workouts).set({ entries, historyRevision: HISTORY_REVISION }).where(eq(workouts.id, row.id))
   return toWorkout({ ...row, entries, historyRevision: HISTORY_REVISION })
 }
 
 /** The plan day of the session in progress, if any: what Plan needs to ask whether an edit should follow today. */
 export async function activeDayId(): Promise<string | null> {
-  const row = await activeRow(await getDb())
-  return row?.dayId ?? null
+  const db = await getDb()
+  const rows = await db
+    .select({ dayId: workouts.dayId })
+    .from(workouts)
+    .where(eq(workouts.status, 'in_progress'))
+    .orderBy(desc(workouts.startedAt))
+    .limit(1)
+  return rows[0]?.dayId ?? null
 }
 
 /** The last finished session as the rolling order and Today's footer read it: its day and when it ended. */
@@ -405,12 +432,43 @@ export async function lastFinishedMark(): Promise<Pick<Workout, 'dayId' | 'dayNa
   return { dayId: row.dayId, dayName: row.dayName, ...(row.finishedAt != null ? { finishedAt: row.finishedAt } : {}) }
 }
 
-/** Every finished session, newest first: the ids, how each felt and its lifts. What a lift's history is read from. */
-async function finishedSessions(db: AppDb): Promise<Pick<WorkoutRow, 'effort' | 'entries' | 'finishedAt'>[]> {
-  return db
-    .select({ effort: workouts.effort, entries: workouts.entries, finishedAt: workouts.finishedAt })
+/** The sessions finished in the last year, newest first: which day each was, and when it ended. */
+async function finishedMarks(): Promise<Finished[]> {
+  const db = await getDb()
+  const rows = await db
+    .select({ dayId: workouts.dayId, finishedAt: workouts.finishedAt })
     .from(workouts)
-    .where(eq(workouts.status, 'done'))
+    .where(and(eq(workouts.status, 'done'), gte(workouts.finishedAt, daysAgo(YEAR).toISOString())))
+    .orderBy(desc(workouts.finishedAt))
+  return rows.flatMap(({ dayId, finishedAt }) => (finishedAt ? [{ dayId, finishedAt }] : []))
+}
+
+/**
+ * Whether a session's entries name one of these lifts, by the quoted id in their text: SQLite passes over the rest
+ * without the app parsing them. A loose match (the text could sit in a name), so the caller still picks the entries.
+ */
+const namesLift = (ids: string[]): SQL =>
+  or(...ids.map((id) => sql`instr(${workouts.entries}, ${JSON.stringify(id)}) > 0`)) ?? sql`0`
+
+type LiftSessionRow = Pick<WorkoutRow, 'effort' | 'entries' | 'finishedAt' | 'startedAt'>
+
+/** The finished sessions that hold any of these lifts, newest first, with how each felt. What their history is read from. */
+async function liftSessions(db: AppDb, ids: string[], before?: Date): Promise<LiftSessionRow[]> {
+  return db
+    .select({
+      effort: workouts.effort,
+      entries: workouts.entries,
+      finishedAt: workouts.finishedAt,
+      startedAt: workouts.startedAt,
+    })
+    .from(workouts)
+    .where(
+      and(
+        eq(workouts.status, 'done'),
+        before ? lt(workouts.finishedAt, before.toISOString()) : undefined,
+        namesLift(ids),
+      ),
+    )
     .orderBy(desc(workouts.finishedAt), desc(workouts.id))
 }
 
@@ -421,21 +479,20 @@ const matchesLift = (e: WorkoutEntry, lift: LiftMatch): boolean =>
   e.sets.some((s) => s.done) &&
   (lift.loadType === undefined || e.loadType === lift.loadType)
 
-/** `recentEntries` over sessions already read, so a whole session's lifts share one read. */
+/** A lift's entries in sessions already read, newest first, so a whole session's lifts share one read. All by default. */
 function recentEntriesFrom(
-  sessions: Pick<WorkoutRow, 'effort' | 'entries' | 'finishedAt'>[],
+  sessions: LiftSessionRow[],
   exerciseId: string,
   loadType: Exercise['loadType'] | undefined,
-  limit: number,
-  before?: Date,
+  limit = Number.POSITIVE_INFINITY,
 ): PastEntry[] {
   const found: PastEntry[] = []
   for (const session of sessions) {
-    if (before && (!session.finishedAt || session.finishedAt >= before.toISOString())) continue
     const entry = session.entries.find((candidate) => matchesLift(candidate, { exerciseId, loadType }))
     if (!entry) continue
     found.push({
       entry: { ...entry, sets: entry.sets.map(cleanSet) },
+      at: session.finishedAt ?? session.startedAt,
       ...(session.effort != null ? { effort: session.effort } : {}),
     })
     if (found.length >= limit) break
@@ -452,17 +509,17 @@ export async function recentEntries(
   exerciseId: string,
   { limit = FACT_SESSIONS, before, loadType }: { limit?: number; before?: Date; loadType?: Exercise['loadType'] } = {},
 ): Promise<PastEntry[]> {
-  return recentEntriesFrom(await finishedSessions(await getDb()), exerciseId, loadType, limit, before)
+  return recentEntriesFrom(await liftSessions(await getDb(), [exerciseId], before), exerciseId, loadType, limit)
 }
 
-async function startFor(
+/** What a lift starts from today: its history read against the gym (see `liftStart`). */
+function startFor(
   ex: Exercise,
   targetSets: number,
+  history: PastEntry[],
   s: Settings,
   library: ReturnType<typeof readContent>['library'],
-  before?: Date,
 ) {
-  const history = await recentEntries(ex.id, { before, loadType: ex.loadType })
   const known = findLibraryByName(library, ex.name)
   return liftStart(ex, targetSets, history, s.units, {
     equipment: known?.equipment,
@@ -484,7 +541,11 @@ async function sessionEntries(plan: Plan, s: Settings, exercises: Exercise[], at
   const [past, weighIns, sessions] = await Promise.all([
     listWorkouts({ sinceDays: 90 }),
     listBodyweights(60),
-    finishedSessions(db),
+    liftSessions(
+      db,
+      exercises.map((ex) => ex.id),
+      at,
+    ),
   ])
   // The set ramp reads the last weeks of every lift: trained often, completed, felt fine, still moving.
   const now = new Date()
@@ -499,19 +560,13 @@ async function sessionEntries(plan: Plan, s: Settings, exercises: Exercise[], at
   const entries: WorkoutEntry[] = []
   for (const ex of exercises) {
     const targetSets = plannedSetsFor(ex.sets, s.trainingAge)
-    const history = recentEntriesFrom(sessions, ex.id, ex.loadType, FACT_SESSIONS, at)
+    const history = recentEntriesFrom(sessions, ex.id, ex.loadType)
     // The library knows what the lift is done on: with the gym's smallest steps that sizes the next step a fact
     // names, and with the bar the weights hold it tells the plates under the weight.
     const known = findLibraryByName(library, ex.name)
     const plateLoaded = known?.plateLoaded === true
     const oneSleeve = known?.oneSleeve === true
-    const next = liftStart(ex, targetSets, history, s.units, {
-      equipment: known?.equipment,
-      plateLoaded,
-      oneSleeve,
-      steps: stepsOf(s),
-      bar: barOf(s),
-    })
+    const next = startFor(ex, targetSets, history, s, library)
     entries.push({
       exerciseId: ex.id,
       name: ex.name,
@@ -526,6 +581,7 @@ async function sessionEntries(plan: Plan, s: Settings, exercises: Exercise[], at
       ...(ex.intent ? { intent: ex.intent } : {}),
       ...(next.hint ? { hint: next.hint } : {}),
       ...(next.prefill ? { prefill: next.prefill } : {}),
+      ...(next.bests ? { bests: next.bests } : {}),
       ...(!rampedThisWeek.has(ex.id) && rampOffer(ex, weekly, scored, now, s.trainingAge) ? { rampOffer: true } : {}),
       sets: next.sets,
     })
@@ -535,7 +591,7 @@ async function sessionEntries(plan: Plan, s: Settings, exercises: Exercise[], at
 
 export async function startWorkout(dayId: string): Promise<Workout> {
   return withTransaction(async () => {
-    const [plan, s] = await Promise.all([getPlan(), getSettings()])
+    const { s, plan } = await getSettingsAndPlan()
     const day = plan.days.find((d) => d.id === dayId)
     if (!day) throw new Error('Day not found')
     if (day.exercises.length === 0) throw new Error(`${day.name} has no lifts yet. Add some on Plan first.`)
@@ -572,7 +628,7 @@ export async function syncSession(): Promise<{ workout: Workout; kept: string[] 
   const db = await getDb()
   const row = await activeRow(db)
   if (!row) throw new Error('No session is in progress')
-  const [plan, s] = await Promise.all([getPlan(), getSettings()])
+  const { s, plan } = await getSettingsAndPlan()
   const day = plan.days.find((d) => d.id === row.dayId)
   if (!day) throw new Error("Today's day is no longer in the plan")
   const fresh = await sessionEntries(plan, s, day.exercises)
@@ -605,7 +661,8 @@ export async function acceptRamp(workoutId: string, exerciseId: string): Promise
     entry.sets = [...entry.sets, { done: false }]
     const lastStart = entry.prefill?.[last]
     if (entry.prefill && lastStart) {
-      const added = lastTimeSet(await recentEntries(exerciseId, { loadType: entry.loadType }), last + 1) ?? lastStart
+      const added =
+        lastTimeSet(await recentEntries(exerciseId, { limit: 1, loadType: entry.loadType }), last + 1) ?? lastStart
       entry.prefill = [...entry.prefill, { ...added }]
     }
     await recordActivity(toWorkout(row), Date.now())
@@ -636,7 +693,7 @@ export async function swapSessionExercise(
     if (row?.status !== 'in_progress') throw new Error('Workout not found')
     const entry = row.entries.find((e) => e.exerciseId === exerciseId)
     if (!entry) throw new Error('Exercise not found')
-    const [plan, s] = await Promise.all([getPlan(), getSettings()])
+    const { s, plan } = await getSettingsAndPlan()
     const { library } = readContent()
     const day = plan.days.find((d) => d.id === row.dayId)
     const planned = day?.exercises.find((e) => e.id === exerciseId)
@@ -771,18 +828,16 @@ export async function finishWorkout(
     await clearSessionClock()
     if (extra.effort !== undefined) patch.effort = extra.effort
     if (extra.note) patch.note = extra.note
-    // Earlier sessions are read before this one joins them: the year for the week's count, and every session before
-    // it for the bests, so "new best" means better than ever, not better than this year.
-    const [past, older, s, plan, weighIns] = await Promise.all([
-      listWorkouts({ sinceDays: 365 }),
-      olderSessions(365),
-      getSettings(),
-      getPlan(),
+    // Earlier sessions are read before this one joins them, every one of them, so "new best" means better than ever,
+    // not better than this year. Only the lifts trained today are compared; the rest count towards the week.
+    const [past, { s, plan }, weighIns] = await Promise.all([
+      scoredSessions({ lifts: row.entries.map((e) => e.exerciseId) }),
+      getSettingsAndPlan(),
       listBodyweights(ALL_LOGS),
     ])
     await db.update(workouts).set(patch).where(eq(workouts.id, row.id))
     const done = toWorkout({ ...row, ...patch })
-    const history = [...past, ...older].filter((w) => !w.finishedAt || Date.parse(w.finishedAt) <= end)
+    const history = past.filter((w) => !w.finishedAt || Date.parse(w.finishedAt) <= end)
     return {
       finished: true,
       minutes: activeMinutes(done, now),
@@ -794,8 +849,10 @@ export async function finishWorkout(
 export async function discardWorkout(workoutId: string): Promise<void> {
   return withTransaction(async () => {
     const db = await getDb()
-    if ((await rowById(db, workoutId))?.status !== 'in_progress') return
-    await db.delete(workouts).where(and(eq(workouts.id, workoutId), eq(workouts.status, 'in_progress')))
+    const active = and(eq(workouts.id, workoutId), eq(workouts.status, 'in_progress'))
+    const found = await db.select({ id: workouts.id }).from(workouts).where(active).limit(1)
+    if (found.length === 0) return
+    await db.delete(workouts).where(active)
     await clearSessionClock()
   })
 }
@@ -813,7 +870,7 @@ export async function skipDay(dayId: string): Promise<void> {
  */
 export async function draftWorkout(dayId: string, at: string): Promise<Workout> {
   if (new Date(at) > new Date()) throw new Error('That day has not happened yet.')
-  const [plan, s] = await Promise.all([getPlan(), getSettings()])
+  const { s, plan } = await getSettingsAndPlan()
   const day = plan.days.find((d) => d.id === dayId)
   if (!day) throw new Error('Day not found')
   if (day.exercises.length === 0) throw new Error(`${day.name} has no lifts yet. Add some on Plan first.`)
@@ -898,13 +955,17 @@ export async function deleteWorkout(workoutId: string): Promise<void> {
   await db.delete(workouts).where(eq(workouts.id, workoutId))
 }
 
+function daysAgo(n: number): Date {
+  const date = new Date()
+  date.setDate(date.getDate() - n)
+  return date
+}
+
 export async function listWorkouts(opts: { sinceDays?: number; limit?: number } = {}): Promise<Workout[]> {
   const db = await getDb()
   const conditions = [eq(workouts.status, 'done')]
   if (opts.sinceDays) {
-    const since = new Date()
-    since.setDate(since.getDate() - opts.sinceDays)
-    conditions.push(gte(workouts.finishedAt, since.toISOString()))
+    conditions.push(gte(workouts.finishedAt, daysAgo(opts.sinceDays).toISOString()))
   }
   const rows = await db
     .select()
@@ -918,30 +979,40 @@ export async function listWorkouts(opts: { sinceDays?: number; limit?: number } 
 /** Enough weigh-ins for every session ever logged to carry the one in force at the time. */
 const ALL_LOGS = 10_000
 
+/** The days of sessions a page works its numbers from; what is older counts through `bestsBeforeYear`. */
+const YEAR = 365
+
 /**
- * The sessions finished more than `beforeDays` ago, slim: the lifts and their sets, without the hints and targets.
- * What the bests are read from beyond the year a page loads, so a best from three years ago still counts.
+ * Every finished session, newest first, cut to what a best is judged by. With `before`, only the sessions finished
+ * by then; with `lifts`, only the sessions that hold one of those lifts bring their entries (the rest still count as
+ * sessions).
  */
-async function olderSessions(beforeDays: number): Promise<Workout[]> {
+async function scoredSessions({ before, lifts }: { before?: Date; lifts?: string[] }): Promise<ScoredSession[]> {
   const db = await getDb()
-  const before = new Date()
-  before.setDate(before.getDate() - beforeDays)
   const rows = await db
-    .select()
+    .select({
+      id: workouts.id,
+      startedAt: workouts.startedAt,
+      finishedAt: workouts.finishedAt,
+      entries: lifts
+        ? sql`case when ${namesLift(lifts)} then ${workouts.entries} else '[]' end`.mapWith(workouts.entries)
+        : workouts.entries,
+    })
     .from(workouts)
-    .where(and(eq(workouts.status, 'done'), lt(workouts.finishedAt, before.toISOString())))
+    .where(and(eq(workouts.status, 'done'), before ? lt(workouts.finishedAt, before.toISOString()) : undefined))
     .orderBy(desc(workouts.finishedAt))
-  return rows.map((row) => {
-    const w = toWorkout(row)
-    delete w.note
-    w.entries = w.entries.map(({ hint: _hint, prefill: _prefill, ...e }) => e)
-    return w
-  })
+  return rows.map(({ id, startedAt, finishedAt, entries }) => ({
+    id,
+    startedAt,
+    ...(finishedAt != null ? { finishedAt } : {}),
+    status: 'done',
+    entries: entries.map(({ exerciseId, loadType, sets }) => ({ exerciseId, loadType, sets: sets.map(cleanSet) })),
+  }))
 }
 
 /** Each lift's best score from before the year a page loads, with the weigh-in in force at the time. */
 async function bestsBeforeYear(): Promise<Record<string, number>> {
-  const [older, weighIns] = await Promise.all([olderSessions(365), listBodyweights(ALL_LOGS)])
+  const [older, weighIns] = await Promise.all([scoredSessions({ before: daysAgo(YEAR) }), listBodyweights(ALL_LOGS)])
   return allTimeBests(attachBodyweight(older, weighIns))
 }
 
@@ -1076,10 +1147,10 @@ export async function listMeasurements(limit = 24): Promise<MeasurementLog[]> {
   return rows.map(toMeasurement).reverse()
 }
 
-/** When the tape was last used, for the reminder and Today; nothing else of the entry. */
-async function lastMeasurementAt(): Promise<string | null> {
+/** When the scale or the tape was last used, for the reminders and Today; nothing else of the entry. */
+async function lastLogAt(logs: typeof bodyweights | typeof measurements): Promise<string | null> {
   const db = await getDb()
-  const rows = await db.select({ date: measurements.date }).from(measurements).orderBy(desc(measurements.date)).limit(1)
+  const rows = await db.select({ date: logs.date }).from(logs).orderBy(desc(logs.date)).limit(1)
   return rows[0]?.date ?? null
 }
 
@@ -1102,8 +1173,7 @@ export async function startFresh(): Promise<void> {
  * before the thing is logged (`snoozeDays` in `lib/logic/nudges.ts`). A log in between starts the count over.
  */
 export async function dismissNudge(kind: NudgeKind): Promise<void> {
-  const [s, weighIns, lastMeasure] = await Promise.all([getSettings(), listBodyweights(1), lastMeasurementAt()])
-  const lastLog = kind === 'weight' ? (weighIns.at(-1)?.date ?? null) : lastMeasure
+  const [s, lastLog] = await Promise.all([getSettings(), lastLogAt(kind === 'weight' ? bodyweights : measurements)])
   const prev = s.nudges?.[kind]
   const times = prev && (!lastLog || prev.at > lastLog) ? prev.times + 1 : 1
   await saveSettings({ nudges: { ...s.nudges, [kind]: { at: new Date().toISOString(), times } } })
@@ -1140,17 +1210,39 @@ export interface TodayData {
   alerts: Alert[]
 }
 
-export async function getTodayData(): Promise<TodayData> {
-  const now = new Date()
-  const [s, plan, active, last, recent, weighIns, lastMeasurementDate, bestBefore] = await Promise.all([
-    getSettings(),
-    getPlan(),
+/** The next day of the rolling order: after the last one finished, or the one skipped since. */
+function nextUp(plan: Plan, s: Settings, last: Awaited<ReturnType<typeof lastFinishedMark>>): string {
+  return nextDayId(
+    plan.days,
+    rollingCursor(last?.finishedAt ? { dayId: last.dayId, at: last.finishedAt } : null, s.rolledPast),
+  )
+}
+
+export type PickDayData = Pick<TodayData, 'settings' | 'plan' | 'active' | 'nextDayId' | 'recent'>
+
+/** What the sheet of plan days needs: Today without its alerts, so of each session only its day and when it ended. */
+export async function getPickDayData(): Promise<PickDayData> {
+  const [{ s, plan }, active, last, recent] = await Promise.all([
+    getSettingsAndPlan(),
     getActiveWorkout(),
     lastFinishedMark(),
-    listWorkouts({ sinceDays: 365 }),
+    finishedMarks(),
+  ])
+  return { settings: s, plan, active, nextDayId: nextUp(plan, s, last), recent }
+}
+
+export async function getTodayData(): Promise<TodayData> {
+  const now = new Date()
+  // The sessions before the year only matter to a finished week's or month's report, on the days it is announced.
+  const reporting = PERIOD_KINDS.some((kind) => reviewFresh(kind, now))
+  const [{ s, plan }, active, last, recent, weighIns, lastMeasurementDate, bestBefore] = await Promise.all([
+    getSettingsAndPlan(),
+    getActiveWorkout(),
+    lastFinishedMark(),
+    listWorkouts({ sinceDays: YEAR }),
     listBodyweights(60),
-    lastMeasurementAt(),
-    bestsBeforeYear(),
+    lastLogAt(measurements),
+    reporting ? bestsBeforeYear() : undefined,
   ])
   const alerts = shownAlerts(
     [
@@ -1171,10 +1263,7 @@ export async function getTodayData(): Promise<TodayData> {
     settings: s,
     plan,
     active,
-    nextDayId: nextDayId(
-      plan.days,
-      rollingCursor(last?.finishedAt ? { dayId: last.dayId, at: last.finishedAt } : null, s.rolledPast),
-    ),
+    nextDayId: nextUp(plan, s, last),
     lastFinished: last?.finishedAt ? { dayName: last.dayName, finishedAt: last.finishedAt } : null,
     recent: recent.flatMap((w) => (w.finishedAt ? [{ dayId: w.dayId, finishedAt: w.finishedAt }] : [])),
     lastBodyweightAt: weighIns.at(-1)?.date ?? null,
@@ -1191,7 +1280,6 @@ export interface ExportData {
   measurements: MeasurementLog[]
 }
 
-/** Everything the phone holds, for the exports: settings, plan, every finished session and body log. */
 /** Sessions, weigh-ins and tape read from a file, added beside what is there; the caller has left out the duplicates. */
 export async function importLogs(input: {
   workouts: Workout[]
@@ -1200,42 +1288,48 @@ export async function importLogs(input: {
 }): Promise<void> {
   const db = await getDb()
   await withTransaction(async () => {
-    for (const w of input.workouts) {
-      await db.insert(workouts).values({
-        id: w.id,
-        dayId: w.dayId,
-        dayName: w.dayName,
-        dayType: w.dayType,
-        startedAt: w.startedAt,
-        finishedAt: w.finishedAt ?? null,
-        pausedAt: w.pausedAt ?? null,
-        pausedMs: w.pausedMs ?? null,
-        status: w.status,
-        effort: w.effort ?? null,
-        note: w.note ?? null,
-        entries: w.entries,
-      })
-    }
-    for (const l of input.bodyweights) {
-      await db.insert(bodyweights).values({ id: l.id, date: l.date, day: l.day ?? dayKey(l.date), weight: l.weight })
-    }
-    for (const m of input.measurements) {
-      await db.insert(measurements).values({
-        id: m.id,
-        date: m.date,
-        day: m.day ?? dayKey(m.date),
-        arm: m.arm ?? null,
-        chest: m.chest ?? null,
-        waist: m.waist ?? null,
-      })
-    }
+    await inBatches(input.workouts, (batch) =>
+      db.insert(workouts).values(
+        batch.map((w) => ({
+          id: w.id,
+          dayId: w.dayId,
+          dayName: w.dayName,
+          dayType: w.dayType,
+          startedAt: w.startedAt,
+          finishedAt: w.finishedAt ?? null,
+          pausedAt: w.pausedAt ?? null,
+          pausedMs: w.pausedMs ?? null,
+          status: w.status,
+          effort: w.effort ?? null,
+          note: w.note ?? null,
+          entries: w.entries,
+        })),
+      ),
+    )
+    await inBatches(input.bodyweights, (batch) =>
+      db
+        .insert(bodyweights)
+        .values(batch.map((l) => ({ id: l.id, date: l.date, day: l.day ?? dayKey(l.date), weight: l.weight }))),
+    )
+    await inBatches(input.measurements, (batch) =>
+      db.insert(measurements).values(
+        batch.map((m) => ({
+          id: m.id,
+          date: m.date,
+          day: m.day ?? dayKey(m.date),
+          arm: m.arm ?? null,
+          chest: m.chest ?? null,
+          waist: m.waist ?? null,
+        })),
+      ),
+    )
   })
 }
 
+/** Everything the phone holds, for the exports: settings, plan, every finished session and body log. */
 export async function getExportData(): Promise<ExportData> {
-  const [s, plan, done, weighIns, tape] = await Promise.all([
-    getSettings(),
-    getPlan(),
+  const [{ s, plan }, done, weighIns, tape] = await Promise.all([
+    getSettingsAndPlan(),
     listWorkouts({ limit: -1 }),
     listBodyweights(-1),
     listMeasurements(-1),
@@ -1244,6 +1338,7 @@ export async function getExportData(): Promise<ExportData> {
 }
 
 export interface StatsData {
+  sessionHistory: Workout[]
   settings: Settings
   plan: Plan
   workouts: Workout[]
@@ -1253,21 +1348,36 @@ export interface StatsData {
   bestBefore: Record<string, number>
 }
 
-export async function getStatsData(): Promise<StatsData> {
-  const [s, plan, done, weighIns, tape, bestBefore] = await Promise.all([
-    getSettings(),
-    getPlan(),
-    listWorkouts({ sinceDays: 365 }),
-    listBodyweights(),
-    listMeasurements(),
-    bestsBeforeYear(),
+/**
+ * The last year alone, for a lift's own page. Report also needs each lift's best from before the year, which only the
+ * older sessions hold, so it reads `getStatsData`.
+ */
+export async function getYearData(): Promise<Pick<StatsData, 'settings' | 'plan' | 'workouts'>> {
+  const [{ s, plan }, year, weighIns] = await Promise.all([
+    getSettingsAndPlan(),
+    listWorkouts({ sinceDays: YEAR, limit: -1 }),
+    listBodyweights(ALL_LOGS),
   ])
+  return { settings: s, plan, workouts: attachBodyweight(year, weighIns) }
+}
+
+export async function getStatsData(): Promise<StatsData> {
+  const [{ s, plan }, sessionHistory, weighIns, tape] = await Promise.all([
+    getSettingsAndPlan(),
+    listWorkouts({ limit: -1 }),
+    listBodyweights(ALL_LOGS),
+    listMeasurements(),
+  ])
+  // The calendar needs every session. Keep the Lifts and Body panels on their existing windows.
+  const cutoff = daysAgo(YEAR).toISOString()
+  const history = attachBodyweight(sessionHistory, weighIns)
   return {
     settings: s,
     plan,
-    workouts: attachBodyweight(done, weighIns),
-    bodyweights: weighIns,
+    sessionHistory: history,
+    workouts: history.filter((w) => w.finishedAt && w.finishedAt >= cutoff),
+    bodyweights: weighIns.slice(-120),
     measurements: tape,
-    bestBefore,
+    bestBefore: allTimeBests(history.filter((w) => w.finishedAt && w.finishedAt < cutoff)),
   }
 }

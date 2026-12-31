@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router'
 import * as Sharing from 'expo-sharing'
-import { ArrowLeft, Plus, RotateCcw, Share2 } from 'lucide-react-native'
+import { ArrowLeft, Plus, Share2, Trash2 } from 'lucide-react-native'
 import { useCallback, useState } from 'react'
 import { View } from 'react-native'
 
@@ -16,9 +16,11 @@ import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
 import { restoreBackup } from '@/db/backup'
 import { announce } from '@/lib/announce'
-import { errorMessage, longDate } from '@/lib/format'
+import { ZIP_TYPE } from '@/lib/backup-zip'
+import { errorMessage, longDate, timeOfDay } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import {
+  deleteSnapshot,
   listSnapshots,
   readSnapshot,
   SNAPSHOT_EVERY_DAYS,
@@ -29,6 +31,7 @@ import {
 } from './files'
 
 const WRITE_NOW = 'Write a snapshot now'
+const timestamp = (s: Snapshot) => `${longDate(s.at)} at ${timeOfDay(s.at)}`
 const HOW = `Written every ${SNAPSHOT_EVERY_DAYS} days when the app opens. The last ${SNAPSHOTS_KEPT} are kept.`
 
 /** "1.4 MB" or "312 KB". */
@@ -39,12 +42,13 @@ function sizeLine(bytes: number): string {
 
 /**
  * Snapshots on this phone (canvas: DataRestore): the app's own weekly backups, newest first, each
- * one shareable and restorable, and a button to write one now. The `/data/snapshots` page.
+ * one shareable, restorable and removable, and a button to write one now. The `/data/snapshots` page.
  */
 export function SnapshotsScreen() {
   const router = useRouter()
   const [snapshots, setSnapshots] = useState<(Snapshot & { sessions: number })[]>([])
   const [ask, setAsk] = useState<Snapshot | null>(null)
+  const [removing, setRemoving] = useState<Snapshot | null>(null)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
 
@@ -112,28 +116,33 @@ export function SnapshotsScreen() {
             const when = longDate(s.at)
             const about = `${s.sessions} sessions, ${sizeLine(s.bytes)}`
             return (
-              <Row key={s.name} tall accessibilityLabel={when}>
+              <Row key={s.name} tall className="gap-1 px-3">
                 <RowBody>
                   <RowTitle className={NUMBER}>{when}</RowTitle>
+                  <RowSub className={NUMBER}>{timeOfDay(s.at)}</RowSub>
                   <RowSub className={NUMBER}>{about}</RowSub>
                 </RowBody>
                 <IconButton
+                  as={Trash2}
+                  tone="ghost"
+                  iconClassName="text-destructive"
+                  disabled={busy}
+                  accessibilityLabel={`Delete snapshot from ${timestamp(s)}`}
+                  onPress={() => setRemoving(s)}
+                />
+                <IconButton
                   as={Share2}
-                  accessibilityLabel="Share this snapshot"
-                  onPress={() =>
-                    run(() => Sharing.shareAsync(s.file.uri, { mimeType: 'application/json', dialogTitle: s.name }))
-                  }
+                  disabled={busy}
+                  accessibilityLabel={`Share snapshot from ${timestamp(s)}`}
+                  onPress={() => run(() => Sharing.shareAsync(s.file.uri, { mimeType: ZIP_TYPE, dialogTitle: s.name }))}
                 />
                 <Button
                   variant={i === 0 ? 'default' : 'secondary'}
-                  className={BTN_SM2}
+                  className={cn(BTN_SM2, 'px-2.5')}
+                  accessibilityLabel={`Restore snapshot from ${timestamp(s)}`}
                   disabled={busy}
                   onPress={() => setAsk(s)}
                 >
-                  <Icon
-                    as={RotateCcw}
-                    className={cn('size-4', i === 0 ? 'text-primary-foreground' : 'text-foreground')}
-                  />
                   <Text className={cn(BTN_SM2_TEXT, i !== 0 && 'text-foreground')}>Restore</Text>
                 </Button>
               </Row>
@@ -162,10 +171,30 @@ export function SnapshotsScreen() {
       </Button>
 
       <ReplaceDialog
+        open={removing !== null}
+        title="Delete this snapshot?"
+        consequence={
+          removing
+            ? `The snapshot from ${timestamp(removing)} will be permanently deleted from this app. Your training data and exported copies will stay intact.`
+            : ''
+        }
+        phraseRequired="delete snapshot"
+        actionLabel="Delete snapshot"
+        onClose={() => setRemoving(null)}
+        onConfirm={async () => {
+          if (!removing) return
+          deleteSnapshot(removing)
+          setSnapshots((list) => list.filter((s) => s.name !== removing.name))
+          setRemoving(null)
+          setProblem(null)
+          announce('Snapshot deleted')
+        }}
+      />
+      <ReplaceDialog
         open={ask !== null}
         title="Restore this snapshot?"
         consequence={
-          ask ? `Training data becomes what it was on ${longDate(ask.at)}. A recovery snapshot is saved first.` : ''
+          ask ? `Training data becomes what it was on ${timestamp(ask)}. A recovery snapshot is saved first.` : ''
         }
         onClose={() => setAsk(null)}
         onExport={shareBackup}

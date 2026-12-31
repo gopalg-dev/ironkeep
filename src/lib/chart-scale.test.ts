@@ -43,6 +43,10 @@ describe('chart axes', () => {
     expect(axis.ticks).toEqual([0, 1, 2, 3].map((month) => Date.UTC(2024, month, 1)))
     expect(axis.ticks[2] - axis.ticks[1]).toBe(29 * CHART_DAY)
   })
+  it('keeps few ticks on a narrow chart when the first interval gives under two', () => {
+    const axis = timeAxis([], Date.UTC(2026, 9, 12), Date.UTC(2026, 11, 14), 3)
+    expect(axis.ticks).toEqual([Date.UTC(2026, 10, 1), Date.UTC(2026, 11, 1)])
+  })
   it('handles flat, single, invalid and unsorted inputs without degenerate scales', () => {
     const day = Date.UTC(2026, 9, 1)
     expect(timeAxis([day]).domain).toEqual([day - CHART_DAY, day + CHART_DAY])

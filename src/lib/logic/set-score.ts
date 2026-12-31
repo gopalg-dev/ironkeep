@@ -1,5 +1,15 @@
 import type { LoggedSet, WorkoutEntry } from '../types'
 
+/** The sets ticked done. */
+export function doneOf(entry: Pick<WorkoutEntry, 'sets'>): LoggedSet[] {
+  return entry.sets.filter((s) => s.done)
+}
+
+/** The heaviest weight among sets. */
+export function topOf(sets: LoggedSet[]): number {
+  return Math.max(...sets.map((s) => s.weight ?? 0))
+}
+
 /** Epley estimate of a one-rep max. */
 export function epley(weight: number, reps: number): number {
   if (reps <= 0 || weight <= 0) return 0

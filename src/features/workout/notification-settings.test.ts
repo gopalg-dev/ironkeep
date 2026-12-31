@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, jest } from '@jest/globals'
-import { getPref, setPref } from '@/db/backup'
 import { setDbForTests } from '@/db/handle'
+import { getPref, setPref } from '@/db/prefs'
 import { openTestDb } from '@/db/test-db'
 import { sessionNotification } from '../../../modules/session-notification'
 import { requestNotificationPermission } from './notification-permission'

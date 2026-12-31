@@ -454,13 +454,17 @@ export interface ReviewCard {
   at: string
 }
 
+/** Whether `now` is one of the first two days after a week or a month ended, when Today announces its report. */
+export function reviewFresh(kind: PeriodKind, now: Date): boolean {
+  return kind === 'week' ? now.getDay() === 1 || now.getDay() === 2 : now.getDate() <= 2
+}
+
 /**
  * The report to announce on Today: for the first two days after a week or a month ends, the one just finished,
  * when it had enough sessions. Null on other days.
  */
 export function reviewCard(kind: PeriodKind, now: Date, data: ReportData): ReviewCard | null {
-  const fresh = kind === 'week' ? now.getDay() === 1 || now.getDay() === 2 : now.getDate() <= 2
-  if (!fresh) return null
+  if (!reviewFresh(kind, now)) return null
   const period = finishedPeriod(kind, lastFinished(kind, now), now)
   const r = buildReport(data, period)
   if (!r.enough) return null

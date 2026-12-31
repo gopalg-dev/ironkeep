@@ -8,13 +8,13 @@ name: Chart axes and range controls on synthetic history
     timeout: 30000
 - tapOn: "Stats"
 - assertVisible: "Lifts"
-- assertVisible: "Barbell Row"
+- assertVisible: "Barbell Row, .* for .*"
 - assertNotVisible: "Barbell Row, [0-9]+ weeks of history.*"
 - takeScreenshot: "${OUT}-lifts-collapsed"
-- tapOn: "Barbell Row"
+- tapOn: "Barbell Row, .* for .*"
 - assertVisible: "Barbell Row, [0-9]+ weeks of history.*"
 - takeScreenshot: "${OUT}-lifts"
-- tapOn: "Barbell Row"
+- tapOn: "Barbell Row, .* for .*"
 - assertNotVisible: "Barbell Row, [0-9]+ weeks of history.*"
 - tapOn: "Body"
 - assertVisible: "Bodyweight"
@@ -38,7 +38,7 @@ name: Chart axes and range controls on synthetic history
     direction: UP
 - tapOn: "Sessions"
 - scrollUntilVisible:
-    element: "Hard sets this week"
+    element: "Muscle activity"
     direction: DOWN
 - takeScreenshot: "${OUT}-sessions"
 - openLink: "ironkeep://report?period=week&at=2026-10-12"

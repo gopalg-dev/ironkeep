@@ -1,5 +1,7 @@
-import type { Exercise, LoadType, LoggedSet, SetTarget, Units, WorkoutEntry } from '../types'
+import type { Exercise, LiftBest, LoadType, LoggedSet, SetTarget, Units, WorkoutEntry } from '../types'
+import { liftBests } from './bests'
 import { incrementFor, type Loading, plateBase, type Steps, stepKind } from './progression'
+import { doneOf, topOf } from './set-score'
 import { fmtWeight } from './units'
 
 /**
@@ -9,7 +11,9 @@ import { fmtWeight } from './units'
 
 /** One earlier session of an exercise, newest first in a history, with how that session felt. */
 export interface PastEntry {
-  entry: WorkoutEntry
+  entry: Pick<WorkoutEntry, 'repMin' | 'repMax' | 'sets'>
+  /** When the session was finished, as an ISO instant. */
+  at: string
   /** 1 easy, 2 ok, 3 hard, 4 too much. */
   effort?: number
 }
@@ -21,9 +25,11 @@ export interface LiftStart {
   prefill?: SetTarget[]
   /** "Last time 60 kg × 8, 8, 7." and a fact or two. */
   hint?: string
+  /** The best earlier sessions, when they beat last time. */
+  bests?: LiftBest[]
 }
 
-/** The sessions read back for a lift: enough to say "same weight for 6 sessions". */
+/** The newest sessions the facts in a hint read: enough to say "same weight for 6 sessions". */
 export const FACT_SESSIONS = 6
 /** Sessions at one weight before the run is worth a line. */
 export const SAME_WEIGHT_SESSIONS = 3
@@ -31,10 +37,6 @@ export const SAME_WEIGHT_SESSIONS = 3
 export const UNDER_SESSIONS = 3
 /** A step over this share of the load is named at the top of the range: 10%, the top of the ACSM's band. */
 const BIG_STEP = 0.1
-
-function doneOf(entry: WorkoutEntry): LoggedSet[] {
-  return entry.sets.filter((s) => s.done)
-}
 
 /** Last time's sets, one per planned set; sets past the last one done repeat it. */
 function carried(done: LoggedSet[], n: number): SetTarget[] {
@@ -52,13 +54,12 @@ function carried(done: LoggedSet[], n: number): SetTarget[] {
  * Last time's set at `index`, as the prefill holds it, for a set added once the session has started (the +1 set):
  * the set done at that place last time, or the last one done when last time had fewer. Undefined on a first session.
  */
-export function lastTimeSet(history: PastEntry[], index: number): SetTarget | undefined {
+export function lastTimeSet(history: Pick<PastEntry, 'entry'>[], index: number): SetTarget | undefined {
   const done = history.map((h) => doneOf(h.entry)).find((d) => d.length > 0)
   return done ? carried(done, index + 1)[index] : undefined
 }
 
 const totalReps = (d: LoggedSet[]) => d.reduce((n, s) => n + (s.reps ?? 0), 0)
-const topOf = (d: LoggedSet[]) => Math.max(...d.map((s) => s.weight ?? 0))
 
 /**
  * A lift's sets done in one session, as its hint opens: "Last time 60 kg × 8, 8, 7." for one weight across the sets,
@@ -78,8 +79,8 @@ export function lastTimeLine(loadType: LoadType, done: LoggedSet[], units: Units
 }
 
 /**
- * How a lift starts today, from its last sessions (newest first): last time's sets to start from, and facts. Weight
- * lifts say whether every set reached the top of the range (with the size of the next step when it is over a tenth of
+ * How a lift starts today, from all its sessions (newest first): last time's sets to start from, the bests that beat
+ * it, and facts from the last `FACT_SESSIONS`. Weight lifts say whether every set reached the top of the range (with the size of the next step when it is over a tenth of
  * the load), how many sessions in a row sat at one weight and whether the reps climbed there, and a session rated too
  * much. A lift's first session starts blank: nothing is put in a set the user did not do.
  */
@@ -93,12 +94,14 @@ export function liftStart(
   gym: Loading & { steps?: Steps; bar?: number } = {},
 ): LiftStart {
   const sets: LoggedSet[] = Array.from({ length: targetSets }, () => ({ done: false }))
-  const past = history.filter((h) => doneOf(h.entry).length > 0)
+  const past = history.filter((h) => doneOf(h.entry).length > 0).slice(0, FACT_SESSIONS)
   const last = past[0]
   if (!last) return { sets }
   const done = doneOf(last.entry)
   const prefill = carried(done, targetSets)
-  const sameRange = (entry: WorkoutEntry) => entry.repMin === exercise.repMin && entry.repMax === exercise.repMax
+  const better = liftBests(exercise.loadType, targetSets, history)
+  const bests = better.length > 0 ? { bests: better } : {}
+  const sameRange = (entry: PastEntry['entry']) => entry.repMin === exercise.repMin && entry.repMax === exercise.repMax
   const allAtTop = (key: 'reps' | 'seconds') =>
     sameRange(last.entry) && done.length >= targetSets && done.every((s) => (s[key] ?? 0) >= exercise.repMax)
   const tooMuch = last.effort === 4 ? ' Rated too much.' : ''
@@ -126,7 +129,7 @@ export function liftStart(
         fact = climbing ? ` Same weight for ${n} sessions, reps climbing.` : ` Same weight for ${n} sessions.`
       }
     }
-    return { sets, prefill, hint: `${lastLine}${fact}${tooMuch}` }
+    return { sets, prefill, hint: `${lastLine}${fact}${tooMuch}`, ...bests }
   }
 
   if (exercise.loadType === 'bodyweight') {
@@ -141,9 +144,9 @@ export function liftStart(
       const alternate = exercise.alternates?.[0]
       fact = ` Under ${exercise.repMin} for ${UNDER_SESSIONS} sessions.${alternate ? ` ${alternate} is its alternate on Plan.` : ''}`
     }
-    return { sets, prefill, hint: `${lastTimeLine('bodyweight', done, units)}${fact}${tooMuch}` }
+    return { sets, prefill, hint: `${lastTimeLine('bodyweight', done, units)}${fact}${tooMuch}`, ...bests }
   }
 
   const fact = allAtTop('seconds') ? ' Top of the range on every set.' : ''
-  return { sets, prefill, hint: `${lastTimeLine('time', done, units)}${fact}${tooMuch}` }
+  return { sets, prefill, hint: `${lastTimeLine('time', done, units)}${fact}${tooMuch}`, ...bests }
 }

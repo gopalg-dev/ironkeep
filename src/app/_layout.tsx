@@ -100,6 +100,7 @@ function Gate({ onRetry }: { onRetry: () => void }) {
               <Stack.Screen name="share" options={sheet} />
               <Stack.Screen name="steps" options={sheet} />
               <Stack.Screen name="split" options={sheet} />
+              <Stack.Screen name="muscle-history" options={sheet} />
               <Stack.Screen name="session-editor" options={sheet} />
               <Stack.Screen name="past-day" options={sheet} />
             </Stack>

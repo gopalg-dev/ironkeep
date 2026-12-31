@@ -18,6 +18,7 @@ import {
   volumeByMuscleInWeek,
   weeklyStreak,
   weeklyStrength,
+  weeklyTotals,
   weekTotals,
 } from '@/lib/logic/stats'
 import { must } from '@/lib/must'
@@ -207,6 +208,11 @@ describe('strength', () => {
     const totals = weekTotals([done, lastWeek], now)
     expect(totals).toEqual({ sets: 2, lifted: 60 * 8 + 62.5 * 7, minutes: 50 })
     expect(weekTotals([], now)).toEqual({ sets: 0, lifted: 0, minutes: 0 })
+    // The same totals week by week, oldest first, an empty week as zeros.
+    const weeks = weeklyTotals([done, lastWeek], now, 3)
+    expect(weeks.map((w) => w.sessions)).toEqual([0, 1, 1])
+    expect(weeks[2]).toMatchObject(totals)
+    expect(weeks[0]).toMatchObject({ sets: 0, lifted: 0, minutes: 0 })
   })
 
   it('lists sets that beat every earlier best', () => {
@@ -262,6 +268,17 @@ describe('bodyweight work', () => {
     expect(attachBodyweight(ws, []).map((w) => w.bodyweight)).toEqual([undefined, undefined, undefined])
   })
 
+  it('matches unsorted weigh-ins, including exact ties, without reordering either input', () => {
+    const same = daysAgo(5, 8)
+    const logs = [log(same, 72), log(daysAgo(1), 75), log(daysAgo(10), 70), log(same, 73)]
+    const ws = [workout(null), workout(daysAgo(15)), workout(same), workout(daysAgo(4)), workout(daysAgo(6))]
+    expect(attachBodyweight(ws, logs).map((w) => w.bodyweight)).toEqual([75, 70, 73, 73, 70])
+    expect(logs.map((l) => l.weight)).toEqual([72, 75, 70, 73])
+    expect(ws.every((w) => w.bodyweight === undefined)).toBe(true)
+    expect(attachBodyweight([], logs)).toEqual([])
+    expect(attachBodyweight(ws, [])).toBe(ws)
+  })
+
   it('scores pull-ups at bodyweight when known, by reps otherwise', () => {
     expect(setScore(pullups(8), { reps: 8, done: true })).toBe(8)
     expect(setScore(pullups(8), { reps: 8, done: true }, 75)).toBe(epley(75, 8))
@@ -290,7 +307,7 @@ describe('bodyweight work', () => {
 })
 
 describe('bodyweight', () => {
-  it('compares this week to last week', () => {
+  it('averages the week and reads the pace from four weeks of weigh-ins, not from one flat week', () => {
     const logs = [
       { id: '1', date: daysAgo(13).toISOString(), weight: 70 },
       { id: '2', date: daysAgo(9).toISOString(), weight: 70.4 },
@@ -300,14 +317,28 @@ describe('bodyweight', () => {
     const t = bodyweightTrend(logs, now)
     expect(t.latest).toBe(71)
     expect(t.weekAvg).toBeCloseTo(70.8)
-    expect(t.prevWeekAvg).toBeCloseTo(70.2)
-    expect(t.changePct).toBeCloseTo(((70.8 - 70.2) / 70.2) * 100)
+    // Thirteen days apart: too short to call a pace.
+    expect(t.pace).toBeUndefined()
+
+    // Half a kilo a week for three weeks, then the same number twice: still a gain.
+    const weighIn = (days: number, weight: number) => ({
+      id: String(days),
+      date: daysAgo(days).toISOString(),
+      weight,
+    })
+    const steady = bodyweightTrend([weighIn(21, 63.5), weighIn(14, 64), weighIn(7, 64.5), weighIn(0, 65)], now).pace
+    expect(steady?.perWeek).toBeCloseTo(0.5)
+    expect(steady?.pct).toBeCloseTo((0.5 / 64.25) * 100)
+    const flatEnd = bodyweightTrend([weighIn(24, 64), weighIn(17, 64.5), weighIn(10, 65), weighIn(1, 65)], now).pace
+    expect(flatEnd?.pct).toBeGreaterThan(0.2)
+    // Older than four weeks does not count, and two weigh-ins are not a pace.
+    expect(bodyweightTrend([weighIn(60, 50), weighIn(20, 64), weighIn(0, 65)], now).pace).toBeUndefined()
   })
 
   it('handles no data', () => {
     const t = bodyweightTrend([], now)
     expect(t.latest).toBeUndefined()
-    expect(t.changePct).toBeUndefined()
+    expect(t.pace).toBeUndefined()
   })
 })
 

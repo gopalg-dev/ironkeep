@@ -17,7 +17,9 @@ import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
 import * as repo from '@/db/repo'
+import { changeUnits } from '@/db/units'
 import { DEFAULT_SPLIT, templateOf } from '@/lib/content'
+import { convertWeight } from '@/lib/convert-units'
 import { GOAL_OPTIONS } from '@/lib/logic/goal'
 import { dayKey } from '@/lib/logic/stats'
 import { BUNDLED_SPLITS } from '@/lib/splits'
@@ -88,6 +90,16 @@ export function SetupScreen({ initial, startAt = 'welcome' }: { initial: Setting
   /** Start the split as its days with no lifts, to fill in on Plan. */
   const [empty, setEmpty] = useState(false)
   const [bodyweight, setBodyweight] = useState<number | undefined>(initial.bodyweight)
+  /** The weight on the phone, in the unit picked here. */
+  const weighed = (to: Units) =>
+    initial.bodyweight === undefined || to === initial.units
+      ? initial.bodyweight
+      : convertWeight(initial.bodyweight, to)
+  const pickUnits = (to: Units) => {
+    if (to === units) return
+    setUnits(to)
+    setBodyweight((b) => (b === weighed(units) ? weighed(to) : b && convertWeight(b, to)))
+  }
   const [goal, setGoal] = useState<Goal>(initial.goal ?? 'gain')
   const [trainingAge, setTrainingAge] = useState<TrainingAge>(initial.trainingAge)
   const [saving, setSaving] = useState(false)
@@ -113,8 +125,9 @@ export function SetupScreen({ initial, startAt = 'welcome' }: { initial: Setting
     setSaving(true)
     setError(null)
     try {
+      // The unit first, on its own: what is saved after it is written in it.
+      await changeUnits(units)
       await repo.saveSettings({
-        units,
         trainingAge,
         goal,
         setupDone: true,
@@ -126,7 +139,7 @@ export function SetupScreen({ initial, startAt = 'welcome' }: { initial: Setting
       else if (split !== currentSplit || empty) await repo.applySplit(split, { empty })
       // The first setup records the answer to "What do you weigh today?" as today's weigh-in. A later run
       // only logs when the number was changed, so re-running setup does not invent a weigh-in.
-      if (bodyweight && (!initial.setupDone || bodyweight !== initial.bodyweight)) {
+      if (bodyweight && (!initial.setupDone || bodyweight !== weighed(units))) {
         await repo.logBodyweight(bodyweight, dayKey(new Date()))
       }
       completeSetup()
@@ -178,13 +191,13 @@ export function SetupScreen({ initial, startAt = 'welcome' }: { initial: Setting
             title="Kilograms"
             detail="Plates of 1.25, 2.5, 5"
             selected={units === 'kg'}
-            onPress={() => setUnits('kg')}
+            onPress={() => pickUnits('kg')}
           />
           <Option
             title="Pounds"
             detail="Plates of 2.5, 5, 10"
             selected={units === 'lb'}
-            onPress={() => setUnits('lb')}
+            onPress={() => pickUnits('lb')}
           />
         </View>
       </StepFrame>

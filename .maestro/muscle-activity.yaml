@@ -1,0 +1,55 @@
+appId: app.ironkeep.debug
+name: Muscle activity ranges and history
+# Open Stats > Sessions on the disposable emulator with the muscle activity fixture.
+---
+- scrollUntilVisible:
+    element: "Muscle activity"
+    direction: DOWN
+    centerElement: true
+- assertVisible: "15 logged sets .* 4 sessions"
+- tapOn: "30 days"
+- assertVisible: "18 logged sets .* 6 sessions"
+- tapOn: "90 days"
+- assertVisible: "24 logged sets .* 8 sessions"
+- tapOn: "7 days"
+- scrollUntilVisible:
+    element: "Chest, 5 direct sets, .*"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    text: "Chest, 5 direct sets, .*"
+    repeat: 3
+    delay: 40
+- assertVisible: "Weekly sets"
+- scrollUntilVisible:
+    element: "Barbell Bench Press, 3 sets"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Barbell Bench Press, 3 sets"
+- assertVisible: "Barbell Bench Press, .* weeks of history.*"
+- tapOn: "Barbell Bench Press, 3 sets"
+- scrollUntilVisible:
+    element: "Logged days"
+    direction: DOWN
+- assertVisible: "Push A, .*3 sets"
+- tapOn: "Push A, .*3 sets"
+- assertVisible: "Save changes"
+- back
+- assertVisible: "Chest, 5 direct sets, .*"
+- scrollUntilVisible:
+    element: "Lower back, 4 direct sets, .*"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Lower back, 4 direct sets, .*"
+- assertVisible: "Find exercises for Lower back, current plan, 1 direct, 3 indirect"
+- scrollUntilVisible:
+    element: "Conventional Deadlift, 4 sets"
+    direction: DOWN
+- back
+- scrollUntilVisible:
+    element: "Triceps, 0 direct sets, .*Est. indirect 2.5"
+    direction: DOWN
+- tapOn: "Triceps, 0 direct sets, .*Est. indirect 2.5"
+- assertVisible: "Weekly sets .*indirect.*"
+- back
+- assertVisible: "Triceps, 0 direct sets, .*"

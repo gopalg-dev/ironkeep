@@ -32,10 +32,10 @@ export function ExerciseDetailScreen() {
   const router = useRouter()
   const { id: opened } = useLocalSearchParams<{ id: string }>()
   const [id, setId] = useState(opened ?? '')
-  const [data, setData] = useState<repo.StatsData | null>(null)
+  const [data, setData] = useState<Awaited<ReturnType<typeof repo.getYearData>> | null>(null)
   useEffect(() => {
     let live = true
-    repo.getStatsData().then((d) => {
+    repo.getYearData().then((d) => {
       if (live) setData(d)
     })
     return () => {

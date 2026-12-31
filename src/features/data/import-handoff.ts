@@ -1,6 +1,6 @@
-import type { Backup } from '@/db/backup'
+import type { Backup } from '@/lib/backup'
 import type { ImportWarning } from '@/lib/logic/import'
-import type { BodyweightLog, MeasurementLog, Workout } from '@/lib/types'
+import type { BodyweightLog, MeasurementLog, Units, Workout } from '@/lib/types'
 
 /** A file read in, on its way from the picker to the preview page. */
 export type PendingImport =
@@ -9,6 +9,8 @@ export type PendingImport =
       kind: 'logs'
       name: string
       layout: 'log' | 'tracker'
+      /** The unit its headers name, when they do. */
+      units?: Units
       workouts: Workout[]
       bodyweights: BodyweightLog[]
       measurements: MeasurementLog[]

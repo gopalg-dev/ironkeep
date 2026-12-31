@@ -1,8 +1,6 @@
 import { describe, expect, it } from '@jest/globals'
-import { BACKUP_APP, BACKUP_VERSION } from '@/db/backup'
 import { bodyweightsToRows, measurementsToRows, setsToRows, trackerSheets } from '@/lib/logic/export'
 import {
-  backupFromJson,
   dedupe,
   type ImportWarning,
   logRowsToWorkouts,
@@ -182,47 +180,6 @@ describe('weigh-ins and tape read back', () => {
     expect(m).toHaveLength(1)
     expect(m[0]).toMatchObject({ day: '2026-10-10', arm: 38, waist: 84 })
     expect(m[0].chest).toBeUndefined()
-  })
-})
-
-describe('backups', () => {
-  it("turns the web app's everything.json into this app's envelope", () => {
-    const web = {
-      exportedAt: '2026-10-13T10:00:00.000Z',
-      settings: { units: 'lb', split: 'ppl6', trainingAge: 'over1' },
-      plan: {
-        days: [{ id: 'pull-a', name: 'Pull A', type: 'pull', exercises: [] }],
-        updatedAt: '2026-10-01T00:00:00.000Z',
-      },
-      workouts: [pullA],
-      bodyweights: weighIns,
-      measurements: tape,
-    }
-    const b = backupFromJson(web)
-    expect(b).not.toBeNull()
-    expect(b?.app).toBe(BACKUP_APP)
-    expect(b?.version).toBe(BACKUP_VERSION)
-    expect(b?.settings).toEqual({ units: 'lb', split: 'ppl6', trainingAge: 'over1', setupDone: true })
-    expect(b?.plans).toEqual([{ split: 'ppl6', days: web.plan.days, updatedAt: '2026-10-01T00:00:00.000Z' }])
-    expect(b?.workouts).toHaveLength(1)
-  })
-
-  it('keeps its own envelope as it is, and rejects anything else', () => {
-    const own = {
-      app: BACKUP_APP,
-      version: 1,
-      exportedAt: '2026-10-13T10:00:00.000Z',
-      settings: {},
-      plans: [],
-      workouts: [],
-      bodyweights: [],
-      measurements: [],
-      prefs: {},
-    }
-    expect(backupFromJson(own)).toEqual({ ...own, settings: { units: 'kg', trainingAge: 'over1', setupDone: false } })
-    expect(backupFromJson({ hello: 'world' })).toBeNull()
-    expect(backupFromJson(null)).toBeNull()
-    expect(backupFromJson([1, 2])).toBeNull()
   })
 })
 

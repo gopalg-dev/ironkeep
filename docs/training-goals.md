@@ -48,7 +48,7 @@ resolve the repository location and installed tools from relative paths and envi
 Use a disposable emulator with the separate `app.ironkeep.debug` offline preview. The flows never
 clear app data. Begin with a fresh preview or restore screen, not a personal workout database.
 1. Run `bun scripts/refresh-training-goal-fixture.ts` to update the synthetic history dates.
-2. Copy `.maestro/fixtures/training-goal.json` to the emulator's Downloads folder and restore it
+2. Copy `.maestro/fixtures/training-goal.zip` to the emulator's Downloads folder and restore it
    through the app's file picker.
 3. Run `maestro --device <serial> test -e OUT=goal .maestro/training-goal.yaml`.
 4. Run `maestro --device <serial> test -e OUT=layout .maestro/workout-actions.yaml`.

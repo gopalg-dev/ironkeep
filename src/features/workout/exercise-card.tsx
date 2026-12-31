@@ -4,6 +4,7 @@ import { View } from 'react-native'
 import { BTN, BTN_SM2, BTN_SM2_TEXT, BTN_TEXT } from '@/components/button-styles'
 import { ExerciseThumb } from '@/components/exercise-thumb'
 import { IconButton } from '@/components/icon-button'
+import { LiftBests } from '@/components/lift-bests'
 import { Group, type GroupTone, Row, RowBody, RowSub, RowTitle } from '@/components/row'
 import { Segmented } from '@/components/segmented'
 import { CAPTION, H3, NUMBER, ROW_VALUE } from '@/components/typography'
@@ -96,7 +97,12 @@ export function ExerciseCard({
       </Row>
       {open ? (
         <View className={cn('gap-3 px-4 pt-2 pb-4', tone === 'page' ? 'bg-background' : 'bg-card')}>
-          {entry.hint ? <Text className={cn(CAPTION, NUMBER)}>{entry.hint}</Text> : null}
+          {entry.hint ? (
+            <View className="gap-1">
+              <Text className={cn(CAPTION, NUMBER)}>{entry.hint}</Text>
+              <LiftBests entry={entry} units={units} />
+            </View>
+          ) : null}
           {allDone ? (
             <DoneSets entry={entry} tone={tone} units={units} onChangeSet={onChangeSet} onToggleDone={onToggleDone} />
           ) : (

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { LoggedSet, Workout } from '@/lib/types'
-import { getPref, setPref } from './backup'
+import { getPref, setPref } from './prefs'
 
 // Stored with the active workout, separately from the native notification's short-lived receipts.
 const KEY = 'session-clock'

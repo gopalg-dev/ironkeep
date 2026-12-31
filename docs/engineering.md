@@ -80,7 +80,7 @@ Rules:
 - **No non-null assertions (`!`).** Check the length, or go through `must()` from `src/lib/must.ts`, which throws with a message.
 - **No TypeScript `enum`.** Use `as const` arrays and derive the union: `export const UNITS = ['kg', 'lb'] as const; export type Units = (typeof UNITS)[number]`.
 - **Discriminated unions** for anything with states (a workout is `in_progress` or `done`, an import row is `ok` or `skipped` with a reason). Every `switch` over a union ends in an exhaustive `never` check.
-- **Validate at the boundaries with zod.** Imported files (JSON backup, CSV, XLSX), JSON columns read from SQLite, and route params are parsed, never trusted. Types are inferred from the schemas (`z.infer`), not written twice.
+- **Validate at the boundaries with zod.** Imported files (backup zip, CSV, XLSX), JSON columns read from SQLite, and route params are parsed, never trusted. Types are inferred from the schemas (`z.infer`), not written twice.
 - **Type-only imports** with `import type` (enforced by `verbatimModuleSyntax` and Biome's `useImportType`).
 - **Exported functions declare their return type.** Internal helpers may infer.
 - **`readonly`** on data that must not change: plan templates, the library, settings snapshots passed to logic.
@@ -167,7 +167,7 @@ assets/           fonts, icon, splash, library pictures
 - Every write that touches more than one row runs in a transaction: `withTransaction` in `src/db/handle.ts` wraps it in expo-sqlite's `withTransactionAsync` on the phone and runs it plain in the tests, whose proxy driver has none.
 - Schema changes are Drizzle migrations, generated with `bunx drizzle-kit generate` and committed. Never edit a shipped migration.
 - Logging a set is idempotent: the button disables until the write commits.
-- Import and export round-trip tests exist for every format before the format ships: `src/db/backup.test.ts` for the envelope, `src/lib/logic/import.test.ts` for the Log and Tracker layouts, the weigh-ins, the tape and the web app's `everything.json`.
+- Import and export round-trip tests exist for every format before the format ships: `src/db/backup.test.ts` for the envelope, `src/lib/logic/import.test.ts` for the Log and Tracker layouts, the weigh-ins and the tape, `src/lib/backup-zip.test.ts` for the backup's zip.
 - Files go through expo-file-system's `File` and `Directory` (`src/features/data/files.ts`): snapshots in the app's documents under `backups/`, shares written to the cache first, the backup folder a SAF directory picked once.
 
 ## Tests

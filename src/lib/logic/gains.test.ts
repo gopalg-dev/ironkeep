@@ -127,8 +127,8 @@ describe('alerts', () => {
       title: 'Weight flat for 3 weeks.',
     })
     expect(bodyweightAlert(flat, 'gain', 'kg', now)).toMatchObject({ key: 'weight:2026-10-05', to: '/stats?tab=body' })
-    expect(bodyweightAlert(flat, 'gain', 'kg', now)?.detail).toBe('Eat more: aim for +0.25 kg a week.')
-    expect(bodyweightAlert(flat, 'cut', 'kg', now)?.detail).toBe('Eat less: aim for −0.25 kg a week.')
+    expect(bodyweightAlert(flat, 'gain', 'kg', now)?.detail).toBe('Average change: -0.01 kg a week. Goal: gain.')
+    expect(bodyweightAlert(flat, 'cut', 'kg', now)?.detail).toBe('Average change: -0.01 kg a week. Goal: cut.')
     expect(bodyweightAlert(flat, 'hold', 'kg', now)).toBeNull()
     expect(bodyweightAlert(flat, undefined, 'kg', now)).toBeNull()
     // Gaining a third of a kilo a week is on pace; a week of weigh-ins missing says nothing yet.
@@ -144,11 +144,11 @@ describe('alerts', () => {
     expect(bodyweightAlert(longFlat, 'gain', 'kg', now)).toBeNull()
   })
 
-  it('reads the week-on-week change against the goal', () => {
-    expect(paceNote(0.4, 'gain')).toBe('Right in the lean-gain pace.')
-    expect(paceNote(0, 'gain')).toBe('Below the gain pace. Eat more.')
+  it('says where a pace sits against the goal, and never what to eat', () => {
+    expect(paceNote(0.4, 'gain')).toBe('In the usual lean-gain range.')
+    expect(paceNote(0, 'gain')).toBe('Below the usual lean-gain range.')
     expect(paceNote(-0.5, 'cut')).toBe('A steady cut.')
-    expect(paceNote(0.1, 'cut')).toBe('Not dropping. Eat less.')
+    expect(paceNote(0.1, 'cut')).toBe('Slower than a steady cut.')
     expect(paceNote(0.1)).toBe('Holding steady.')
     expect(paceNote(0.6, 'hold')).toBe('Drifting up.')
   })
@@ -162,6 +162,7 @@ describe('reps left in the tank', () => {
       { weight: 60, reps: 6, done: true },
       { weight: 60, reps: 6, done: true, ...(left !== undefined ? { left } : {}) },
     ]),
+    at: '2026-10-01T10:00:00.000Z',
     effort,
   })
 

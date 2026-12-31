@@ -43,9 +43,12 @@ export function setHeaders(units: Units): string[] {
   return setColumns(units).map((c) => c.name)
 }
 
+/** "1 session", "1,095 sets". */
+const n = (count: number, one: string): string => `${count.toLocaleString('en-US')} ${one}${count === 1 ? '' : 's'}`
+
 /**
- * The README.md inside the zip of everything (see `DownloadAllButton`): what each file is and what its columns
- * hold, in the account's units. Column names come from the same lists the files are written with.
+ * The README.md inside the backup zip (see `backupZip`): what each file is and what its columns hold, in the
+ * phone's units. Column names come from the same lists the files are written with.
  */
 export function dataReadme(input: {
   units: Units
@@ -54,7 +57,6 @@ export function dataReadme(input: {
   sets: number
   weighIns: number
   tapeDays: number
-  feedback: number
   planGuide: string[]
 }): string {
   const length = input.units === 'kg' ? 'cm' : 'in'
@@ -62,21 +64,19 @@ export function dataReadme(input: {
     .map((c) => `- **${c.name}**: ${c.about}.`)
     .join('\n')
   const guide = input.planGuide.map((line) => `- ${line}`).join('\n')
-  return `# Your Plates data
+  return `# Your Ironkeep data
 
-Everything your account held on ${input.today}: ${input.sessions} finished sessions (${input.sets} sets),
-${input.weighIns} weigh-ins, ${input.tapeDays} tape days and ${input.feedback} pieces of feedback. Weights are in
-${input.units}, tape in ${length}. The files were built in your browser; nothing was sent anywhere to make them.
+Everything the app held on ${input.today}: ${n(input.sessions, 'finished session')} (${n(input.sets, 'set')}),
+${n(input.weighIns, 'weigh-in')} and ${n(input.tapeDays, 'tape day')}. Weights are in ${input.units}, tape in ${length}.
+The files were made on your phone.
 
 | File | What it holds |
 | --- | --- |
 | sessions.csv | One row per set ticked in a finished session, oldest first. |
 | weigh-ins.csv | One row per bodyweight log: Date, Weight (${input.units}). |
 | tape.csv | One row per tape day: Date, Arm, Chest and Waist (${length}). Blank where a site was skipped. |
-| plan.xlsx | Your plan, as the Excel file Plates reads back. Excel, not CSV: a CSV would let Excel turn rep ranges like 6-10 into dates. |
-| settings.json | Units, split, goal, schedule and the rest of Settings. |
-| feedback.json | The feedback you sent from the app, with when and where. |
-| everything.json | All of the above in one file with your username and email, as the app holds it: for a program, or another app. |
+| plan.xlsx | Your selected plan, as the Excel file the app reads back. Excel, not CSV: a CSV would let Excel turn rep ranges like 6-10 into dates. |
+| backup.json | What a restore reads, here and on the web: all saved plans, completed and active sessions, body logs and settings. Restore the whole zip from Settings > Your data > Import a file. |
 
 The CSV files and plan.xlsx open in Excel, Numbers or Google Sheets. Session details (day, effort, note) repeat on every row of
 sessions.csv, so a filter or a pivot table works on its own.
@@ -89,7 +89,7 @@ Sets left unticked are not in the file: they were never logged.
 
 ## plan.xlsx
 
-To use it again: in Plates, Plan > Bring your own plan, then pick this file. Its Guide sheet says the same as below.
+To use it again: in the app, Plan > Bring your own plan, then pick this file. Its Guide sheet says the same as below.
 
 ${guide}
 `
@@ -200,7 +200,31 @@ export function measurementsToRows(logs: MeasurementLog[]): MeasurementRow[] {
     .map((l) => ({ Date: l.day ?? dayKey(l.date), Arm: l.arm ?? '', Chest: l.chest ?? '', Waist: l.waist ?? '' }))
 }
 
-/** `plates-logs-2026-10-10.xlsx`, or `plates-tracker-2026-10-10.xlsx` for the tracker layout. */
+/** `ironkeep-logs-2026-10-10.xlsx`, or `ironkeep-tracker-2026-10-10.xlsx` for the tracker layout. */
 export function exportFileName(kind: 'xlsx' | 'csv', now = new Date(), layout: ExportLayout = 'log'): string {
-  return `plates-${layout === 'tracker' ? 'tracker' : 'logs'}-${dayKey(now)}.${kind}`
+  return `ironkeep-${layout === 'tracker' ? 'tracker' : 'logs'}-${dayKey(now)}.${kind}`
+}
+
+/** The mail around the backup zip, as plain text: what it holds, what each file is, and the way back in. */
+export function backupMail(input: { day: string; sessions: number; sets: number; weighIns: number; tapeDays: number }) {
+  const section = (title: string, lines: string[]) => [title, ...lines].join('\n')
+  return [
+    section('Your IronKeep backup', [input.day]),
+    section('What it holds', [
+      `• ${n(input.sessions, 'session')}, ${n(input.sets, 'set')}`,
+      `• ${n(input.weighIns, 'weigh-in')}, ${n(input.tapeDays, 'tape day')}`,
+      '• Your plans and settings',
+    ]),
+    section('In the zip', [
+      '• backup.json: everything, for the app to read',
+      '• sessions.csv, weigh-ins.csv, tape.csv: for Excel or Google Sheets',
+      '• plan.xlsx: your plan',
+      '• README.md: what each file and column is',
+    ]),
+    section('To bring it back', [
+      '1. Save the zip on your phone',
+      '2. In IronKeep, open Settings, Your data, Import a file',
+      '3. Pick the zip and tick the parts you want',
+    ]),
+  ].join('\n\n')
 }

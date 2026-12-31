@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { BTN, BTN_TEXT } from '@/components/button-styles'
 import { Card } from '@/components/card'
+import { CheckOption } from '@/components/check-option'
 import { DayIcon } from '@/components/day-icon'
 import { IconButton } from '@/components/icon-button'
 import { BigTitle } from '@/components/page-bar'
@@ -16,13 +17,15 @@ import { BODY, NUMBER, SECONDARY, TITLE } from '@/components/typography'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
-import { restoreBackup } from '@/db/backup'
+import { hasLogs, restoreBackup } from '@/db/backup'
 import * as repo from '@/db/repo'
+import { changeUnits } from '@/db/units'
 import { useCompleteSetup } from '@/features/setup/use-complete-setup'
 import { announce } from '@/lib/announce'
 import { errorMessage, longDate } from '@/lib/format'
-import { dedupe, type ImportPreview, previewOf } from '@/lib/logic/import'
-import type { DayType, Workout } from '@/lib/types'
+import { dedupe, type ImportPreview, logsIn, previewOf } from '@/lib/logic/import'
+import { PART_LABEL, partFacts, RESTORE_PARTS, type RestorePart, unitsNote } from '@/lib/restore-parts'
+import type { DayType, Settings, Workout } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { shareBackup, writeSnapshot } from './files'
 import { getImport, type PendingImport, setImport } from './import-handoff'
@@ -53,7 +56,7 @@ function spanLine(from?: string, to?: string): string {
 /**
  * What a file would do before it does it (canvas: DataImportPreview): the numbers, the new and the
  * already-here, the days found, the rows that were skipped. Logs are added beside what is on the
- * phone; a backup replaces everything, after a snapshot of today. The `/data/import` page.
+ * phone; a backup replaces the parts ticked, after a snapshot of today. The `/data/import` page.
  */
 export function ImportPreviewScreen() {
   const router = useRouter()
@@ -66,17 +69,19 @@ export function ImportPreviewScreen() {
   const [confirm, setConfirm] = useState(false)
   const [needsPhrase, setNeedsPhrase] = useState<boolean | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
+  /** The parts of the backup to restore, in the order of `RESTORE_PARTS`. */
+  const [parts, setParts] = useState<readonly RestorePart[]>(RESTORE_PARTS)
+  const [own, setOwn] = useState<Settings | null>(null)
 
   useEffect(() => {
     if (!pending) return
     if (pending.kind === 'backup') {
       let live = true
-      Promise.all([repo.getSettings(), repo.getExportData()])
-        .then(([settings, have]) => {
-          if (live)
-            setNeedsPhrase(
-              settings.setupDone || have.workouts.length + have.bodyweights.length + have.measurements.length > 0,
-            )
+      Promise.all([repo.getSettings(), hasLogs()])
+        .then(([settings, logged]) => {
+          if (!live) return
+          setOwn(settings)
+          setNeedsPhrase(settings.setupDone || logged)
         })
         .catch((err: unknown) => {
           if (live) setProblem(errorMessage(err, 'Could not check the data on this phone.'))
@@ -89,9 +94,10 @@ export function ImportPreviewScreen() {
     }
     setNeedsPhrase(false)
     let live = true
-    repo.getExportData().then((have) => {
+    Promise.all([repo.getSettings(), repo.getExportData()]).then(([settings, have]) => {
       if (!live) return
-      const d = dedupe(pending, have)
+      setOwn(settings)
+      const d = dedupe(settings.setupDone ? logsIn(pending, settings.units) : pending, have)
       setKept(d)
       setPreview(previewOf(d, d.duplicates))
     })
@@ -111,7 +117,11 @@ export function ImportPreviewScreen() {
     : `${LAYOUT_LABEL[pending.layout]}${preview.from ? `, ${spanLine(preview.from, preview.to)}` : ''}`
   const days = dayRows(isBackup ? pending.backup.workouts : (kept?.workouts ?? []))
   const warnings = isBackup ? [] : pending.warnings
-  const nothing = !isBackup && preview.sessions === 0 && preview.weighIns === 0 && preview.tapeDays === 0
+  const nothing = isBackup
+    ? parts.length === 0
+    : preview.sessions === 0 && preview.weighIns === 0 && preview.tapeDays === 0
+  const facts = isBackup ? partFacts(pending.backup) : null
+  const note = isBackup && own ? unitsNote(own, pending.backup, parts, 'phone') : null
   const action = isBackup ? 'Restore this backup' : `Import ${sessionsLine(preview.sessions)}`
   const newLine = sessionsLine(preview.sessions)
   const skippedLine = sessionsLine(preview.duplicates)
@@ -124,15 +134,19 @@ export function ImportPreviewScreen() {
       if (pending.kind === 'backup') {
         // A snapshot of today first, so the phone's own data can come back.
         if (needsPhrase) await writeSnapshot()
-        await restoreBackup(pending.backup)
+        await restoreBackup(pending.backup, parts)
         announce('Backup restored')
       } else if (kept) {
+        // Before setup the phone takes the unit of the file; after it, the file was converted.
+        if (own && !own.setupDone && pending.units) await changeUnits(pending.units)
         await repo.importLogs(kept)
         announce('Sessions imported')
       }
       setImport(null)
-      if (setup) completeSetup()
-      else router.back()
+      // Without the backup's settings a fresh phone still has its setup to run.
+      if (!setup) router.back()
+      else if ((await repo.getSettings()).setupDone) completeSetup()
+      else router.dismissAll()
     } catch (err) {
       setProblem(errorMessage(err, 'The import did not go through. Nothing was changed.'))
       setBusy(false)
@@ -156,7 +170,7 @@ export function ImportPreviewScreen() {
       <ReplaceDialog
         open={confirm}
         title="Restore this backup?"
-        consequence="Training data on this phone is replaced. A recovery snapshot is saved first."
+        consequence={`Replaced on this phone: ${parts.map((p) => PART_LABEL[p]).join(', ')}. A recovery snapshot is saved first.`}
         onClose={() => setConfirm(false)}
         onExport={shareBackup}
         onConfirm={async () => {
@@ -180,6 +194,22 @@ export function ImportPreviewScreen() {
           <Stat value={preview.tapeDays.toLocaleString()} label="tapes" />
         </View>
       </Card>
+
+      {facts ? (
+        <Card className="mt-2 gap-1">
+          {RESTORE_PARTS.map((part) => (
+            <CheckOption
+              key={part}
+              checked={parts.includes(part)}
+              disabled={busy}
+              onChange={(on) => setParts(RESTORE_PARTS.filter((p) => (p === part ? on : parts.includes(p))))}
+              label={PART_LABEL[part]}
+              about={facts[part]}
+            />
+          ))}
+          {note ? <Text className={cn(SECONDARY, 'mt-2')}>{note}</Text> : null}
+        </Card>
+      ) : null}
 
       <Group className="mt-2">
         {!isBackup ? (
@@ -239,7 +269,7 @@ export function ImportPreviewScreen() {
         {isBackup
           ? setup
             ? 'Nothing is written until you restore. The restore is all or nothing.'
-            : 'Restoring replaces what is on the phone. A snapshot of today is written first, so you can come back.'
+            : 'Ticked parts replace what is on the phone; the rest stays. A snapshot of today is written first, so you can come back.'
           : 'Nothing is written until you import. The import is all or nothing.'}
       </Text>
     </Screen>

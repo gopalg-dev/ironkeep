@@ -23,7 +23,7 @@ So the mobile app:
 1. Works 100% offline. Every feature, always. No network permission is needed at all.
 2. Has no sign-in. Open the app, answer the setup questions, start.
 3. Keeps all data on the phone, in one SQLite file, and survives every app update.
-4. Lets the user export everything (JSON, CSV, Excel), email it to themselves, save it to a folder, and import it back on a fresh install so the whole history is there again.
+4. Lets the user export everything (backup zip, CSV, Excel), email it to themselves, save it to a folder, and import it back on a fresh install so the whole history is there again.
 
 ## 2. Non-goals (for version 1)
 
@@ -127,7 +127,7 @@ Formats:
 
 | Format                | File                               | Content                                                                                                                         | Lossless?                                       |
 | --------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| JSON backup           | `ironkeep-backup-YYYY-MM-DD.json`  | Everything: settings, every plan slot, every workout (done and in progress), weigh-ins, tape, the look. Envelope in section 7.3 | Yes. This is the canonical format               |
+| Backup                | `ironkeep-backup-YYYY-MM-DD.zip`   | Everything: settings, every plan slot, every workout (done and in progress), weigh-ins, tape, the look. Envelope in section 7.3 | Yes. This is the canonical format               |
 | Excel, Log layout     | `ironkeep-logs-YYYY-MM-DD.xlsx`    | Sheets Sets, Bodyweight, Measurements, same columns as the web app                                                              | Yes for done sets (time, effort, note included) |
 | CSV, Log layout       | `ironkeep-logs-YYYY-MM-DD.csv`     | The Sets sheet                                                                                                                  | Sets only                                       |
 | Excel, Tracker layout | `ironkeep-tracker-YYYY-MM-DD.xlsx` | One sheet per plan day, same columns as the web app                                                                             | Loses start time and set order of weights       |
@@ -146,7 +146,7 @@ Accepted files and what they fill:
 
 | File                     | Fills                     | Rule                                                                                                                                                                                               |
 | ------------------------ | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| JSON backup              | Everything                | Full restore. On a fresh install it replaces everything. On an app with data it asks: Replace all, or Merge (keep both, dedupe by id)                                                              |
+| Backup zip               | Everything                | Full restore. On a fresh install it replaces everything. On an app with data it asks: Replace all, or Merge (keep both, dedupe by id)                                                              |
 | Excel or CSV, Log layout | Workouts, weigh-ins, tape | Rows grouped by Date + Time + Day into one workout each; sets in order; effort and note on the workout. Weigh-ins and tape from their sheets. One log per day: a later row replaces an earlier one |
 | Excel, Tracker layout    | Workouts, weigh-ins, tape | One row per lift per session; weights split on " / "; time unknown, so the session is stamped at noon. Sheets named after days become `dayName`, type guessed like the plan importer does          |
 | Plan template            | The plan only             | Already exists, unchanged                                                                                                                                                                          |
@@ -162,7 +162,7 @@ name and the set list are identical (spreadsheets). The same workout imported tw
 Exercise names from a spreadsheet are matched to the library by name (same `findLibraryByName`)
 so the lift gets its equipment and plate steps. Unknown names stay as typed and work as plain lifts.
 
-**Moving to another phone** (user, 2026-10-21): on the old phone, Settings > Data > Export the JSON
+**Moving to another phone** (user, 2026-10-21): on the old phone, Settings > Data > Export the
 backup (or Email to me, or Save to folder); on the new phone, the first screen's **Restore from a
 file**. Everything carries over: settings and the answers to setup, the plan of every split ever
 used, every session finished and the one in progress, weigh-ins and tape, the look and the saved
@@ -172,7 +172,7 @@ restore, compare).
 
 ### 6.3 Automatic snapshots (no permissions, no nagging)
 
-- When the app comes to the foreground and the newest snapshot is older than 7 days, it writes `ironkeep-backup-YYYY-MM-DD.json` into the app's own documents folder (`backups/`). Keeps the last 8, deletes older ones. Takes milliseconds.
+- When the app comes to the foreground and the newest snapshot is older than 7 days, it writes `ironkeep-backup-YYYY-MM-DD.zip` into the app's own documents folder (`backups/`). Keeps the last 8, deletes older ones. Takes milliseconds.
 - If the user has picked a folder (6.1), the same snapshot is also written there. That copy survives an uninstall.
 - Settings shows one quiet line: "Last backup: 3 days ago, in Downloads/Plates". No prompt, no badge, no modal.
 - Snapshots are listed under Settings > Data > Restore, so the user can roll back to any of them.
@@ -226,7 +226,10 @@ means no content editing without a release.
 - Every row gets a uuid v4 at creation, on the phone. Ids are stable across export and import.
 - Timestamps are ISO strings in UTC, like the web app. The local calendar day (`day`, YYYY-MM-DD) is computed on the phone and stored next to it for body logs, like the web app.
 
-### 7.3 JSON backup format (version 1)
+### 7.3 Backup format (version 1)
+
+A zip holding this as `backup.json`. The web app writes the same, with readable copies beside it that a restore ignores.
+The plain JSON file is neither written nor read (2026-12-31).
 
 ```json
 {
@@ -244,9 +247,7 @@ means no content editing without a release.
 }
 ```
 
-A backup from the web app's zip (`everything.json`) is also accepted: it is recognised by its
-`exportedAt` + `settings` + `workouts` keys and treated as schema version 0. This is the migration
-path for existing web users (open point 11.5).
+The web app's Download backup is this same file: the way over for existing web users (open point 11.5).
 
 ### 7.4 Bundled content
 
@@ -327,7 +328,7 @@ recommendations". The reasoning and the rejected names are in `decisions.md`.
 2. **SDK.** Start on Expo SDK 58; one-day spike confirms the stack; fall back to 57 only if a library breaks.
 3. **Styling.** Uniwind free tier (Tailwind v4) with the react-native-reusables Uniwind registry. NativeWind 4 is the escape hatch.
 4. **Tracker import.** Kept. Sessions are stamped at noon and the preview says so.
-5. **Web users.** The web zip's `everything.json` is accepted as a restore file (schema version 0). A one-click "Download backup JSON" button is a small later change in the v3 repo.
+5. **Web users.** The web app's Download backup writes the same zip, and either app restores the other's (2026-12-31).
 6. **Looks.** The four plain looks ship first (Slate, Latte, Lime, Dracula). The six element looks come after everything else is done.
 7. **Copy.** The four lines that lean on the user are trimmed to the fact only.
 8. **Guide.** Ships in 1.0, built last.
